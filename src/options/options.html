@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Jiragami</title>
+    <style>
+      body {
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        max-width: 560px;
+        margin: 32px auto;
+        padding: 0 16px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 0;
+      }
+      form {
+        display: flex;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      input[type='text'] {
+        flex: 1;
+        padding: 4px 8px;
+      }
+      #icon-themes {
+        display: flex;
+        gap: 16px;
+        border: 0;
+        padding: 0;
+      }
+      #icon-themes label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      #message {
+        min-height: 1.5em;
+        color: #c9372c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Jiragami</h1>
+    <p><em>Fold the chaos.</em></p>
+    <h2>Domains</h2>
+    <p>The extension runs only on these domains.</p>
+    <ul id="domains"></ul>
+    <form id="add-form">
+      <input id="domain-input" type="text" aria-label="Domain" placeholder="your-team.atlassian.net" />
+      <button type="submit">Add</button>
+    </form>
+    <p id="message" role="status"></p>
+    <h2>Icon theme</h2>
+    <fieldset id="icon-themes"><legend>Toolbar icon</legend></fieldset>
+    <h2>Options</h2>
+    <label><input id="collapse-default" type="checkbox" /> Fold sub-tickets by default</label>
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>
