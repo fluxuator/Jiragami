@@ -1,0 +1,78 @@
+/* Shared by the board and the settings page, so the preview there is the badge on the board. */
+/* Title tags: one neutral group of projects, one tinted badge per scope. */
+.jiragami-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+  user-select: none;
+}
+.jiragami-projects,
+.jiragami-scope {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.jiragami-projects {
+  overflow: hidden;
+  background: var(--ds-background-neutral, #091e420f);
+  color: var(--ds-text-subtle, #44546f);
+  border-color: var(--ds-border, #091e4224);
+}
+.jiragami-project {
+  padding: 0 6px;
+}
+.jiragami-project::after,
+.jiragami-scope::after {
+  content: attr(data-jiragami-text);
+}
+.jiragami-project + .jiragami-project {
+  border-inline-start: 1px solid var(--ds-border, #091e4224);
+}
+.jiragami-scope {
+  gap: 4px;
+  padding: 0 6px;
+}
+
+/* Scope colors: Jira accent tokens, with the light value as a fallback. */
+.jiragami-accent-blue {
+  background: var(--ds-background-accent-blue-subtlest, #e9f2ff);
+  color: var(--ds-text-accent-blue, #0055cc);
+  border-color: var(--ds-border-accent-blue, #85b8ff);
+}
+.jiragami-accent-purple {
+  background: var(--ds-background-accent-purple-subtlest, #f3f0ff);
+  color: var(--ds-text-accent-purple, #5e4db2);
+  border-color: var(--ds-border-accent-purple, #b8acf6);
+}
+.jiragami-accent-teal {
+  background: var(--ds-background-accent-teal-subtlest, #e7f9ff);
+  color: var(--ds-text-accent-teal, #206a83);
+  border-color: var(--ds-border-accent-teal, #6cc3e0);
+}
+.jiragami-accent-yellow {
+  background: var(--ds-background-accent-yellow-subtlest, #fff7d6);
+  color: var(--ds-text-accent-yellow, #7f5f01);
+  border-color: var(--ds-border-accent-yellow, #e2b203);
+}
+.jiragami-accent-green {
+  background: var(--ds-background-accent-green-subtlest, #dcfff1);
+  color: var(--ds-text-accent-green, #216e4e);
+  border-color: var(--ds-border-accent-green, #4bce97);
+}
+.jiragami-accent-red {
+  background: var(--ds-background-accent-red-subtlest, #ffeceb);
+  color: var(--ds-text-accent-red, #ae2e24);
+  border-color: var(--ds-border-accent-red, #f87168);
+}
+.jiragami-accent-gray {
+  background: var(--ds-background-accent-gray-subtlest, #f1f2f4);
+  color: var(--ds-text-accent-gray, #44546f);
+  border-color: var(--ds-border-accent-gray, #8590a2);
+}

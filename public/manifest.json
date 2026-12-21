@@ -2,16 +2,32 @@
   "manifest_version": 3,
   "name": "Jiragami",
   "version": "0.0.0",
-  "description": "Jiragami. Fold the chaos. Folds sub-tickets under their parent ticket in Jira lists.",
+  "description": "Jiragami. Fold the chaos. Groups Jira subtasks under their parent ticket.",
   "minimum_chrome_version": "120",
-  "permissions": ["storage", "scripting"],
-  "host_permissions": ["https://your-team.atlassian.net/*"],
+  "permissions": ["storage", "scripting", "contextMenus"],
   "optional_host_permissions": ["https://*/*"],
-  "background": { "service_worker": "background.js", "type": "module" },
-  "action": {
-    "default_title": "Jiragami",
-    "default_icon": { "16": "icons/blue/icon-16.png", "32": "icons/blue/icon-32.png" }
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
   },
-  "options_ui": { "page": "options/options.html", "open_in_tab": true },
-  "icons": { "16": "icons/blue/icon-16.png", "48": "icons/blue/icon-48.png", "128": "icons/blue/icon-128.png" }
+  "action": {
+    "default_title": "Jiragami - Waiting for Jira",
+    "default_icon": {
+      "16": "icons/frames/16/00.png",
+      "20": "icons/frames/20/00.png",
+      "24": "icons/frames/24/00.png",
+      "32": "icons/frames/32/00.png",
+      "40": "icons/frames/40/00.png",
+      "48": "icons/frames/48/00.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/blue/16/15.png",
+    "48": "icons/blue/48/15.png",
+    "128": "icons/blue/128/15.png"
+  }
 }

@@ -1,16 +1,37 @@
-import { toMatchPattern } from 'shared/domains'
-import { iconPath } from 'shared/icon-themes'
-import { loadSettings, saveSettings, Settings } from 'shared/settings'
+import { IconState } from 'background/icon-animator'
+import { animator, setIconTheme } from 'background/icons'
+import { createMenu, onMenuClick } from 'background/menu'
+import { iconState, parseTabRecords, TabRecord } from 'background/tab-state'
+import { syncTabs } from 'background/tab-sync'
+import { isListed, toMatchPattern } from 'shared/domains'
+import { isPageStateMessage } from 'shared/page-state'
+import { isSiteEnabled, loadSettings, saveSettings, Settings, withSite } from 'shared/settings'
 
 const SCRIPT_ID = 'jiragami'
 
-function renderBadge({ enabled, iconTheme }: Settings): Promise<void[]> {
-  return Promise.all([
-    chrome.action.setIcon({ path: { 16: iconPath(iconTheme, 16), 32: iconPath(iconTheme, 32) } }),
-    chrome.action.setBadgeText({ text: enabled ? '' : 'off' }),
-    chrome.action.setTitle({ title: `Jiragami: ${enabled ? 'on' : 'off'}` }),
-  ])
-}
+/** What the worker knows about each tab. Session storage keeps it while the browser runs. */
+const records = new Map<number, TabRecord>()
+
+const saveRecords = (): Promise<void> => chrome.storage.session.set({ tabs: Object.fromEntries(records) })
+
+/**
+ * A worker that restarts knows its tabs again, so it does not replay an animation. It paints each final state
+ * again: when Chrome stopped the old worker during an animation, no frame of it stays on the toolbar.
+ */
+const ready: Promise<void> = (async () => {
+  const [settings, { tabs }] = await Promise.all([loadSettings(), chrome.storage.session.get('tabs')])
+
+  setIconTheme(settings.iconTheme)
+  for (const [tabId, record] of parseTabRecords(tabs)) {
+    records.set(tabId, record)
+    animator.remember(tabId, iconState(settings, record))
+    void animator.repaint(tabId)
+  }
+})()
+
+/** The animation plays only in the tab that the user looks at, and only when the user and the page allow motion. */
+const mayAnimate = (settings: Settings, record: TabRecord | undefined, visible: boolean): boolean =>
+  settings.animateIcon && visible && record?.reducedMotion !== true
 
 /** The content script is registered for exactly the configured domains. No domain, no script. */
 async function syncContentScript({ domains }: Settings): Promise<void> {
@@ -36,17 +57,153 @@ async function syncContentScript({ domains }: Settings): Promise<void> {
   ])
 }
 
-async function refresh(): Promise<void> {
+const updateTabs = (settings: Settings, newColor: boolean): Promise<void> =>
+  syncTabs(animator, records, settings, newColor)
+
+async function install(): Promise<void> {
   const settings = await loadSettings()
 
-  await Promise.all([renderBadge(settings), syncContentScript(settings)])
+  await ready
+  await Promise.all([syncContentScript(settings), createMenu()])
 }
 
-chrome.runtime.onInstalled.addListener(() => void refresh())
-chrome.runtime.onStartup.addListener(() => void refresh())
-chrome.permissions.onAdded.addListener(() => void refresh())
-chrome.storage.onChanged.addListener(() => void refresh())
+const hostOf = (url: string | undefined): string | null => {
+  try {
+    return url ? new URL(url).host : null
+  } catch {
+    return null
+  }
+}
 
-chrome.action.onClicked.addListener(() => {
-  void loadSettings().then((settings) => saveSettings({ enabled: !settings.enabled }))
+/**
+ * The toolbar button turns Jiragami on or off for the Jira site of the tab. Clicks run one after the other, so a
+ * fast second click reads the result of the first one. Only the save waits in this queue, not the animation.
+ */
+let clicks: Promise<void> = Promise.resolve()
+
+async function toggleSite(tab: chrome.tabs.Tab): Promise<void> {
+  const host = hostOf(tab.url)
+  const settings = await loadSettings()
+
+  await ready
+  if (tab.id === undefined || !host || !isListed(settings.domains, host)) {
+    await chrome.runtime.openOptionsPage()
+
+    return
+  }
+
+  const disabledSites = withSite(settings.disabledSites, host, !isSiteEnabled(settings, host))
+  const next = { ...settings, disabledSites }
+  const known = records.get(tab.id)
+  const record = known?.host === host ? known : { host, found: false, reducedMotion: false }
+
+  records.set(tab.id, record)
+  // The new state of this tab is set before the save, so the storage change does not cancel this animation.
+  void animator.show(tab.id, iconState(next, record), mayAnimate(next, record, true))
+  await Promise.all([saveSettings({ disabledSites }), saveRecords()])
+}
+
+chrome.action.onClicked.addListener((tab) => {
+  clicks = clicks.then(() => toggleSite(tab)).catch(() => undefined)
+})
+chrome.contextMenus.onClicked.addListener((info, tab) => void onMenuClick(String(info.menuItemId), tab?.id))
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  void install()
+  if (reason === 'install') {
+    // There is no default site. The options page asks for the first one.
+    void chrome.runtime.openOptionsPage()
+  }
+})
+chrome.runtime.onStartup.addListener(() => void install())
+chrome.permissions.onAdded.addListener(() => void loadSettings().then(syncContentScript))
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'sync') {
+    return
+  }
+  void (async () => {
+    const settings = await loadSettings()
+
+    await ready
+    setIconTheme(settings.iconTheme)
+    if ('domains' in changes) {
+      await syncContentScript(settings)
+    }
+    if ('disabledSites' in changes || 'domains' in changes || 'iconTheme' in changes) {
+      // Other tabs of the same site follow at once, without animation.
+      await updateTabs(settings, 'iconTheme' in changes)
+    }
+  })()
+})
+
+chrome.runtime.onMessage.addListener((message: unknown, sender) => {
+  const tab = sender.tab
+  const host = hostOf(sender.url ?? tab?.url)
+
+  if (!isPageStateMessage(message) || tab?.id === undefined || !host) {
+    return
+  }
+
+  const tabId = tab.id
+  const record: TabRecord = { host, found: message.found, reducedMotion: message.reducedMotion }
+
+  void (async () => {
+    const settings = await loadSettings()
+
+    await ready
+    records.set(tabId, record)
+
+    const state = iconState(settings, record)
+
+    // Only the change to active animates here. A board that goes away, or a disabled page, switches at once.
+    await Promise.all([
+      saveRecords(),
+      animator.show(tabId, state, state === 'active' && mayAnimate(settings, record, tab.active)),
+    ])
+  })()
+})
+
+/** The state of a tab whose page starts to load. */
+async function onLoading(tabId: number, url: string | undefined): Promise<void> {
+  const host = hostOf(url)
+  const settings = await loadSettings()
+
+  await ready
+  if (!host || !isListed(settings.domains, host)) {
+    // Leaving Jira makes the icon inactive at once, without a badge. A tab that we never painted keeps the default.
+    if (records.delete(tabId)) {
+      await saveRecords()
+    }
+    if (animator.stateOf(tabId) !== undefined) {
+      await animator.show(tabId, 'inactive', false)
+    }
+
+    return
+  }
+
+  const known = records.get(tabId)
+  // A reload keeps what the page found, so its report does not replay the animation. Another site starts again.
+  const record = known?.host === host ? known : { host, found: false, reducedMotion: known?.reducedMotion ?? false }
+  const state: IconState = iconState(settings, record)
+
+  records.set(tabId, record)
+  await saveRecords()
+  if (animator.stateOf(tabId) === undefined && state === 'inactive') {
+    // A new Jira page starts gray (the default icon). Its first "found" is a real change and animates.
+    animator.remember(tabId, 'inactive')
+  } else {
+    await animator.show(tabId, state, false)
+  }
+}
+
+// `tab.url` is set only for the hosts that the extension may access, which are exactly the configured domains.
+chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (change.status === 'loading') {
+    void onLoading(tabId, tab.url)
+  }
+})
+chrome.tabs.onRemoved.addListener((tabId) => {
+  animator.forget(tabId)
+  if (records.delete(tabId)) {
+    void saveRecords()
+  }
 })

@@ -1,21 +1,90 @@
-import { normalizeDomain, toMatchPattern } from 'shared/domains'
+import { isListed, matchesSite, parseSite, readSite, storedEntry, toMatchPattern } from 'shared/domains'
 
-describe('normalizeDomain', () => {
-  it('keeps a bare host', () => {
-    expect(normalizeDomain('your-team.atlassian.net')).toBe('your-team.atlassian.net')
+describe('parseSite', () => {
+  it.each([
+    ['team.atlassian.net', 'team.atlassian.net', false],
+    [' HTTPS://Team.Atlassian.net/browse/ABC-1?x=1 ', 'team.atlassian.net', false],
+    ['*.Atlassian.net', '*.atlassian.net', true],
+    ['https://*.atlassian.net/*', '*.atlassian.net', true],
+    ['https://*.atlassian.net/jira', '*.atlassian.net', true],
+  ])('reads %j as %j', (input, entry, broad) => {
+    expect(parseSite(input)).toEqual({ entry, pattern: toMatchPattern(entry), broad })
   })
 
-  it('strips scheme, path, query and case', () => {
-    expect(normalizeDomain(' HTTPS://your-team.atlassian.net/browse/ABC-1?x=1 ')).toBe('your-team.atlassian.net')
-  })
-
-  it.each(['', '  ', 'localhost', 'not a host', 'a..b'])('rejects %j', (input) => {
-    expect(normalizeDomain(input)).toBeNull()
+  it.each([
+    ['', 'Enter a Jira site, for example your-team.atlassian.net.'],
+    ['  ', 'Enter a Jira site, for example your-team.atlassian.net.'],
+    ['team .atlassian.net', 'Remove the spaces from the site address.'],
+    ['http://team.atlassian.net', 'Use https. Jira Cloud sites are https only.'],
+    ['ftp://team.atlassian.net', 'Use https. Jira Cloud sites are https only.'],
+    ['*', 'A wildcard for every site is not allowed. Use *.your-domain.net, for example *.atlassian.net.'],
+    ['*.net', 'A wildcard needs a domain, like *.atlassian.net.'],
+    ['*.', 'A wildcard needs a domain, like *.atlassian.net.'],
+    ['team.*.net', 'A wildcard must come first, like *.atlassian.net.'],
+    ['*.*.atlassian.net', 'A wildcard must come first, like *.atlassian.net.'],
+    ['team.atlassian.net:8443', 'Enter the host without a port.'],
+    ['localhost', 'That is not a site address. Enter a host, for example your-team.atlassian.net.'],
+    ['not a host', 'Remove the spaces from the site address.'],
+    ['a..b.net', 'That is not a site address. Enter a host, for example your-team.atlassian.net.'],
+  ])('rejects %j with a reason', (input, error) => {
+    expect(parseSite(input)).toEqual({ error })
   })
 })
 
-describe('toMatchPattern', () => {
-  it('builds a Chrome match pattern', () => {
-    expect(toMatchPattern('a.example.com')).toBe('https://a.example.com/*')
+describe('readSite', () => {
+  it('rejects an exact host that a listed wildcard already covers', () => {
+    expect(readSite('team.atlassian.net', ['*.atlassian.net'])).toEqual({
+      error: 'Already covered by *.atlassian.net.',
+    })
+  })
+
+  it('rejects an entry that is already listed', () => {
+    expect(readSite('team.atlassian.net', ['team.atlassian.net'])).toEqual({
+      error: 'This site is already in the list.',
+    })
+    expect(readSite('*.atlassian.net', ['*.atlassian.net'])).toEqual({ error: 'This site is already in the list.' })
+  })
+
+  it('reads a new site', () => {
+    expect(readSite('https://Team.atlassian.net/jira', ['*.example.com'])).toMatchObject({
+      entry: 'team.atlassian.net',
+      broad: false,
+    })
+  })
+})
+
+describe('matchesSite', () => {
+  it('covers the hosts under a wildcard, but not the parent itself or a look-alike', () => {
+    expect(matchesSite('*.atlassian.net', 'team.atlassian.net')).toBe(true)
+    expect(matchesSite('*.atlassian.net', 'a.b.atlassian.net')).toBe(true)
+    expect(matchesSite('*.atlassian.net', 'atlassian.net')).toBe(false)
+    expect(matchesSite('*.atlassian.net', 'evilatlassian.net')).toBe(false)
+    expect(matchesSite('*.atlassian.net', 'team.atlassian.net.evil.com')).toBe(false)
+  })
+
+  it('covers only the entry itself for a host, and a wildcard covers only itself', () => {
+    expect(matchesSite('team.atlassian.net', 'team.atlassian.net')).toBe(true)
+    expect(matchesSite('team.atlassian.net', 'other.atlassian.net')).toBe(false)
+    expect(matchesSite('*.atlassian.net', '*.atlassian.net')).toBe(true)
+    expect(matchesSite('*.atlassian.net', '*.evil.net')).toBe(false)
+  })
+})
+
+describe('isListed', () => {
+  it('lists a host when one entry covers it', () => {
+    expect(isListed(['*.atlassian.net'], 'team.atlassian.net')).toBe(true)
+    expect(isListed(['x.example.com'], 'team.atlassian.net')).toBe(false)
+  })
+})
+
+describe('storedEntry', () => {
+  it('keeps old values that still parse, in canonical form', () => {
+    expect(storedEntry('Team.Atlassian.net')).toBe('team.atlassian.net')
+    expect(storedEntry('https://*.atlassian.net/*')).toBe('*.atlassian.net')
+  })
+
+  it('drops values that no longer parse', () => {
+    expect(storedEntry('*')).toBeNull()
+    expect(storedEntry(42)).toBeNull()
   })
 })

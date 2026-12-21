@@ -2,11 +2,6 @@ pnpm-lock.yaml
 .claude/
 dist/
 release/
-dev-assets/
 CHANGELOG.md
-docs/reference/
-DESIGN.md
+__fixtures__/
 .impeccable/
-docs/audit/work/
-docs/audit/runs/
-docs/audit/dashboard.html

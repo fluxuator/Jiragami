@@ -1,0 +1,157 @@
+import { el } from 'content/render/dom'
+
+export interface PopoverInput {
+  anchor: HTMLElement
+  label: string
+  content: HTMLElement
+}
+
+export interface Popover {
+  root: HTMLElement
+  /** True while a change runs: the popover then stays open, even when Jira draws its card again. */
+  busy: boolean
+  close: () => void
+  reposition: () => void
+}
+
+const MARGIN = 8
+const GAP = 4
+let current: Popover | null = null
+
+/** The anchor id of the open popover, so that a second click on its badge closes it. */
+export function openAnchorId(): string | undefined {
+  return current?.root.dataset.jiragamiFor
+}
+
+/** Closes the open popover, if there is one. */
+export function closePopover(): void {
+  current?.close()
+}
+
+const items = (root: HTMLElement): HTMLElement[] =>
+  [...root.querySelectorAll<HTMLElement>('[data-jiragami-nav]')].filter((item) => !(item as HTMLInputElement).disabled)
+
+function navigate(root: HTMLElement, event: KeyboardEvent): void {
+  const list = items(root)
+  const index = list.indexOf(document.activeElement as HTMLElement)
+  const targets: Record<string, number> = {
+    ArrowDown: index + 1,
+    ArrowUp: index - 1,
+    Home: 0,
+    End: list.length - 1,
+  }
+  const target = targets[event.key]
+
+  if (target !== undefined && list.length > 0) {
+    event.preventDefault()
+    list[(target + list.length) % list.length]?.focus()
+  }
+}
+
+/**
+ * A small dialog next to a badge on a Jira card. It lives at the end of the page, not in the card, so a click in it
+ * never reaches the card, and Jira can draw the card again without removing it. It stays in the viewport, closes on
+ * Escape or a click outside, and keeps its keys away from Jira shortcuts.
+ */
+export function openPopover({ anchor, label, content }: PopoverInput): Popover {
+  closePopover()
+
+  const root = el('div', 'jiragami-popover')
+  let target = anchor
+  const anchorId = anchor.dataset.jiragamiAnchor
+
+  root.setAttribute('role', 'dialog')
+  root.setAttribute('aria-label', label)
+  root.tabIndex = -1
+  if (anchorId) {
+    root.dataset.jiragamiFor = anchorId
+  }
+  root.append(content)
+
+  const popover: Popover = {
+    root,
+    busy: false,
+    close: () => {
+      if (current !== popover) {
+        return
+      }
+      current = null
+      document.removeEventListener('pointerdown', outside, true)
+      window.removeEventListener('resize', popover.reposition)
+      window.removeEventListener('scroll', popover.reposition, true)
+
+      const hadFocus = root.contains(document.activeElement)
+
+      root.remove()
+      target.setAttribute('aria-expanded', 'false')
+      if (hadFocus) {
+        target.focus()
+      }
+    },
+    reposition: () => {
+      if (!target.isConnected) {
+        const next = anchorId ? document.querySelector<HTMLElement>(`[data-jiragami-anchor="${anchorId}"]`) : null
+
+        if (!next) {
+          if (!popover.busy) {
+            popover.close()
+          }
+
+          return
+        }
+        target = next
+        target.setAttribute('aria-expanded', 'true')
+      }
+
+      const rect = target.getBoundingClientRect()
+      const width = root.offsetWidth
+      const height = root.offsetHeight
+      const below = rect.bottom + GAP
+      const top =
+        below + height > window.innerHeight - MARGIN && rect.top - GAP - height >= MARGIN
+          ? rect.top - GAP - height
+          : below
+
+      root.style.left = `${Math.max(MARGIN, Math.min(rect.left, window.innerWidth - width - MARGIN))}px`
+      root.style.top = `${Math.max(MARGIN, top)}px`
+      root.style.maxHeight = `${Math.max(160, window.innerHeight - Math.max(MARGIN, top) - MARGIN)}px`
+    },
+  }
+
+  function outside(event: Event): void {
+    const node = event.target as Node
+
+    if (!popover.busy && !root.contains(node) && !target.contains(node)) {
+      popover.close()
+    }
+  }
+
+  root.addEventListener('keydown', (event) => {
+    event.stopPropagation()
+    if (event.key === 'Escape' && !popover.busy) {
+      event.preventDefault()
+      popover.close()
+      target.focus()
+    } else {
+      navigate(root, event)
+    }
+  })
+  for (const type of ['click', 'pointerdown', 'mousedown', 'auxclick', 'keyup', 'keypress']) {
+    root.addEventListener(type, (event) => event.stopPropagation())
+  }
+  document.body.append(root)
+  current = popover
+  anchor.setAttribute('aria-expanded', 'true')
+  popover.reposition()
+  document.addEventListener('pointerdown', outside, true)
+  window.addEventListener('resize', popover.reposition)
+  window.addEventListener('scroll', popover.reposition, true)
+  ;(items(root)[0] ?? root).focus()
+
+  return popover
+}
+
+/** For the content script: Jira drew the page again. The popover follows its anchor, or closes without it. */
+export function repositionPopover(): void {
+  current?.reposition()
+}

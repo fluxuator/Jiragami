@@ -1,35 +1,20 @@
 node_modules
 dist
 release
-
-# Counter for local test builds (pnpm build:dev)
-.dev-build-number
-*.local
-.idea
-*.iml
-.DS_Store
-*.log
 coverage
 junit.xml
-
-# Captured Nimway network traffic: contains tokens and personal data, never commit
-*.network-request
-*.network-response
-.impeccable/shots
-.playwright-mcp
-
-# Local dev scratch (captured requests, notes): never commit
-docs/dev
-
-# Design and API reference material (HTML mockups, the userscript, sound sources): kept on disk, not in git
-docs/reference
+*.log
+*.local
+.DS_Store
+.idea
+*.iml
 
 # Counter for local test builds (pnpm build:dev)
 .dev-build-number
-test-results
-playwright-report
 
-# Audit work files: raw prompts from local transcripts and run logs, never commit
-docs/audit/work
-docs/audit/runs
-site-dist
+# Captured Jira traffic can contain tokens and personal data
+*.network-request
+*.network-response
+
+# Design sources and reference files, kept on disk only
+_dev-resources/

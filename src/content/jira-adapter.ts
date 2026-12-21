@@ -1,41 +1,66 @@
-import { Row } from 'content/tree'
+import { detectAdapter } from 'content/adapters'
+import { BoardAdapter } from 'content/adapters/types'
+import { IssueInfo } from 'content/issues'
+
+/** One card on the board, with what the page and the cache say about it. */
+export interface BoardCard {
+  element: HTMLElement
+  /** The element that is hidden when the card is grouped. */
+  host: HTMLElement
+  key: string
+  parentKey: string | null
+  /** The column index from the board layout, or null when the page does not say it. */
+  column: string | null
+  /** The swimlane, as a number in page order, or null when the page has no swimlane markup. */
+  lane: number | null
+}
+
+export interface Board {
+  /** The adapter that matched, or null when the page has no cards that we know. */
+  adapter: BoardAdapter | null
+  /** True when every card has a known column: only then "within column" grouping is possible. */
+  hasColumns: boolean
+  cards: BoardCard[]
+}
 
 /**
- * Everything that knows what the Jira page looks like lives here, so a Jira markup change is a change in this file
- * only. These selectors target the issue list (table) view of Jira Cloud.
+ * The only place that reads the page. The adapters in `adapters/` find out which markup the page has. A card may
+ * show its parent itself (the Parent field). The Jira API answer is better, so it wins once it is cached.
  */
-const ROW = '[data-testid="native-issue-table.ui.issue-row"], tr[data-testid*="issue-row"]'
-const KEY_CELL = '[data-testid*="issue-key"]'
-const PARENT_CELL = '[data-testid*="parent"]'
-const ISSUE_KEY = /\b[A-Z][A-Z0-9]+-\d+\b/
+export function readBoard(root: ParentNode, info: (key: string) => IssueInfo | undefined): Board {
+  const found = detectAdapter(root)
 
-export interface JiraRow extends Row {
-  /** The cell that shows the ticket key. The fold button and the indent go here. */
-  keyCell: HTMLElement
-}
+  if (!found) {
+    return { adapter: null, hasColumns: false, cards: [] }
+  }
 
-function keyIn(scope: Element): string | null {
-  const link = scope.querySelector('a[href*="/browse/"]')
-  const text = link?.getAttribute('href') ?? scope.textContent
+  const { adapter } = found
+  const lanes = new Map<Element, number>()
+  const cards: BoardCard[] = []
 
-  return ISSUE_KEY.exec(text)?.[0] ?? null
-}
+  for (const element of found.cards) {
+    const key = adapter.keyOf(element)
 
-export function readRows(root: ParentNode): JiraRow[] {
-  const rows: JiraRow[] = []
-
-  for (const element of root.querySelectorAll<HTMLElement>(ROW)) {
-    const keyCell = element.querySelector<HTMLElement>(KEY_CELL)
-    const key = keyCell ? keyIn(keyCell) : null
-
-    if (!keyCell || !key) {
+    // A copy of a card in our nested cards is not a card.
+    if (!key || element.closest('[data-jiragami-own]')) {
       continue
     }
 
-    const parentCell = element.querySelector(PARENT_CELL)
+    const known = info(key)
+    const { column, lane } = adapter.placeOf(element)
 
-    rows.push({ element, keyCell, key, parentKey: parentCell ? keyIn(parentCell) : null })
+    if (lane && !lanes.has(lane)) {
+      lanes.set(lane, lanes.size)
+    }
+    cards.push({
+      element,
+      host: adapter.hostOf(element),
+      key,
+      parentKey: known ? known.parent : adapter.parentHint(element),
+      column,
+      lane: lane ? (lanes.get(lane) ?? null) : null,
+    })
   }
 
-  return rows
+  return { adapter, hasColumns: cards.length > 0 && cards.every((card) => card.column !== null), cards }
 }

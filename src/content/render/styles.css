@@ -1,0 +1,589 @@
+@import './title-tags.css';
+
+/*
+ * The styles of everything that Jiragami adds. Colors come from the Jira design tokens (--ds-*), with the light
+ * value as a fallback, so the light and the dark theme work. Nothing here hides or moves a Jira element.
+ */
+.jiragami-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Jira turns pointer events off on the card wrapper and on again inside it. Our parts must turn them on too. */
+.jiragami-panel,
+.jiragami-marker {
+  pointer-events: auto;
+  position: relative;
+  z-index: 1;
+}
+/* The panel continues the parent card: its surface, its width and its bottom corners. The divider separates the
+ * parent's metadata from the subtask summary. The card's own shadow stays on the card. */
+.jiragami-panel {
+  margin: 0;
+  min-width: 0;
+  padding: 0 8px 4px;
+  border-top: 1px solid var(--ds-border, #091e4224);
+  border-radius: 0 0 3px 3px;
+  background: var(--ds-surface-raised, #ffffff);
+  font-size: 12px;
+  color: var(--ds-text, #172b4d);
+}
+[data-testid='board.content.cell.card']:hover > .jiragami-panel {
+  background: var(--ds-surface-raised-hovered, #f1f2f4);
+}
+
+/* The one control of a parent card, one row: "Subtasks", the done/total counter, the track that takes the free width,
+ * and one chevron at the far right. The whole row is the button, and it has no frame of its own. */
+.jiragami-bar {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-height: 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--ds-text-subtle, #44546f);
+}
+.jiragami-bar:hover {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+}
+.jiragami-bar:focus-visible,
+.jiragami-row:focus-visible,
+.jiragami-marker-link:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
+.jiragami-label {
+  flex: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.jiragami-counter {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.jiragami-bar-chevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  transition: transform 180ms ease;
+}
+/* The chevron points down when closed and up while the popover is open. */
+.jiragami-bar[aria-expanded='false'] .jiragami-bar-chevron {
+  transform: rotate(90deg);
+}
+.jiragami-bar[aria-expanded='true'] .jiragami-bar-chevron {
+  transform: rotate(-90deg);
+}
+/* The visible track is 6px. One part per status, with a small gap as the separator. Done parts are strong. */
+.jiragami-track {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--ds-background-neutral, #091e420f);
+}
+.jiragami-seg {
+  flex: none;
+  transition: width 200ms ease;
+}
+.jiragami-seg.jiragami-tone-neutral {
+  background: var(--ds-background-neutral-hovered, #091e4224);
+}
+.jiragami-seg.jiragami-tone-information {
+  background: var(--ds-background-information-hovered, #cce0ff);
+}
+.jiragami-seg.jiragami-tone-success {
+  background: var(--ds-background-success-hovered, #baf3db);
+}
+.jiragami-seg.jiragami-seg-done {
+  background: var(--ds-background-success-bold, #1f845a);
+}
+
+.jiragami-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.jiragami-row-item + .jiragami-row-item {
+  border-top: 1px solid var(--ds-border, #091e4224);
+}
+.jiragami-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 4px 6px calc(4px + (var(--jiragami-depth) - 1) * 12px);
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.jiragami-row:hover {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+  text-decoration: none;
+}
+.jiragami-dot {
+  flex: none;
+  margin-top: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ds-icon-subtle, #626f86);
+}
+.jiragami-dot-done {
+  background: var(--ds-icon-success, #22a06b);
+}
+.jiragami-dot-progress {
+  background: var(--ds-icon-information, #1d7afc);
+}
+.jiragami-key {
+  flex: none;
+  line-height: 20px;
+  color: var(--ds-text-subtle, #44546f);
+  font-variant-numeric: tabular-nums;
+}
+/* Two lines, then an ellipsis. Focus shows the whole summary; the hover tooltip has it as well. */
+.jiragami-summary {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.jiragami-row:focus-visible .jiragami-summary {
+  -webkit-line-clamp: none;
+}
+/* Title tags in a compact row: small badges inline before the summary text. */
+.jiragami-summary .jiragami-tags {
+  display: inline-flex;
+  gap: 3px;
+  margin: 0 4px 0 0;
+  vertical-align: 1px;
+}
+.jiragami-summary .jiragami-projects,
+.jiragami-summary .jiragami-scope {
+  height: 16px;
+  font-size: 10px;
+  line-height: 14px;
+}
+.jiragami-summary .jiragami-scope svg {
+  width: 10px;
+  height: 10px;
+}
+.jiragami-avatar {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.jiragami-unassigned {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-icon-subtle, #626f86);
+  background: var(--ds-background-neutral, #091e420f);
+}
+
+.jiragami-lozenge {
+  flex: none;
+  margin-top: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--ds-background-neutral, #091e420f);
+  color: var(--ds-text-subtle, #44546f);
+}
+.jiragami-lozenge-done {
+  background: var(--ds-background-success, #dcfff1);
+  color: var(--ds-text-success, #216e4e);
+}
+.jiragami-lozenge-progress {
+  background: var(--ds-background-information, #e9f2ff);
+  color: var(--ds-text-information, #0055cc);
+}
+
+.jiragami-marker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 8px 6px;
+  padding-top: 4px;
+  font-size: 12px;
+  border-top: 1px dashed var(--ds-border, #091e4224);
+  color: var(--ds-text-subtlest, #626f86);
+}
+.jiragami-marker-link {
+  color: var(--ds-link, #0c66e4);
+}
+
+.jiragami-button:focus-visible,
+.jiragami-popover :is(a, input, select):focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
+
+/* The popover of a status badge, and the move popover: fixed header and footer, the list scrolls. */
+.jiragami-popover {
+  position: fixed;
+  z-index: 700;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  overflow: hidden;
+  border: 1px solid var(--ds-border, #091e4224);
+  border-radius: 6px;
+  background: var(--ds-surface-overlay, #fff);
+  box-shadow: var(--ds-shadow-overlay, 0 8px 12px #091e4226, 0 0 1px #091e424f);
+  color: var(--ds-text, #172b4d);
+  font-size: 12px;
+}
+.jiragami-popover:focus {
+  outline: none;
+}
+.jiragami-popover [hidden] {
+  display: none !important;
+}
+.jiragami-popover-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+}
+.jiragami-popover-title {
+  padding: 8px 12px 4px;
+  font-weight: 600;
+  color: var(--ds-text-subtle, #44546f);
+}
+.jiragami-popover-header {
+  border-bottom: 1px solid var(--ds-border, #091e4224);
+}
+.jiragami-select-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 6px;
+  color: var(--ds-text-subtle, #44546f);
+}
+.jiragami-popover-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 8px;
+  overflow: auto;
+  list-style: none;
+}
+.jiragami-move-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+}
+.jiragami-move-row + .jiragami-move-row {
+  border-top: 1px solid var(--ds-border, #091e4224);
+}
+.jiragami-pick {
+  display: flex;
+  justify-content: center;
+}
+.jiragami-check {
+  margin: 0;
+  accent-color: var(--ds-background-brand-bold, #0c66e4);
+}
+.jiragami-reason {
+  grid-column: 2;
+  padding: 0 4px 6px;
+  font-size: 11px;
+  color: var(--ds-text-subtlest, #626f86);
+}
+.jiragami-failed .jiragami-reason {
+  color: var(--ds-text-danger, #ae2e24);
+}
+.jiragami-destination-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ds-border, #091e4224);
+  font-weight: 600;
+  color: var(--ds-text-subtle, #44546f);
+}
+.jiragami-destination {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--ds-border-input, #8590a2);
+  border-radius: 3px;
+  background: var(--ds-background-input, #fff);
+  color: var(--ds-text, #172b4d);
+  font: inherit;
+  font-weight: 400;
+}
+.jiragami-move-note {
+  margin: 0 12px 8px;
+  color: var(--ds-text-subtlest, #626f86);
+}
+.jiragami-popover-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ds-border, #091e4224);
+}
+.jiragami-selected {
+  flex: 1;
+  color: var(--ds-text-subtlest, #626f86);
+}
+.jiragami-button {
+  all: unset;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 3px;
+  background: var(--ds-background-neutral, #091e420f);
+  color: var(--ds-text, #172b4d);
+  font-weight: 500;
+  line-height: 28px;
+  cursor: pointer;
+}
+.jiragami-button:hover {
+  background: var(--ds-background-neutral-hovered, #091e4224);
+}
+.jiragami-primary {
+  background: var(--ds-background-brand-bold, #0c66e4);
+  color: var(--ds-text-inverse, #fff);
+}
+.jiragami-primary:hover {
+  background: var(--ds-background-brand-bold-hovered, #0055cc);
+}
+.jiragami-button:disabled {
+  background: var(--ds-background-disabled, #091e4208);
+  color: var(--ds-text-disabled, #091e424f);
+  cursor: not-allowed;
+}
+
+/* A short message after a move, at the bottom left, where Jira shows its own flags. */
+.jiragami-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 700;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 360px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--ds-border, #091e4224);
+  border-inline-start: 3px solid var(--ds-border-success, #22a06b);
+  border-radius: 6px;
+  background: var(--ds-surface-overlay, #fff);
+  box-shadow: var(--ds-shadow-overlay, 0 8px 12px #091e4226, 0 0 1px #091e424f);
+  color: var(--ds-text, #172b4d);
+  font-size: 12px;
+}
+.jiragami-toast-warning {
+  border-inline-start-color: var(--ds-border-warning, #e56910);
+}
+.jiragami-toast-error {
+  border-inline-start-color: var(--ds-border-danger, #e2483d);
+}
+.jiragami-toast-text {
+  flex: 1;
+  line-height: 20px;
+}
+.jiragami-toast-close {
+  all: unset;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  text-align: center;
+  color: var(--ds-icon-subtle, #626f86);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jiragami-seg,
+  .jiragami-bar-chevron {
+    transition: none;
+  }
+}
+
+/* The tooltip of the progress bar. It lives at the end of the page, so Jira's scroll containers do not clip it. */
+.jiragami-tip {
+  position: fixed;
+  z-index: 2147483000;
+  max-width: 260px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--ds-surface-overlay, #292a2e);
+  color: var(--ds-text-inverse, #ffffff);
+  font-size: 12px;
+  line-height: 16px;
+  box-shadow:
+    0 4px 8px #091e4240,
+    0 0 1px #091e424f;
+  pointer-events: none;
+}
+.jiragami-tip[hidden] {
+  display: none;
+}
+.jiragami-tip-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.jiragami-tip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.jiragami-tip-line,
+.jiragami-tip-split {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.jiragami-tip-split {
+  margin-top: 4px;
+  opacity: 0.85;
+}
+.jiragami-tip-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ds-background-neutral-bold, #8590a2);
+}
+.jiragami-tip-dot.jiragami-tone-information {
+  background: var(--ds-background-information-bold, #1d7afc);
+}
+.jiragami-tip-dot.jiragami-tone-success,
+.jiragami-tip-dot.jiragami-seg-done {
+  background: var(--ds-background-success-bold, #1f845a);
+}
+
+/* The popover of the bar: every known subtask, grouped by its column (status). */
+.jiragami-list {
+  width: 360px;
+  max-width: 100%;
+  padding: 8px;
+  font-size: 12px;
+}
+.jiragami-list-head-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 8px;
+}
+.jiragami-list-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+.jiragami-list-completed {
+  color: var(--ds-text-subtle, #44546f);
+}
+.jiragami-list-close {
+  all: unset;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--ds-text-subtle, #44546f);
+  cursor: pointer;
+}
+.jiragami-list-close:hover,
+.jiragami-list-close:focus-visible {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
+.jiragami-list-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 4px;
+  border-top: 1px solid var(--ds-border, #091e4224);
+}
+.jiragami-list-group:first-of-type .jiragami-list-heading {
+  border-top: 0;
+}
+.jiragami-list-current {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--ds-background-information, #e9f2ff);
+  color: var(--ds-text-information, #0055cc);
+  font-size: 11px;
+  font-weight: 500;
+}
+.jiragami-list-group + .jiragami-list-group {
+  margin-top: 8px;
+}
+.jiragami-list-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  color: var(--ds-text-subtle, #44546f);
+}
+.jiragami-list-name {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.jiragami-list-count {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--ds-background-neutral, #091e420f);
+  font-variant-numeric: tabular-nums;
+}
+.jiragami-list-move {
+  all: unset;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--ds-border-information, #85b8ff);
+  border-radius: 6px;
+  background: var(--ds-surface-raised, #ffffff);
+  color: var(--ds-text-information, #0055cc);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+}
+.jiragami-row-item:hover .jiragami-list-move,
+.jiragami-row-item:focus-within .jiragami-list-move,
+.jiragami-list-move:focus-visible {
+  opacity: 1;
+}
+.jiragami-list-move:hover {
+  background: var(--ds-background-information, #e9f2ff);
+}
+.jiragami-list-move:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
+.jiragami-list .jiragami-rows {
+  margin: 0;
+}

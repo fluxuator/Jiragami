@@ -26,6 +26,7 @@ export default [
       complexity: ['error', 15],
       'max-depth': ['error', 4],
       'max-params': ['error', 4],
+      'no-console': ['error', { allow: ['warn'] }],
     },
   },
   {

@@ -53,7 +53,13 @@ export default defineConfig({
   publicDir: 'public',
   plugins: [liftHtmlEntries, versionOverride],
   resolve: {
-    alias: { shared: src('shared'), background: src('background'), options: src('options') },
+    alias: {
+      shared: src('shared'),
+      background: src('background'),
+      options: src('options'),
+      // The settings page shows the title tag badges with the renderer of the board.
+      content: src('content'),
+    },
   },
   build: {
     outDir: 'dist',

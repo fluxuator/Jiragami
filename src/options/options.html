@@ -2,72 +2,188 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Jiragami</title>
-    <style>
-      body {
-        font:
-          14px/1.5 system-ui,
-          sans-serif;
-        max-width: 560px;
-        margin: 32px auto;
-        padding: 0 16px;
-      }
-      h1 {
-        font-size: 20px;
-      }
-      ul {
-        list-style: none;
-        padding: 0;
-      }
-      li {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 4px 0;
-      }
-      form {
-        display: flex;
-        gap: 8px;
-        margin: 12px 0;
-      }
-      input[type='text'] {
-        flex: 1;
-        padding: 4px 8px;
-      }
-      #icon-themes {
-        display: flex;
-        gap: 16px;
-        border: 0;
-        padding: 0;
-      }
-      #icon-themes label {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-      }
-      #message {
-        min-height: 1.5em;
-        color: #c9372c;
-      }
-    </style>
+    <title>Jiragami settings</title>
+    <link rel="stylesheet" href="./options.css" />
   </head>
   <body>
-    <h1>Jiragami</h1>
-    <p><em>Fold the chaos.</em></p>
-    <h2>Domains</h2>
-    <p>The extension runs only on these domains.</p>
-    <ul id="domains"></ul>
-    <form id="add-form">
-      <input id="domain-input" type="text" aria-label="Domain" placeholder="your-team.atlassian.net" />
-      <button type="submit">Add</button>
-    </form>
-    <p id="message" role="status"></p>
-    <h2>Icon theme</h2>
-    <fieldset id="icon-themes"><legend>Toolbar icon</legend></fieldset>
-    <h2>Options</h2>
-    <label><input id="collapse-default" type="checkbox" /> Fold sub-tickets by default</label>
+    <header>
+      <img id="logo" src="/icons/blue/icon.svg" width="48" height="48" alt="" />
+      <div>
+        <h1>Jiragami</h1>
+        <span>Fold the chaos.</span>
+      </div>
+      <span class="space"></span>
+      <small id="version"></small>
+      <a id="project-link" class="bare" hidden aria-label="Jiragami project page" data-icon="github"></a>
+    </header>
+    <main>
+      <div class="stack">
+        <section aria-labelledby="sites-title">
+          <h2 id="sites-title">
+            <i data-icon="globe" class="teal"></i>Allowed websites <small id="site-count" class="count"></small>
+            <span class="space"></span>
+            <button id="sites-help" class="bare" type="button" aria-label="About allowed websites">
+              <i data-icon="circle-help"></i>
+            </button>
+          </h2>
+          <div id="sites" class="sites"></div>
+          <p id="no-sites" class="empty" hidden>No Jira sites added yet.</p>
+          <form id="add-site" class="add-site" novalidate>
+            <input
+              id="site-input"
+              name="site"
+              type="text"
+              aria-label="Jira site"
+              placeholder="your-team.atlassian.net or *.atlassian.net"
+              aria-describedby="site-error site-hint"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="site-add" type="submit" disabled>+ Add site</button>
+          </form>
+          <p id="site-error" class="error" role="alert" hidden></p>
+          <p id="site-hint" class="hint">
+            Enter a Jira hostname or wildcard pattern, such as your-team.atlassian.net or *.atlassian.net.
+          </p>
+        </section>
+        <section aria-labelledby="subtasks-title">
+          <h2 id="subtasks-title"><i data-icon="list-tree" class="teal"></i>Subtasks</h2>
+          <div class="row">
+            <div>
+              <strong><label for="grouping">Group subtasks</label></strong>
+              <p id="grouping-note"></p>
+            </div>
+            <select id="grouping" aria-describedby="grouping-note">
+              <option value="auto">Automatic</option>
+              <option value="column">Within column</option>
+              <option value="parent">Under parent</option>
+            </select>
+          </div>
+          <div id="status-row"></div>
+        </section>
+      </div>
+      <div class="stack">
+        <section aria-labelledby="preferences-title">
+          <h2 id="preferences-title"><i data-icon="settings"></i>Preferences</h2>
+          <div class="row" id="appearance-row"><strong>Appearance</strong></div>
+          <div id="tags-row"></div>
+          <div id="icons-row"></div>
+        </section>
+        <section aria-labelledby="icon-title">
+          <h2 id="icon-title"><i data-icon="panels-top-left" class="purple"></i>Toolbar icon</h2>
+          <div class="line">
+            <span class="picker-title">
+              <strong id="palette-label">Active icon color</strong>
+              <span id="palette-name" class="secondary" aria-live="polite"></span>
+            </span>
+            <button id="icon-preview" class="bare" type="button"><i data-icon="play"></i>Replay animation</button>
+          </div>
+          <div class="picker">
+            <div id="palette" class="palette" role="radiogroup" aria-labelledby="palette-label"></div>
+          </div>
+          <p id="legacy-note" class="legacy" hidden>
+            Mist is no longer offered. Jiragami keeps it until you choose another color.
+          </p>
+          <div id="animate-row"></div>
+        </section>
+      </div>
+    </main>
+
+    <section aria-labelledby="tags-title">
+      <h2 id="tags-title"><i data-icon="tags" class="purple"></i>Title tags</h2>
+      <div id="tag-sample" class="sample" aria-live="polite"></div>
+      <p class="sample-note">Only the display changes. Jira keeps the original title.</p>
+      <fieldset id="tag-editor">
+        <legend class="sr">Title tag format</legend>
+        <div class="row separators">
+          <label
+            >Project separator<input
+              id="project-separator"
+              name="project-separator"
+              maxlength="1"
+              aria-describedby="separator-error"
+          /></label>
+          <label
+            >Scope separator<input
+              id="scope-separator"
+              name="scope-separator"
+              maxlength="1"
+              aria-describedby="separator-error"
+          /></label>
+        </div>
+        <p id="separator-error" class="error" role="alert" hidden></p>
+        <div class="grid labels" aria-hidden="true"><span>Scope</span><span>Icon</span><span>Color</span></div>
+        <div id="scopes"></div>
+        <div class="line actions">
+          <button id="add-scope" type="button"><i data-icon="plus"></i>Add scope</button>
+          <button id="reset-tags" class="bare" type="button"><i data-icon="rotate-ccw"></i>Reset title tags</button>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="support" aria-labelledby="support-title">
+      <h2 id="support-title"><i data-icon="circle-help"></i>Support &amp; diagnostics</h2>
+      <p>If Jiragami does not work as expected, include a diagnostic report with your message.</p>
+      <div class="center">
+        <button id="copy-diagnostics" type="button"><i data-icon="clipboard"></i>Copy diagnostics</button>
+        <a id="report-issue" class="button" hidden target="_blank" rel="noopener noreferrer">
+          <i data-icon="github"></i>Report an issue<i data-icon="external-link"></i>
+        </a>
+        <a id="contact-support" class="button" hidden><i data-icon="mail"></i>Contact support</a>
+      </div>
+      <div class="note">
+        <i data-icon="shield-check" class="green"></i>Diagnostics exclude site addresses, ticket details, cookies and
+        personal data. Jiragami sends nothing automatically.
+      </div>
+    </section>
+
+    <footer>
+      <h2><i data-icon="shield-check" class="green"></i>Your Jira data stays private.</h2>
+      <p>Jiragami reads Jira in your browser, with your own Jira session. It sends no data to other servers.</p>
+      <div class="center ticks">
+        <span><i data-icon="check"></i>Settings in Chrome</span>
+        <span><i data-icon="check"></i>No tracking</span>
+        <span><i data-icon="check"></i>No telemetry</span>
+      </div>
+      <div id="kofi-row" class="center" hidden>
+        Enjoy using Jiragami?
+        <a id="kofi" class="kofi" target="_blank" rel="noopener noreferrer">
+          <svg
+            class="kofi-logo"
+            width="32"
+            height="26"
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 32 26"
+          >
+            <rect width="32" height="26" rx="8" fill="#1f293d" />
+            <path
+              fill="#fff"
+              fill-rule="evenodd"
+              d="M4 5H25A7 7 0 0 1 25 19H23Q20 24 13 24Q4 24 4 14ZM25 9V15A3 3 0 0 0 25 9"
+            />
+            <path fill="#fa552f" d="M13 20L7 14C4 10 10 7 13 11C16 7 22 10 19 14Z" /></svg
+          >Support me on Ko-fi<i data-icon="external-link"></i>
+        </a>
+      </div>
+      <div class="links">
+        <a id="website" hidden target="_blank" rel="noopener noreferrer">Website</a>
+        <span id="links-dot" hidden>·</span>
+        <button id="privacy" class="bare link" type="button">Privacy policy</button>
+      </div>
+    </footer>
+
+    <dialog id="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-message"></p>
+      <form method="dialog" class="line">
+        <button id="dialog-cancel" value="cancel">Cancel</button>
+        <button id="dialog-confirm" class="primary" value="yes">Confirm</button>
+      </form>
+    </dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
     <script type="module" src="./options.ts"></script>
   </body>
 </html>
