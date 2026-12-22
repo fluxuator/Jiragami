@@ -1,10 +1,9 @@
-import { board202612 } from 'content/adapters/board-2026-12'
-import { boardRoles } from 'content/adapters/board-roles'
-import { genericLinks } from 'content/adapters/generic-links'
+import { board202612Adapter } from 'content/adapters/board-2026-12.adapter.ts'
+import { genericLinksAdapter } from 'content/adapters/generic-links.adapter.ts'
 import { BoardAdapter } from 'content/adapters/types'
 
-/** Newest exact adapter first, the broad fallback last. */
-export const ADAPTERS: readonly BoardAdapter[] = [boardRoles, board202612, genericLinks]
+/** The role-based adapter first: no test ids, no class names. A broad fallback last. */
+export const ADAPTERS: readonly BoardAdapter[] = [board202612Adapter, genericLinksAdapter]
 
 export interface Detected {
   adapter: BoardAdapter

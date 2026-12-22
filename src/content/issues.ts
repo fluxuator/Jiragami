@@ -21,8 +21,10 @@ export interface IssueInfo {
   statusColor: string | null
   /** From the Jira status category (new, indeterminate, done), never from the status name. Null when unknown. */
   category: Category | null
-  issueType: { name: string; iconUrl: string | null } | null
+  issueType: { name: string; iconUrl: string | null; subtask?: boolean } | null
   assignee: Person | null
+  /** The first fix version of the ticket: its name, and whether Jira has released it. Null without one. */
+  release?: { name: string; released: boolean } | null
 }
 
 export interface ChildList {
@@ -38,6 +40,7 @@ interface Stamped<T> {
 
 const issues = new Map<string, Stamped<IssueInfo>>()
 const children = new Map<string, Stamped<ChildList>>()
+const revisions = new Map<string, number>()
 
 /** Keys that no strategy could load. They are not asked again until the page reloads. */
 const failedKeys = new Set<string>()
@@ -64,6 +67,7 @@ export function invalidate(keys: Iterable<string>): void {
   for (const key of keys) {
     const parent = issues.get(key)?.value.parent
 
+    revisions.set(key, (revisions.get(key) ?? 0) + 1)
     issues.delete(key)
     children.delete(key)
     if (parent) {
@@ -72,12 +76,26 @@ export function invalidate(keys: Iterable<string>): void {
   }
 }
 
+/** Refresh moved issues without discarding the last known status while Jira answers. */
+export function markIssuesStale(keys: Iterable<string>): void {
+  for (const key of keys) {
+    const entry = issues.get(key)
+
+    revisions.set(key, (revisions.get(key) ?? 0) + 1)
+    if (entry) {
+      entry.at = -Infinity
+    }
+    failedKeys.delete(key)
+  }
+}
+
 /**
  * Marks all data as old. The next load asks Jira again, but the page keeps the old data until the answer comes, so
  * nothing blinks. Use it when the data may have changed outside the board, for example in the Jira issue view.
  */
 export function markStale(): void {
-  for (const entry of [...issues.values(), ...children.values()]) {
+  markIssuesStale(issues.keys())
+  for (const entry of children.values()) {
     entry.at = -Infinity
   }
 }
@@ -97,8 +115,9 @@ export interface ApiIssue {
     parent?: { key?: string }
     summary?: string
     status?: { id?: string; name?: string; statusCategory?: { key?: string; colorName?: string } }
-    issuetype?: { name?: string; iconUrl?: string }
+    issuetype?: { name?: string; iconUrl?: string; subtask?: boolean }
     assignee?: { displayName?: string; avatarUrls?: Record<string, string> } | null
+    fixVersions?: { name?: string; released?: boolean }[]
   }
 }
 
@@ -111,7 +130,7 @@ export interface ApiStrategy {
   fetch(keys: string[]): Promise<ApiIssue[]>
 }
 
-const FIELDS = ['parent', 'summary', 'status', 'issuetype', 'assignee']
+const FIELDS = ['parent', 'summary', 'status', 'issuetype', 'assignee', 'fixVersions']
 
 async function json(response: Response): Promise<unknown> {
   if (!response.ok) {
@@ -175,7 +194,13 @@ const CATEGORY: Record<string, Category> = { new: 'todo', indeterminate: 'progre
 type Fields = NonNullable<ApiIssue['fields']>
 
 function issueType(type: Fields['issuetype']): IssueInfo['issueType'] {
-  return type?.name ? { name: type.name, iconUrl: type.iconUrl ?? null } : null
+  return type?.name
+    ? {
+        name: type.name,
+        iconUrl: type.iconUrl ?? null,
+        ...(type.subtask === undefined ? {} : { subtask: type.subtask }),
+      }
+    : null
 }
 
 function assigneeOf(assignee: Fields['assignee']): IssueInfo['assignee'] {
@@ -193,8 +218,14 @@ function statusOf(status: Fields['status']): Pick<IssueInfo, 'status' | 'statusI
   }
 }
 
+function releaseOf(versions: Fields['fixVersions']): IssueInfo['release'] {
+  const first = versions?.[0]
+
+  return first?.name ? { name: first.name, released: first.released === true } : null
+}
+
 export function toInfo(key: string, fields: ApiIssue['fields']): IssueInfo {
-  const { parent, summary, status, issuetype, assignee } = fields ?? {}
+  const { parent, summary, status, issuetype, assignee, fixVersions } = fields ?? {}
 
   return {
     parent: parent?.key ?? null,
@@ -202,6 +233,7 @@ export function toInfo(key: string, fields: ApiIssue['fields']): IssueInfo {
     ...statusOf(status),
     issueType: issueType(issuetype),
     assignee: assigneeOf(assignee),
+    release: releaseOf(fixVersions),
   }
 }
 
@@ -242,18 +274,31 @@ export async function loadIssues(keys: string[], strategies: readonly ApiStrateg
 
   for (let start = 0; start < missing.length; start += BATCH) {
     const batch = missing.slice(start, start + BATCH)
+    const requested = new Map(batch.map((key) => [key, revisions.get(key) ?? 0]))
 
     try {
       const found = await fetchWithFallback(batch, strategies)
 
       for (const key of batch) {
-        issues.set(key, { value: toInfo(key, found.find((issue) => issue.key === key)?.fields), at: now() })
+        if (requested.get(key) !== (revisions.get(key) ?? 0)) {
+          continue
+        }
+
+        const issue = found.find((entry) => entry.key === key)
+
+        if (issue) {
+          issues.set(key, { value: toInfo(key, issue.fields), at: now() })
+        } else {
+          failedKeys.add(key)
+        }
       }
     } catch (error) {
       // Every strategy failed. A broken API must not turn into a request loop.
       console.warn('Jiragami: no Jira API strategy worked, only the Parent field of the cards is used', error)
       for (const key of batch) {
-        failedKeys.add(key)
+        if (requested.get(key) === (revisions.get(key) ?? 0)) {
+          failedKeys.add(key)
+        }
       }
     }
   }
@@ -288,6 +333,7 @@ export async function loadChildren(parentKeys: string[]): Promise<boolean> {
 
   for (let start = 0; start < missing.length; start += CHILD_BATCH) {
     const batch = missing.slice(start, start + CHILD_BATCH)
+    const requested = new Map(revisions)
 
     try {
       const { found, complete } = await fetchChildren(batch)
@@ -296,7 +342,9 @@ export async function loadChildren(parentKeys: string[]): Promise<boolean> {
       for (const issue of found) {
         const info = toInfo(issue.key, issue.fields)
 
-        issues.set(issue.key, { value: info, at: now() })
+        if ((requested.get(issue.key) ?? 0) === (revisions.get(issue.key) ?? 0)) {
+          issues.set(issue.key, { value: info, at: now() })
+        }
         if (info.parent) {
           lists.get(info.parent)?.push(issue.key)
         }

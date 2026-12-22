@@ -76,7 +76,7 @@ describe('toolbar icon colors', () => {
     expect(paths.at(-1)).toBe('icons/honey/16/15.png')
   })
 
-  it('plays the reverse in the same color to the shared gray frame, then shows the OFF badge', async () => {
+  it('folds to the square frame, then shows the OFF badge', async () => {
     const { animator, setIconTheme } = await load()
 
     setIconTheme('glacier')
@@ -91,7 +91,7 @@ describe('toolbar icon colors', () => {
 
     expect(paths[0]).toBe('icons/glacier/16/14.png')
     expect(paths.slice(0, -1).every((path) => path.includes('/glacier/'))).toBe(true)
-    expect(paths.at(-1)).toBe('icons/frames/16/00.png')
+    expect(paths.at(-1)).toBe('icons/glacier/16/05.png')
     expect(badges.at(-1)).toBe('OFF')
   })
 })

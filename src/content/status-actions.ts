@@ -2,6 +2,7 @@ import { columnStatuses } from 'content/board-config'
 import { IssueInfo } from 'content/issues'
 import { Destination, TransitionsOf } from 'content/move-plan'
 import { PendingMoves } from 'content/pending-moves'
+import { gatherUnderParent } from 'content/ranks'
 import { makeMoveContent, makeStatusList, moveTitle } from 'content/render/move-popover'
 import { closePopover, openAnchorId, openPopover, Popover } from 'content/render/popover'
 import { showToast } from 'content/render/toast'
@@ -23,6 +24,7 @@ export interface ParentContext {
 export interface StatusActions {
   onBadge: (anchor: HTMLElement, parent: ParentContext, group: StatusGroup) => void
   onMove: (anchor: HTMLElement, parent: ParentContext, keys: string[]) => void
+  onGather: (parent: ParentContext, keys: string[]) => void
 }
 
 export interface ActionDeps {
@@ -185,6 +187,20 @@ export function createStatusActions(deps: ActionDeps): StatusActions {
       if (!isOpen(anchor) && deps.statusChanges()) {
         openMove({ anchor, parent, keys, title: moveTitle(keys.length) })
       }
+    },
+    onGather(parent, keys) {
+      void gatherUnderParent(parent.key, keys, deps.request).then((results) => {
+        const moved = results.filter((result) => result.ok).length
+        const failed = results.filter((result) => !result.ok)
+
+        // Jira keeps the order on the server; the board shows it after it is drawn again.
+        showToast(
+          failed.length === 0
+            ? `${subtasks(moved)} moved under ${parent.key}. Reload the board to see the order.`
+            : `${moved} of ${subtasks(results.length)} moved under ${parent.key}. ${failed.length} could not be moved: ${failed.map((result) => result.key).join(', ')}.`,
+          failed.length === 0 ? 'success' : 'warning'
+        )
+      })
     },
   }
 }

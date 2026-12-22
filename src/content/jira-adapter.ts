@@ -18,8 +18,6 @@ export interface BoardCard {
 export interface Board {
   /** The adapter that matched, or null when the page has no cards that we know. */
   adapter: BoardAdapter | null
-  /** True when every card has a known column: only then "within column" grouping is possible. */
-  hasColumns: boolean
   cards: BoardCard[]
 }
 
@@ -31,7 +29,7 @@ export function readBoard(root: ParentNode, info: (key: string) => IssueInfo | u
   const found = detectAdapter(root)
 
   if (!found) {
-    return { adapter: null, hasColumns: false, cards: [] }
+    return { adapter: null, cards: [] }
   }
 
   const { adapter } = found
@@ -62,5 +60,5 @@ export function readBoard(root: ParentNode, info: (key: string) => IssueInfo | u
     })
   }
 
-  return { adapter, hasColumns: cards.length > 0 && cards.every((card) => card.column !== null), cards }
+  return { adapter, cards }
 }

@@ -1,16 +1,19 @@
+import { syncAvailability } from 'background/availability'
 import { IconState } from 'background/icon-animator'
-import { animator, setIconTheme } from 'background/icons'
-import { createMenu, onMenuClick } from 'background/menu'
+import { animator, setAvailableIcon, setIconTheme, showAvailableIcon } from 'background/icons'
+import { beginAccess, enabledPatterns, nextSiteSettings } from 'background/site-access'
 import { iconState, parseTabRecords, TabRecord } from 'background/tab-state'
 import { syncTabs } from 'background/tab-sync'
-import { isListed, toMatchPattern } from 'shared/domains'
+import { isListed, parseSite, toMatchPattern } from 'shared/domains'
 import { isPageStateMessage } from 'shared/page-state'
-import { isSiteEnabled, loadSettings, saveSettings, Settings, withSite } from 'shared/settings'
+import { isGranted } from 'shared/permissions'
+import { loadSettings, saveSettings, Settings } from 'shared/settings'
 
 const SCRIPT_ID = 'jiragami'
 
 /** What the worker knows about each tab. Session storage keeps it while the browser runs. */
 const records = new Map<number, TabRecord>()
+let knownOrigins: string[] | null = null
 
 const saveRecords = (): Promise<void> => chrome.storage.session.set({ tabs: Object.fromEntries(records) })
 
@@ -19,10 +22,20 @@ const saveRecords = (): Promise<void> => chrome.storage.session.set({ tabs: Obje
  * again: when Chrome stopped the old worker during an animation, no frame of it stays on the toolbar.
  */
 const ready: Promise<void> = (async () => {
-  const [settings, { tabs }] = await Promise.all([loadSettings(), chrome.storage.session.get('tabs')])
+  const [settings, { tabs }, permissions] = await Promise.all([
+    loadSettings(),
+    chrome.storage.session.get('tabs'),
+    chrome.permissions.getAll(),
+  ])
 
+  knownOrigins = permissions.origins ?? []
+  await setAvailableIcon().catch(() => undefined)
   setIconTheme(settings.iconTheme)
   for (const [tabId, record] of parseTabRecords(tabs)) {
+    if (!(await isGranted(record.host))) {
+      void showAvailableIcon(tabId)
+      continue
+    }
     records.set(tabId, record)
     animator.remember(tabId, iconState(settings, record))
     void animator.repaint(tabId)
@@ -34,7 +47,17 @@ const mayAnimate = (settings: Settings, record: TabRecord | undefined, visible: 
   settings.animateIcon && visible && record?.reducedMotion !== true
 
 /** The content script is registered for exactly the configured domains. No domain, no script. */
-async function syncContentScript({ domains }: Settings): Promise<void> {
+let scriptSync: Promise<void> = Promise.resolve()
+
+function syncContentScript(settings: Settings): Promise<void> {
+  const task = scriptSync.then(() => registerContentScript(settings))
+
+  scriptSync = task.catch(() => undefined)
+
+  return task
+}
+
+async function registerContentScript({ domains }: Settings): Promise<void> {
   const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [SCRIPT_ID] })
 
   if (registered.length > 0) {
@@ -47,7 +70,11 @@ async function syncContentScript({ domains }: Settings): Promise<void> {
       ok: await chrome.permissions.contains({ origins: [toMatchPattern(domain)] }),
     }))
   )
-  const matches = granted.filter(({ ok }) => ok).map(({ match }) => match)
+  const matches = enabledPatterns(
+    domains,
+    granted.filter(({ ok }) => ok).map(({ match }) => match),
+    (await chrome.permissions.getAll()).origins ?? []
+  )
 
   if (matches.length === 0) {
     return
@@ -64,7 +91,8 @@ async function install(): Promise<void> {
   const settings = await loadSettings()
 
   await ready
-  await Promise.all([syncContentScript(settings), createMenu()])
+  await chrome.action.disable()
+  await Promise.all([syncContentScript(settings), syncAvailability(settings)])
 }
 
 const hostOf = (url: string | undefined): string | null => {
@@ -81,41 +109,82 @@ const hostOf = (url: string | undefined): string | null => {
  */
 let clicks: Promise<void> = Promise.resolve()
 
-async function toggleSite(tab: chrome.tabs.Tab): Promise<void> {
-  const host = hostOf(tab.url)
+async function toggleSite(
+  tab: chrome.tabs.Tab,
+  host: string,
+  permission: Promise<{ hadAccess: boolean; granted: boolean } | null>
+): Promise<void> {
+  const result = await permission
+
+  if (!result?.granted || tab.id === undefined) {
+    return
+  }
+
   const settings = await loadSettings()
 
   await ready
-  if (tab.id === undefined || !host || !isListed(settings.domains, host)) {
-    await chrome.runtime.openOptionsPage()
+
+  const next = nextSiteSettings(settings, host, result.hadAccess)
+
+  if (!next) {
+    if (!result.hadAccess) {
+      await chrome.permissions.remove({ origins: [toMatchPattern(host)] })
+    }
 
     return
   }
 
-  const disabledSites = withSite(settings.disabledSites, host, !isSiteEnabled(settings, host))
-  const next = { ...settings, disabledSites }
   const known = records.get(tab.id)
   const record = known?.host === host ? known : { host, found: false, reducedMotion: false }
 
   records.set(tab.id, record)
   // The new state of this tab is set before the save, so the storage change does not cancel this animation.
   void animator.show(tab.id, iconState(next, record), mayAnimate(next, record, true))
-  await Promise.all([saveSettings({ disabledSites }), saveRecords()])
+  await Promise.all([saveSettings({ domains: next.domains, disabledSites: next.disabledSites }), saveRecords()])
+  if (!result.hadAccess) {
+    await syncContentScript(next)
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] })
+  }
 }
 
 chrome.action.onClicked.addListener((tab) => {
-  clicks = clicks.then(() => toggleSite(tab)).catch(() => undefined)
-})
-chrome.contextMenus.onClicked.addListener((info, tab) => void onMenuClick(String(info.menuItemId), tab?.id))
-chrome.runtime.onInstalled.addListener(({ reason }) => {
-  void install()
-  if (reason === 'install') {
-    // There is no default site. The options page asks for the first one.
-    void chrome.runtime.openOptionsPage()
+  const parsed = tab.url ? parseSite(tab.url) : null
+
+  if (!parsed || 'error' in parsed || parsed.broad || tab.id === undefined) {
+    return
   }
+
+  const permission = beginAccess(parsed.entry, knownOrigins).catch(() => null)
+
+  clicks = clicks.then(() => toggleSite(tab, parsed.entry, permission)).catch(() => undefined)
+})
+chrome.runtime.onInstalled.addListener(() => {
+  void install()
 })
 chrome.runtime.onStartup.addListener(() => void install())
-chrome.permissions.onAdded.addListener(() => void loadSettings().then(syncContentScript))
+chrome.permissions.onAdded.addListener((permissions) => {
+  if (knownOrigins) {
+    knownOrigins = [...new Set([...knownOrigins, ...(permissions.origins ?? [])])]
+  }
+  void loadSettings().then(syncContentScript)
+})
+chrome.permissions.onRemoved.addListener((permissions) => {
+  if (knownOrigins) {
+    knownOrigins = knownOrigins.filter((origin) => !permissions.origins?.includes(origin))
+  }
+  void (async () => {
+    await ready
+    await syncContentScript(await loadSettings())
+    for (const [tabId, record] of records) {
+      if (!(await isGranted(record.host))) {
+        records.delete(tabId)
+        animator.forget(tabId)
+        await showAvailableIcon(tabId).catch(() => undefined)
+      }
+    }
+    await saveRecords()
+  })()
+})
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'sync') {
     return
@@ -126,7 +195,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     await ready
     setIconTheme(settings.iconTheme)
     if ('domains' in changes) {
-      await syncContentScript(settings)
+      await Promise.all([syncContentScript(settings), syncAvailability(settings)])
     }
     if ('disabledSites' in changes || 'domains' in changes || 'iconTheme' in changes) {
       // Other tabs of the same site follow at once, without animation.
@@ -169,12 +238,13 @@ async function onLoading(tabId: number, url: string | undefined): Promise<void> 
 
   await ready
   if (!host || !isListed(settings.domains, host)) {
-    // Leaving Jira makes the icon inactive at once, without a badge. A tab that we never painted keeps the default.
+    // A tab that leaves a known site returns to the access cue, or to Chrome's disabled state.
     if (records.delete(tabId)) {
       await saveRecords()
     }
     if (animator.stateOf(tabId) !== undefined) {
-      await animator.show(tabId, 'inactive', false)
+      animator.forget(tabId)
+      await showAvailableIcon(tabId)
     }
 
     return
@@ -190,6 +260,7 @@ async function onLoading(tabId: number, url: string | undefined): Promise<void> 
   if (animator.stateOf(tabId) === undefined && state === 'inactive') {
     // A new Jira page starts gray (the default icon). Its first "found" is a real change and animates.
     animator.remember(tabId, 'inactive')
+    await animator.repaint(tabId)
   } else {
     await animator.show(tabId, state, false)
   }
@@ -199,6 +270,11 @@ async function onLoading(tabId: number, url: string | undefined): Promise<void> 
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   if (change.status === 'loading') {
     void onLoading(tabId, tab.url)
+  }
+  // The worker keeps the state of a tab, so it does not paint an unchanged state again. Chrome may have dropped the
+  // tab's own icon while the page loaded, so the cached state is painted once the page is complete.
+  if (change.status === 'complete') {
+    void animator.repaint(tabId)
   }
 })
 chrome.tabs.onRemoved.addListener((tabId) => {

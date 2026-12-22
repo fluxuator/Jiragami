@@ -14,6 +14,7 @@ const group = (patch: Partial<ParentGroup> = {}): ParentGroup => ({
   counts: { done: 2, progress: 1, todo: 2 },
   elsewhere: 2,
   offBoard: 0,
+  offBoardKeys: [],
   ...patch,
 })
 

@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, groupingFor, isSiteEnabled, parseSettings, withSite } from 'shared/settings'
+import { DEFAULT_SETTINGS, isSiteEnabled, parseSettings, withSite } from 'shared/settings'
 import { DEFAULT_TITLE_TAGS } from 'shared/title-tags'
 
 describe('parseSettings', () => {
@@ -14,7 +14,6 @@ describe('parseSettings', () => {
       // Read-only by default: no Jira write without an explicit opt-in.
       statusChanges: false,
       animateIcon: true,
-      grouping: 'auto',
       titleTags: DEFAULT_TITLE_TAGS,
       iconTheme: 'blue',
       appearance: 'system',
@@ -47,8 +46,6 @@ describe('parseSettings', () => {
         iconTheme: 'mist',
         animateIcon: false,
         statusChanges: true,
-        grouping: 'parent',
-        boardGrouping: { 'a.example.com/board/1': 'column' },
       })
     ).toEqual({
       ...DEFAULT_SETTINGS,
@@ -57,8 +54,6 @@ describe('parseSettings', () => {
       iconTheme: 'mist',
       animateIcon: false,
       statusChanges: true,
-      grouping: 'parent',
-      boardGrouping: { 'a.example.com/board/1': 'column' },
     })
   })
 
@@ -68,29 +63,12 @@ describe('parseSettings', () => {
         disabledSites: ['nope', 'B.example.com', 3],
         domains: ['A.example.com', 'a.example.com', 'nope', 5],
         iconTheme: 'neon',
-        grouping: 'tree',
-        boardGrouping: { a: 'column', b: 'tree' },
       })
     ).toEqual({
       ...DEFAULT_SETTINGS,
       domains: ['a.example.com'],
       disabledSites: ['b.example.com'],
-      boardGrouping: { a: 'column' },
     })
-  })
-})
-
-describe('groupingFor', () => {
-  it('uses Within column on a board and Under parent on a flat list by default', () => {
-    expect(groupingFor(DEFAULT_SETTINGS, 'x', true)).toBe('column')
-    expect(groupingFor(DEFAULT_SETTINGS, 'x', false)).toBe('parent')
-  })
-
-  it('lets the general choice and then the choice for one view win', () => {
-    const settings = { ...DEFAULT_SETTINGS, grouping: 'parent' as const, boardGrouping: { x: 'column' as const } }
-
-    expect(groupingFor(settings, 'y', true)).toBe('parent')
-    expect(groupingFor(settings, 'x', false)).toBe('column')
   })
 })
 

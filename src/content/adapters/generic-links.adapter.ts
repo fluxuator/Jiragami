@@ -1,12 +1,15 @@
 import { BoardAdapter, findSummary, KEY_PATTERN, listItemHost, placeFromLayout } from 'content/adapters/types'
 
 const BROWSE = new RegExp(`/browse/(${KEY_PATTERN.source})(?:[/?#]|$)`)
-const CARDLIKE = /card|tile|work-item|issue/i
 
 function keysIn(element: Element): string[] {
   const keys = new Set<string>()
 
   for (const link of element.querySelectorAll('a[href*="/browse/"]')) {
+    if (link.closest('[data-jiragami-own]')) {
+      continue
+    }
+
     const key = BROWSE.exec(link.getAttribute('href') ?? '')?.[1]
 
     if (key) {
@@ -18,18 +21,18 @@ function keysIn(element: Element): string[] {
 }
 
 /**
- * The fallback for a markup that we have no exact adapter for. It does not rely on exact test ids. A card is the
- * outermost element whose `data-testid` looks like a card (card, tile, work-item, issue) and that links to exactly
- * one ticket. It runs only on board pages. Less precise than an exact adapter, so it comes last: it keeps the
- * extension alive until a precise adapter is added.
+ * The fallback for a markup that we have no exact adapter for. It relies on roles and links, never on test ids. A card
+ * is the outermost list item (`role="listitem"`) that holds Jira's card link and exactly one ticket. Group headers are
+ * list items too, but they have no card link. It runs only on board pages. Less
+ * precise than an exact adapter, so it comes last: it keeps the extension alive until a precise adapter is added.
  */
-export const genericLinks: BoardAdapter = {
+export const genericLinksAdapter: BoardAdapter = {
   id: 'generic-links',
   verified: { build: 100300, date: '2026-12-21' },
   onPath: (pathname) => /\/boards?\//.test(pathname),
   cards: (root) => {
-    const candidates = [...root.querySelectorAll<HTMLElement>('[data-testid]')].filter(
-      (element) => CARDLIKE.test(element.dataset.testid ?? '') && keysIn(element).length === 1
+    const candidates = [...root.querySelectorAll<HTMLElement>('[role="listitem"]')].filter(
+      (element) => element.querySelector('a[data-board-card-link]') !== null && keysIn(element).length === 1
     )
 
     return candidates.filter((element) => !candidates.some((other) => other !== element && other.contains(element)))

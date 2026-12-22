@@ -12,6 +12,7 @@ describe('parseTitleTags', () => {
   it.each([
     ['[CLI] Fix', ['CLI'], []],
     ['[CLI:BE] Fix', ['CLI'], ['BE']],
+    ['[BR:FE]: Fix', ['BR'], ['FE']],
     ['[WEB,API:FE] Fix', ['WEB', 'API'], ['FE']],
     ['[APP:INFRA] Fix', ['APP'], ['INFRA']],
     ['[CLI:BE,FE] Fix', ['CLI'], ['BE', 'FE']],

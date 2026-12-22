@@ -6,6 +6,7 @@ import {
   issueInfo,
   loadChildren,
   loadIssues,
+  markIssuesStale,
   markStale,
   resetApiState,
   setClock,
@@ -88,6 +89,20 @@ describe('toInfo', () => {
     expect(info.issueType).toEqual({ name: 'Subtask', iconUrl: 't.svg' })
     expect(toInfo('AB-1', { assignee: null }).assignee).toBeNull()
   })
+
+  it('reads the first fix version as the release of the ticket, or null without one', () => {
+    expect(toInfo('AB-1', { fixVersions: [{ name: 'W49 - 03/12/2026', released: true }] }).release).toEqual({
+      name: 'W49 - 03/12/2026',
+      released: true,
+    })
+    expect(toInfo('AB-1', { fixVersions: [] }).release).toBeNull()
+    expect(toInfo('AB-1', {}).release).toBeNull()
+  })
+
+  it('records whether the issue type is a subtask', () => {
+    expect(toInfo('AB-1', { issuetype: { name: 'Localized', subtask: true } }).issueType?.subtask).toBe(true)
+    expect(toInfo('AB-1', { issuetype: { name: 'Story', subtask: false } }).issueType?.subtask).toBe(false)
+  })
 })
 
 describe('loadIssues', () => {
@@ -132,6 +147,44 @@ describe('loadIssues', () => {
     expect(issueInfo('AB-2')).toMatchObject({ parent: 'AB-1' })
     expect(await loadIssues(['AB-2'], [only])).toBe(true)
     expect(only.calls).toBe(2)
+  })
+
+  it('keeps moved issue data until a refreshed status arrives', async () => {
+    const only = works('only')
+
+    await loadIssues(['AB-2'], [only])
+    markIssuesStale(['AB-2'])
+    expect(issueInfo('AB-2')).toMatchObject({ parent: 'AB-1', category: 'todo' })
+    await loadIssues(['AB-2'], [strategy('new', () => Promise.resolve([issue('AB-2', 'AB-1', 'done')]))])
+    expect(issueInfo('AB-2')?.category).toBe('done')
+  })
+
+  it('does not replace a newer move with an older in-flight response', async () => {
+    await loadIssues(['AB-2'], [works('initial')])
+    markIssuesStale(['AB-2'])
+
+    let resolveOld!: (issues: Issue[]) => void
+    const old = strategy(
+      'old',
+      () =>
+        new Promise((resolve) => {
+          resolveOld = resolve
+        })
+    )
+    const first = loadIssues(['AB-2'], [old])
+
+    markIssuesStale(['AB-2'])
+    await loadIssues(['AB-2'], [strategy('new', () => Promise.resolve([issue('AB-2', 'AB-1', 'done')]))])
+    resolveOld([issue('AB-2', 'AB-1', 'todo')])
+    await first
+    expect(issueInfo('AB-2')?.category).toBe('done')
+  })
+
+  it('keeps the previous status if Jira temporarily omits a moved issue', async () => {
+    await loadIssues(['AB-2'], [works('initial')])
+    markIssuesStale(['AB-2'])
+    await loadIssues(['AB-2'], [strategy('empty', () => Promise.resolve([]))])
+    expect(issueInfo('AB-2')).toMatchObject({ parent: 'AB-1', category: 'todo' })
   })
 
   it('moves on to the next strategy when one fails, and remembers the one that worked', async () => {

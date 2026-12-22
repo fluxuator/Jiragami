@@ -48,6 +48,14 @@ export async function columnStatuses(
   columnName: string,
   request: Request = (url, init) => fetch(url, init)
 ): Promise<Set<string> | null> {
+  return (await boardColumns(boardId, request))?.get(columnName.toLowerCase()) ?? null
+}
+
+/** Load the same cached board configuration for the overview's column order. */
+export async function boardColumns(
+  boardId: string,
+  request: Request = (url, init) => fetch(url, init)
+): Promise<Map<string, Set<string>> | null> {
   let config = configs.get(boardId)
 
   if (!config) {
@@ -55,5 +63,24 @@ export async function columnStatuses(
     configs.set(boardId, config)
   }
 
-  return (await config)?.get(columnName.toLowerCase()) ?? null
+  return config
+}
+
+/** Align Jira's configured columns with the indices of columns drawn on the board. */
+export function statusColumnPlaces(
+  config: Map<string, Set<string>>,
+  visible: Map<string, number>
+): Map<string, { index: number; name: string }> {
+  const columns = [...config.entries()]
+  const match = columns.findIndex(([name]) => visible.has(name))
+  const offset = match < 0 ? 0 : (visible.get(columns[match]![0]) ?? 0) - match
+  const places = new Map<string, { index: number; name: string }>()
+
+  columns.forEach(([name, statuses], position) => {
+    for (const status of statuses) {
+      places.set(status, { index: visible.get(name) ?? position + offset, name })
+    }
+  })
+
+  return places
 }

@@ -1,7 +1,6 @@
 import { ADAPTERS, detectAdapter } from 'content/adapters'
-import { board202612 } from 'content/adapters/board-2026-12'
-import { boardRoles } from 'content/adapters/board-roles'
-import { genericLinks } from 'content/adapters/generic-links'
+import { board202612Adapter } from 'content/adapters/board-2026-12.adapter.ts'
+import { genericLinksAdapter } from 'content/adapters/generic-links.adapter.ts'
 import { BoardAdapter, columnNameOf } from 'content/adapters/types'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -28,13 +27,23 @@ beforeEach(() => {
 const each = (adapters: BoardAdapter[]): (readonly [string, BoardAdapter])[] =>
   adapters.map((adapter) => [adapter.id, adapter] as const)
 
-describe.each(each([boardRoles, board202612, genericLinks]))('%s on the saved board', (_id, adapter) => {
+describe.each(each([board202612Adapter, genericLinksAdapter]))('%s on the saved board', (_id, adapter) => {
   beforeEach(() => {
     document.body.innerHTML = fixture(WRAPPER)
   })
 
   it('finds the cards and their keys in Jira order', () => {
     expect(adapter.cards(document).map((card) => adapter.keyOf(card))).toEqual(KEYS)
+  })
+
+  it('ignores extension-owned issue links inside Jira cards', () => {
+    const card = adapter.cards(document)[0]!
+    const marker = document.createElement('div')
+
+    marker.dataset.jiragamiOwn = ''
+    marker.innerHTML = '<a href="/browse/DEMO-9999">Parent</a>'
+    card.append(marker)
+    expect(adapter.cards(document).map((item) => adapter.keyOf(item))).toEqual(KEYS)
   })
 
   it('reads the column and the swimlane from the layout', () => {
@@ -66,64 +75,51 @@ describe.each(each([boardRoles, board202612, genericLinks]))('%s on the saved bo
   })
 })
 
-describe('board-roles', () => {
+describe('board-2026-12', () => {
   it('finds the cards by the list roles and the column layout, without test ids', () => {
     document.body.innerHTML = fixture(WRAPPER).replaceAll('board.content.cell.card', 'renamed')
 
-    expect(boardRoles.cards(document).map((card) => boardRoles.keyOf(card))).toEqual(KEYS)
+    expect(board202612Adapter.cards(document).map((card) => board202612Adapter.keyOf(card))).toEqual(KEYS)
   })
 
   it('ignores list items that are not a card in a column', () => {
     document.body.innerHTML = '<ul role="list"><li role="listitem"><a href="/browse/DEMO-9">DEMO-9</a></li></ul>'
 
-    expect(boardRoles.cards(document)).toHaveLength(0)
+    expect(board202612Adapter.cards(document)).toHaveLength(0)
   })
-})
 
-describe('board-2026-12', () => {
   it('finds the summary from the card link, before Jira has answered', () => {
     document.body.innerHTML = fixture(WRAPPER)
 
-    const card = board202612.cards(document)[0] as HTMLElement
+    const card = board202612Adapter.cards(document)[0] as HTMLElement
 
-    expect(board202612.summaryOf(card, 'DEMO-3978', null)?.textContent).toBe(
+    expect(board202612Adapter.summaryOf(card, 'DEMO-3978', null)?.textContent).toBe(
       '[WEB,API,APP,CLI:BE] Replace the tracing library with an own module'
     )
   })
 
-  it('knows no column for cards without the board layout (the older sample)', () => {
+  it('finds no cards in the older sample without role-based layout', () => {
     document.body.innerHTML = fixture('board-build-100300.html')
 
-    expect(board202612.cards(document).map((card) => board202612.placeOf(card).column)).toEqual([null, null, null])
+    expect(board202612Adapter.cards(document)).toHaveLength(0)
   })
 })
 
 describe('detectAdapter', () => {
-  // A markup with new test ids and without the list roles: only the generic fallback can still find the cards.
-  const renamed = (): string =>
-    fixture(WRAPPER)
-      .replaceAll('board.content.cell.card', 'board.layout.v2.work-item-tile')
-      .replaceAll('role="listitem"', 'role="none"')
-      .replaceAll('role="list"', 'role="none"')
+  // A markup where Jira no longer marks the column: the board adapter finds nothing, the list items remain.
+  const renamed = (): string => fixture(WRAPPER).replaceAll('data-board-column-index', 'data-column-slot')
 
-  it('prefers the role-based adapter over the test id adapter and the fallback', () => {
+  it('detects the board adapter when cards match', () => {
     document.body.innerHTML = fixture(WRAPPER)
 
-    expect(detectAdapter(document)?.adapter.id).toBe('board-roles')
-  })
-
-  it('uses the test id adapter when the list roles are gone but the test ids stay', () => {
-    document.body.innerHTML = fixture(WRAPPER).replaceAll('role="listitem"', 'role="none"')
-
-    expect(boardRoles.cards(document)).toHaveLength(0)
     expect(detectAdapter(document)?.adapter.id).toBe('board-2026-12')
   })
 
-  it('falls back to the generic adapter when Jira renames its test ids', () => {
+  it('falls back to the generic adapter when the board adapter finds no column', () => {
     document.body.innerHTML = renamed()
 
-    expect(boardRoles.cards(document)).toHaveLength(0)
-    expect(board202612.cards(document)).toHaveLength(0)
+    expect(board202612Adapter.cards(document)).toHaveLength(0)
+    expect(board202612Adapter.cards(document)).toHaveLength(0)
     expect(detectAdapter(document)?.adapter.id).toBe('generic-links')
     expect(detectAdapter(document)?.cards).toHaveLength(KEYS.length)
   })
@@ -136,13 +132,13 @@ describe('detectAdapter', () => {
   })
 
   it('returns null when the page has no ticket cards', () => {
-    document.body.innerHTML = '<div data-testid="some.card">no ticket here</div>'
+    document.body.innerHTML = '<div role="listitem">no ticket here</div>'
 
     expect(detectAdapter(document)).toBeNull()
   })
 
   it('lists the exact adapter before the fallback and records when each was verified', () => {
-    expect(ADAPTERS.map((adapter) => adapter.id)).toEqual(['board-roles', 'board-2026-12', 'generic-links'])
+    expect(ADAPTERS.map((adapter) => adapter.id)).toEqual(['board-2026-12', 'generic-links'])
     for (const adapter of ADAPTERS) {
       expect(adapter.verified.build).toBeGreaterThan(0)
       expect(adapter.verified.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
@@ -154,7 +150,7 @@ describe('columnNameOf', () => {
   it('reads the column name from the card actions button of the card', () => {
     document.body.innerHTML = fixture(WRAPPER)
 
-    const [first, second] = board202612.cards(document)
+    const [first, second] = board202612Adapter.cards(document)
 
     expect(columnNameOf(first as HTMLElement)).toBe('FOR REVIEW')
     expect(columnNameOf(second as HTMLElement)).toBe('Done')

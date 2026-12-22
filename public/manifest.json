@@ -4,14 +4,14 @@
   "version": "0.0.0",
   "description": "Jiragami. Fold the chaos. Groups Jira subtasks under their parent ticket.",
   "minimum_chrome_version": "120",
-  "permissions": ["storage", "scripting", "contextMenus"],
+  "permissions": ["storage", "scripting", "activeTab", "declarativeContent"],
   "optional_host_permissions": ["https://*/*"],
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
   "action": {
-    "default_title": "Jiragami - Waiting for Jira",
+    "default_title": "Jiragami - Click to allow access",
     "default_icon": {
       "16": "icons/frames/16/00.png",
       "20": "icons/frames/20/00.png",

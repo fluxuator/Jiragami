@@ -1,9 +1,9 @@
 import { ParentGroup } from 'content/grouping'
 import { IssueInfo } from 'content/issues'
-import { attachTip, BarCounts, barTooltipContent, openBarList, subtaskList } from 'content/render/bar'
+import { openBarList, subtaskList } from 'content/render/bar'
 import { el, swallow } from 'content/render/dom'
 import { icon } from 'content/render/icons'
-import { closePopover, openAnchorId } from 'content/render/popover'
+import { closePopover, openAnchorId, updatePopover } from 'content/render/popover'
 import { counterText } from 'content/render/summary-text'
 import { StatusGroup, statusGroups } from 'content/status-groups'
 import { TitleTagSettings } from 'shared/title-tags'
@@ -25,38 +25,38 @@ export interface PanelInput {
   parentColumn?: number | null
   /** Moves keys to the column of the parent. The popover calls it after it closes. */
   onMove?: (anchor: HTMLElement, keys: string[]) => void
+  /** Moves the subtasks of the parent's column right under the parent (Jira rank). Changes the order only. */
+  onGather?: (keys: string[]) => void
+  /** True when the card of a subtask already stands in the block under its parent. The gather button needs a loose one. */
+  stacked?: (key: string) => boolean
   /** The title tag settings: the same prefixes and colors as on the parent cards. */
   titleTags: TitleTagSettings
 }
 
 /** All direct subtasks: the grouped ones and the others. The summary and its popover count them all. */
 const directKeys = (group: ParentGroup): string[] => [
-  ...group.grouped.filter((child) => child.depth === 1).map((child) => child.key),
-  ...group.others,
+  ...new Set([...group.grouped.filter((child) => child.depth === 1).map((child) => child.key), ...group.others]),
 ]
 
 /** The overview groups: the board columns in board order, or the statuses when a subtask has no known column. */
 function overviewGroups(input: PanelInput, keys: string[]): { groups: StatusGroup[]; currentId?: string } {
   const places = keys.map((key) => input.columnOf?.(key))
 
-  if (places.length === 0 || places.some((place) => place === undefined)) {
-    return { groups: statusGroups(keys, input.info) }
-  }
-
   const byIndex = new Map<number, StatusGroup>()
 
   keys.forEach((key, position) => {
-    const place = places[position] as ColumnPlace
-    const group = byIndex.get(place.index) ?? {
-      id: `col:${place.index}`,
-      name: place.name ?? `Column ${place.index + 1}`,
+    const place = places[position]
+    const index = place?.index ?? Number.MAX_SAFE_INTEGER
+    const group = byIndex.get(index) ?? {
+      id: `col:${index}`,
+      name: place?.name ?? (place ? `Column ${index + 1}` : 'Other'),
       category: null,
       tone: 'neutral' as const,
       keys: [],
     }
 
     group.keys.push(key)
-    byIndex.set(place.index, group)
+    byIndex.set(index, group)
   })
 
   const groups = [...byIndex.entries()].sort(([a], [b]) => a - b).map(([, group]) => group)
@@ -88,11 +88,6 @@ function summaryRow(input: PanelInput): HTMLButtonElement {
   const done = statuses
     .filter((status) => status.category === 'done')
     .reduce((sum, { keys: ids }) => sum + ids.length, 0)
-  const counts: BarCounts = {
-    total: group.total,
-    here: group.grouped.filter((child) => child.depth === 1).length,
-    elsewhere: group.others.length,
-  }
 
   row.type = 'button'
   row.setAttribute('aria-haspopup', 'dialog')
@@ -113,8 +108,26 @@ function summaryRow(input: PanelInput): HTMLButtonElement {
     track,
     icon('chevron', 12, 'jiragami-bar-chevron')
   )
-  attachTip(row, () => barTooltipContent(counts, statuses))
   shieldFromCard(row)
+
+  const content = (): HTMLElement =>
+    subtaskList({
+      title,
+      groups: overview.groups,
+      currentId: overview.currentId,
+      completed: `${done} of ${group.total} completed`,
+      parentKey: group.key,
+      info: input.info,
+      titleTags: input.titleTags,
+      statusChanges: input.statusChanges,
+      onMove: (moved) => input.onMove?.(row, moved),
+      offBoard: new Set(group.offBoardKeys),
+      close: () => closePopover(),
+    })
+
+  if (openAnchorId() === row.dataset.jiragamiAnchor) {
+    updatePopover(row.dataset.jiragamiAnchor, content())
+  }
   row.addEventListener('click', (event) => {
     swallow(event)
     if (openAnchorId() === row.dataset.jiragamiAnchor) {
@@ -122,57 +135,52 @@ function summaryRow(input: PanelInput): HTMLButtonElement {
 
       return
     }
-    openBarList(
-      row,
-      title,
-      subtaskList({
-        title,
-        groups: overview.groups,
-        currentId: overview.currentId,
-        completed: `${done} of ${group.total} completed`,
-        parentKey: group.key,
-        info: input.info,
-        titleTags: input.titleTags,
-        statusChanges: input.statusChanges,
-        onMove: (moved) => input.onMove?.(row, moved),
-        close: () => closePopover(),
-      })
-    )
+    openBarList(row, title, content(), event.detail === 0)
   })
 
   return row
 }
 
-/** Starts the parts of a new summary at the widths of the old one, so a change of counts slides instead of jumping. */
-export function animateBar(previous: HTMLElement, next: HTMLElement): void {
-  const widths = new Map(
-    [...previous.querySelectorAll<HTMLElement>('.jiragami-seg')].map((seg) => [
-      seg.dataset.jiragamiStatus,
-      seg.style.width,
-    ])
-  )
-  const segments = [...next.querySelectorAll<HTMLElement>('.jiragami-seg')]
-  const targets = segments.map((seg) => seg.style.width)
-
-  if (widths.size === 0 || segments.every((seg, index) => widths.get(seg.dataset.jiragamiStatus) === targets[index])) {
-    return
-  }
-  for (const seg of segments) {
-    seg.style.width = widths.get(seg.dataset.jiragamiStatus) ?? '0%'
-  }
-  requestAnimationFrame(() => {
-    segments.forEach((seg, index) => {
-      seg.style.width = targets[index] ?? seg.style.width
-    })
-  })
-}
+export { animateBar } from 'content/render/progress'
 
 /** The subtask part of a parent card: one summary row under the card's metadata. Jira's subtask cards stay as they are. */
+/** The subtasks of the parent's column that are grouped under it: the ones "Gather subtasks" can move. */
+function gatherKeysOf(input: PanelInput): string[] {
+  const keys = directKeys(input.group)
+  const overview = overviewGroups(input, keys)
+  const column = overview.groups.find((item) => item.id === overview.currentId)
+  const grouped = new Set(input.group.grouped.filter((child) => child.depth === 1).map((child) => child.key))
+
+  return column?.keys.filter((key) => grouped.has(key)) ?? []
+}
+
+/** The button that moves the subtasks under the parent. It sits after the summary, and shows while a subtask is loose. */
+function gatherButton(keys: string[], onGather: (keys: string[]) => void): HTMLButtonElement {
+  const button = el('button', 'jiragami-gather', 'Gather subtasks')
+
+  button.type = 'button'
+  button.title = `Move ${keys.length} subtask${keys.length === 1 ? '' : 's'} right under the parent. Their order stays.`
+  button.setAttribute('aria-label', `Gather ${keys.length} subtasks under the parent`)
+  shieldFromCard(button)
+  button.addEventListener('click', (event) => {
+    swallow(event)
+    onGather(keys)
+  })
+
+  return button
+}
+
 export function makePanel(input: PanelInput): HTMLElement {
   const panel = el('div', 'jiragami-panel')
+  const line = el('div', 'jiragami-panel-line')
+  const keys = gatherKeysOf(input)
 
   panel.dataset.jiragamiParent = input.group.key
-  panel.append(summaryRow(input))
+  line.append(summaryRow(input))
+  if (input.onGather && keys.some((key) => !input.stacked?.(key))) {
+    line.append(gatherButton(keys, input.onGather))
+  }
+  panel.append(line)
 
   return panel
 }

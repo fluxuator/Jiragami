@@ -76,3 +76,27 @@
   color: var(--ds-text-accent-gray, #44546f);
   border-color: var(--ds-border-accent-gray, #8590a2);
 }
+
+/* The subtask table of the issue page: smaller badges, so a row keeps its height. */
+table .jiragami-tags {
+  gap: 3px;
+  margin-bottom: 2px;
+}
+table .jiragami-projects,
+table .jiragami-scope {
+  height: 14px;
+  border-radius: 3px;
+  font-size: 9px;
+  line-height: 12px;
+}
+table .jiragami-project,
+table .jiragami-scope {
+  padding: 0 4px;
+}
+table .jiragami-scope {
+  gap: 3px;
+}
+table .jiragami-scope svg {
+  width: 9px;
+  height: 9px;
+}

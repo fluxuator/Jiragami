@@ -25,16 +25,15 @@ const info = (category: Category | null, status = 'Status'): IssueInfo => ({
 })
 
 function input(cards: CardPlace[], patch: Partial<GroupInput> = {}): GroupInput {
-  return { cards, info: () => info('todo'), children: () => undefined, mode: 'column', ...patch }
+  return { cards, info: () => info('todo'), children: () => undefined, ...patch }
 }
 
-describe('groupCards, within column', () => {
+describe('groupCards', () => {
   it('groups subtasks in the column and swimlane of the parent, in Jira order', () => {
     const result = groupCards(input([card('A-1', null), card('A-3', 'A-1'), card('A-2', 'A-1')]))
 
     expect([...result.hidden]).toEqual(['A-3', 'A-2'])
     expect(result.groups.get('A-1')?.grouped.map(({ key }) => key)).toEqual(['A-3', 'A-2'])
-    expect(result.markers.size).toBe(0)
   })
 
   it('groups subtasks with different statuses in the same column: the column comes from the layout', () => {
@@ -49,11 +48,10 @@ describe('groupCards, within column', () => {
     expect(result.hidden.size).toBe(2)
   })
 
-  it('keeps a subtask of another column in place, marks it, and counts it as elsewhere', () => {
+  it('keeps a subtask of another column in place, and counts it as elsewhere', () => {
     const result = groupCards(input([card('A-1', null, '3'), card('A-2', 'A-1', '1'), card('A-3', 'A-1', '3')]))
 
     expect(result.hidden.has('A-2')).toBe(false)
-    expect(result.markers.get('A-2')).toBe('A-1')
     expect(result.groups.get('A-1')).toMatchObject({ total: 2, elsewhere: 1 })
   })
 
@@ -61,15 +59,13 @@ describe('groupCards, within column', () => {
     const result = groupCards(input([card('A-1', null, '3', 0), card('A-2', 'A-1', '3', 1)]))
 
     expect(result.hidden.size).toBe(0)
-    expect(result.markers.get('A-2')).toBe('A-1')
     expect(result.groups.get('A-1')?.grouped).toEqual([])
   })
 
-  it('keeps a subtask in place, without a marker, when its parent is not on the board', () => {
+  it('keeps a subtask in place when its parent is not on the board', () => {
     const result = groupCards(input([card('A-2', 'A-1')]))
 
     expect(result.hidden.size).toBe(0)
-    expect(result.markers.size).toBe(0)
     expect(result.groups.size).toBe(0)
   })
 
@@ -85,7 +81,6 @@ describe('groupCards, within column', () => {
 
     expect(before.hidden.has('A-2')).toBe(true)
     expect(after.hidden.has('A-2')).toBe(false)
-    expect(after.markers.get('A-2')).toBe('A-1')
   })
 
   it('recalculates the children when the parent moves', () => {
@@ -111,28 +106,6 @@ describe('groupCards, within column', () => {
   })
 })
 
-describe('groupCards, under parent', () => {
-  it('groups subtasks of every column and swimlane, and tells which are in another place', () => {
-    const result = groupCards(
-      input([card('A-1', null, '3', 0), card('A-2', 'A-1', '1', 0), card('A-3', 'A-1', '3', 1)], { mode: 'parent' })
-    )
-
-    expect(result.hidden.size).toBe(2)
-    expect(result.markers.size).toBe(0)
-    expect(result.groups.get('A-1')?.grouped.map(({ samePlace }) => samePlace)).toEqual([false, false])
-  })
-
-  it('still adds no ticket that is not on the board', () => {
-    const lists = new Map<string, ChildList>([['A-1', { keys: ['A-2', 'A-9'], complete: true }]])
-    const result = groupCards(
-      input([card('A-1', null), card('A-2', 'A-1', '1')], { mode: 'parent', children: (key) => lists.get(key) })
-    )
-
-    expect(result.groups.get('A-1')?.grouped.map(({ key }) => key)).toEqual(['A-2'])
-    expect(result.groups.get('A-1')).toMatchObject({ total: 2, offBoard: 1 })
-  })
-})
-
 describe('groupCards, totals', () => {
   it('counts all known subtasks by status category, also the ones without a card', () => {
     const lists = new Map<string, ChildList>([['A-1', { keys: ['A-2', 'A-3', 'A-4'], complete: true }]])
@@ -153,6 +126,7 @@ describe('groupCards, totals', () => {
       complete: true,
       counts: { done: 1, progress: 1, todo: 1 },
       offBoard: 2,
+      offBoardKeys: [expect.any(String), expect.any(String)],
       elsewhere: 0,
     })
   })

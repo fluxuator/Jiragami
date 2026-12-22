@@ -74,13 +74,13 @@ export function scopeNameError(name: string, scopes: readonly ScopeStyle[], inde
 }
 
 /**
- * Reads "[WEB,API,APP,CLI:BE] Replace ..." as projects WEB, API, APP, CLI with the scope BE. It is conservative: anything
+ * Reads "[WEB,API,APP,CLI:BE] Replace ..." (or "[BR:FE]: Replace ...") as projects WEB, API, APP, CLI with the scope BE. It is conservative: anything
  * that is not a short list of plain words in brackets at the very start, followed by text, is left alone. A prefix
  * without a scope must be in capitals ("[CLI]"), so that "[Draft] ..." or "[wip] ..." stay plain text.
  */
 export function parseTitleTags(summary: string, settings: TitleTagSettings): TitleTags | null {
-  const match = /^\[([^[\]]+)\](\s+)(\S.*)$/s.exec(summary)
-  const [, inner = '', space = '', rest = ''] = match ?? []
+  const match = /^\[([^[\]]+)\](:?)(\s+)(\S.*)$/s.exec(summary)
+  const [, inner = '', colon = '', space = '', rest = ''] = match ?? []
 
   if (!match || inner.length + 2 > MAX_PREFIX) {
     return null
@@ -88,7 +88,7 @@ export function parseTitleTags(summary: string, settings: TitleTagSettings): Tit
 
   const parts = splitPrefix(inner, settings)
 
-  return parts ? { prefix: `[${inner}]${space}`, ...parts, rest } : null
+  return parts ? { prefix: `[${inner}]${colon}${space}`, ...parts, rest } : null
 }
 
 function splitPrefix(inner: string, settings: TitleTagSettings): { projects: string[]; scopes: string[] } | null {

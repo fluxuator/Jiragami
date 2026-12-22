@@ -29,6 +29,25 @@ export interface BoardAdapter {
 
 export const KEY_PATTERN = /[A-Z][A-Z0-9]+-\d+/
 
+/** A board column: the element that carries the column index. Jira sets it on the column's list of cards. */
+export const COLUMN = '[data-board-column-index]'
+
+/**
+ * The name of a board column, from its header heading (level 4). The heading sits in the same cell as the column
+ * index, so the search climbs from the index while the element still holds only this one column.
+ */
+export function columnHeadingOf(column: Element): string | null {
+  for (let node: Element | null = column; node?.querySelectorAll(COLUMN).length === 1; node = node.parentElement) {
+    const heading = node.querySelector('[role="heading"][aria-level="4"]')
+
+    if (heading?.textContent.trim()) {
+      return heading.textContent.trim()
+    }
+  }
+
+  return null
+}
+
 /** The column and swimlane from the board layout attributes, which do not depend on the language of the user. */
 export function placeFromLayout(card: HTMLElement): { column: string | null; lane: Element | null } {
   return {
@@ -54,7 +73,7 @@ export function findSummary(card: HTMLElement, key: string, known: string | null
     (element) =>
       (element.dataset.jiragamiTitle !== undefined ||
         (element.childNodes.length === 1 && element.firstChild?.nodeType === Node.TEXT_NODE)) &&
-      !element.closest('button, a, [aria-hidden="true"], .jiragami-panel, .jiragami-marker')
+      !element.closest('button, a, [aria-hidden="true"], .jiragami-panel')
   )
   const text = (element: HTMLElement): string => element.dataset.jiragamiTitle ?? element.textContent
 

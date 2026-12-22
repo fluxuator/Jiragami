@@ -29,8 +29,6 @@ export function diagnostics(input: DiagnosticsInput): string {
       settings: {
         iconTheme: settings.iconTheme,
         animateIcon: settings.animateIcon,
-        grouping: settings.grouping,
-        boardOverrides: Object.keys(settings.boardGrouping).length,
         statusChanges: settings.statusChanges,
         appearance: settings.appearance,
       },

@@ -4,6 +4,7 @@ export interface PopoverInput {
   anchor: HTMLElement
   label: string
   content: HTMLElement
+  focusFirst?: boolean
 }
 
 export interface Popover {
@@ -16,7 +17,10 @@ export interface Popover {
 
 const MARGIN = 8
 const GAP = 4
+/** Between a card and its popover, above or below. */
+const CARD_GAP = 6
 let current: Popover | null = null
+let popoverSequence = 0
 
 /** The anchor id of the open popover, so that a second click on its badge closes it. */
 export function openAnchorId(): string | undefined {
@@ -53,13 +57,14 @@ function navigate(root: HTMLElement, event: KeyboardEvent): void {
  * never reaches the card, and Jira can draw the card again without removing it. It stays in the viewport, closes on
  * Escape or a click outside, and keeps its keys away from Jira shortcuts.
  */
-export function openPopover({ anchor, label, content }: PopoverInput): Popover {
+export function openPopover({ anchor, label, content, focusFirst = true }: PopoverInput): Popover {
   closePopover()
 
   const root = el('div', 'jiragami-popover')
   let target = anchor
   const anchorId = anchor.dataset.jiragamiAnchor
 
+  root.id = `jiragami-popover-${++popoverSequence}`
   root.setAttribute('role', 'dialog')
   root.setAttribute('aria-label', label)
   root.tabIndex = -1
@@ -84,6 +89,7 @@ export function openPopover({ anchor, label, content }: PopoverInput): Popover {
 
       root.remove()
       target.setAttribute('aria-expanded', 'false')
+      target.removeAttribute('aria-controls')
       if (hadFocus) {
         target.focus()
       }
@@ -101,20 +107,35 @@ export function openPopover({ anchor, label, content }: PopoverInput): Popover {
         }
         target = next
         target.setAttribute('aria-expanded', 'true')
+        target.setAttribute('aria-controls', root.id)
       }
 
       const rect = target.getBoundingClientRect()
+      // A popover of a card is as wide as the card, so the subtask rows line up with it.
+      const card = target.closest<HTMLElement>('[role="listitem"]')
+      const frame = card?.getBoundingClientRect() ?? rect
+
+      if (card) {
+        root.style.width = `${frame.width}px`
+      }
+
       const width = root.offsetWidth
       const height = root.offsetHeight
-      const below = rect.bottom + GAP
+      // A card's popover sits clear of the card's edge, so it does not cover the card.
+      const edge = card ? frame : rect
+      const gap = card ? CARD_GAP : GAP
+      const below = edge.bottom + gap
       const top =
-        below + height > window.innerHeight - MARGIN && rect.top - GAP - height >= MARGIN
-          ? rect.top - GAP - height
+        below + height > window.innerHeight - MARGIN && edge.top - gap - height >= MARGIN
+          ? edge.top - gap - height
           : below
 
-      root.style.left = `${Math.max(MARGIN, Math.min(rect.left, window.innerWidth - width - MARGIN))}px`
+      root.style.left = `${Math.max(MARGIN, Math.min(frame.left, window.innerWidth - width - MARGIN))}px`
       root.style.top = `${Math.max(MARGIN, top)}px`
-      root.style.maxHeight = `${Math.max(160, window.innerHeight - Math.max(MARGIN, top) - MARGIN)}px`
+
+      const available = Math.max(160, window.innerHeight - Math.max(MARGIN, top) - MARGIN)
+
+      root.style.maxHeight = `${root.querySelector('.jiragami-list') ? Math.min(420, available) : available}px`
     },
   }
 
@@ -142,11 +163,12 @@ export function openPopover({ anchor, label, content }: PopoverInput): Popover {
   document.body.append(root)
   current = popover
   anchor.setAttribute('aria-expanded', 'true')
+  anchor.setAttribute('aria-controls', root.id)
   popover.reposition()
   document.addEventListener('pointerdown', outside, true)
   window.addEventListener('resize', popover.reposition)
   window.addEventListener('scroll', popover.reposition, true)
-  ;(items(root)[0] ?? root).focus()
+  ;(focusFirst ? (items(root)[0] ?? root) : root).focus()
 
   return popover
 }
@@ -154,4 +176,30 @@ export function openPopover({ anchor, label, content }: PopoverInput): Popover {
 /** For the content script: Jira drew the page again. The popover follows its anchor, or closes without it. */
 export function repositionPopover(): void {
   current?.reposition()
+}
+
+/** Refresh an open overview without closing its dialog or losing keyboard position. */
+export function updatePopover(anchorId: string, content: HTMLElement): void {
+  if (current?.root.dataset.jiragamiFor !== anchorId) {
+    return
+  }
+
+  const root = current.root
+  const previous = root.querySelector<HTMLElement>('.jiragami-overview-items')
+  const scroll = previous?.scrollTop ?? 0
+  const focus = items(root).indexOf(document.activeElement as HTMLElement)
+  const focusedHref = (document.activeElement as HTMLAnchorElement | null)?.getAttribute('href')
+
+  root.replaceChildren(content)
+
+  const next = root.querySelector<HTMLElement>('.jiragami-overview-items')
+
+  if (next) {
+    next.scrollTop = scroll
+  }
+  if (focus >= 0) {
+    const same = items(root).find((item) => focusedHref && item.getAttribute('href') === focusedHref)
+
+    ;(same ?? items(root)[focus] ?? root).focus()
+  }
 }

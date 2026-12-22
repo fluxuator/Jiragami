@@ -1,4 +1,4 @@
-import { boardIdOf, clearBoardConfig, columnStatuses } from 'content/board-config'
+import { boardIdOf, clearBoardConfig, columnStatuses, statusColumnPlaces } from 'content/board-config'
 
 const config = {
   columnConfig: {
@@ -23,6 +23,25 @@ describe('boardIdOf', () => {
 })
 
 describe('columnStatuses', () => {
+  it('orders filtered-out statuses using the displayed board columns', () => {
+    const config = new Map([
+      ['backlog', new Set(['a'])],
+      ['focus', new Set(['b'])],
+      ['done', new Set(['c'])],
+    ])
+    const places = statusColumnPlaces(
+      config,
+      new Map([
+        ['focus', 0],
+        ['done', 1],
+      ])
+    )
+
+    expect(places.get('a')?.index).toBe(-1)
+    expect(places.get('b')?.index).toBe(0)
+    expect(places.get('c')?.index).toBe(1)
+  })
+
   it('returns the statuses of the named column: one column can hold several statuses', async () => {
     const request = vi.fn().mockResolvedValue(new Response(JSON.stringify(config)))
 

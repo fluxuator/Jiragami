@@ -5,7 +5,9 @@ const BROWSE = new RegExp(`/browse/(${KEY_PATTERN.source})(?:[/?#]|$)`)
 const TICKET_LINK = 'a[href*="/browse/"]'
 
 function ticketLinks(element: Element): HTMLAnchorElement[] {
-  return [...element.querySelectorAll<HTMLAnchorElement>(TICKET_LINK)].filter((link) => BROWSE.test(link.href || ''))
+  return [...element.querySelectorAll<HTMLAnchorElement>(TICKET_LINK)].filter(
+    (link) => !link.closest('[data-jiragami-own]') && BROWSE.test(link.href || '')
+  )
 }
 
 /** The distinct ticket keys that the element links to. A card links to its own key several times. */
@@ -26,9 +28,9 @@ function cardOf(item: HTMLElement): HTMLElement | null {
   return item.firstElementChild instanceof HTMLElement ? item.firstElementChild : null
 }
 
-/** The Kanban board by its list roles and layout attributes. It comes first: the test ids of `board-2026-12` are the next fallback. */
-export const boardRoles: BoardAdapter = {
-  id: 'board-roles',
+/** The Kanban board by its list roles and layout attributes, with no test ids. First in ADAPTERS, never second. */
+export const board202612Adapter: BoardAdapter = {
+  id: 'board-2026-12',
   verified: { build: 100300, date: '2026-12-21' },
   cards: (root) =>
     [...root.querySelectorAll<HTMLElement>('[role="listitem"]')]

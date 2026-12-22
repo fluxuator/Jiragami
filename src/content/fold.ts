@@ -3,19 +3,17 @@ import { groupCards, GroupResult, ParentGroup } from 'content/grouping'
 import { ChildList, IssueInfo } from 'content/issues'
 import { Board, BoardCard, readBoard } from 'content/jira-adapter'
 import { Place } from 'content/pending-moves'
-import { makeMarker } from 'content/render/marker'
 import { animateBar, ColumnPlace, makePanel } from 'content/render/panel'
 import { closePopover } from 'content/render/popover'
-import CSS from 'content/render/styles.css?inline'
+import { ensureStyle, removeStyle } from 'content/render/stylesheet'
 import { formatTitle, restoreTitle } from 'content/render/title'
 import { ParentContext, StatusActions } from 'content/status-actions'
-import { groupingFor, GroupingMode, Settings } from 'shared/settings'
+import { stickLaneHeaders, unstickLaneHeaders } from 'content/sticky-lanes'
+import { Settings } from 'shared/settings'
 
-const STYLE_ID = 'jiragami-style'
 const EDITING = 'textarea, input:not([type="checkbox"]):not([type="radio"]), [contenteditable="true"]'
 
 export interface FoldContext {
-  view: string
   settings: Settings
   info: (key: string) => IssueInfo | undefined
   children: (parent: string) => ChildList | undefined
@@ -23,13 +21,12 @@ export interface FoldContext {
   actions?: StatusActions
   /** The place of a card after a move, while Jira still draws it in its old column. */
   placeOf?: (key: string, drawn: Place) => Place
+  statusColumns?: ReadonlyMap<string, ColumnPlace>
 }
 
 export interface FoldResult {
   /** The adapter that read the page, or null when the page has no board that we know. */
   adapterId: string | null
-  hasColumns: boolean
-  mode: GroupingMode
   /** Parents whose panel can open. */
   parents: string[]
   /** Cards that changed column or swimlane since the last pass: their data is old. */
@@ -40,22 +37,21 @@ export interface FoldResult {
 /** Everything that we changed in the page, so that `unfold` can undo all of it. */
 const titles = new Set<HTMLElement>()
 const parts = new Set<HTMLElement>()
+const indented = new Set<HTMLElement>()
+const hiddenParentFields = new Set<HTMLElement>()
 let places = new Map<string, string>()
-
-function ensureStyle(): void {
-  if (document.getElementById(STYLE_ID)) {
-    return
-  }
-
-  const style = document.createElement('style')
-
-  style.id = STYLE_ID
-  style.textContent = CSS
-  document.head.append(style)
-}
 
 /** Undoes everything: the page looks as Jira drew it. */
 export function unfold(): void {
+  unstickLaneHeaders()
+  for (const field of hiddenParentFields) {
+    field.removeAttribute('data-jiragami-parent-hidden')
+  }
+  hiddenParentFields.clear()
+  for (const card of indented) {
+    card.removeAttribute('data-jiragami-indented')
+  }
+  indented.clear()
   for (const title of titles) {
     restoreTitle(title)
   }
@@ -66,7 +62,35 @@ export function unfold(): void {
   parts.clear()
   places = new Map()
   closePopover()
-  document.getElementById(STYLE_ID)?.remove()
+  removeStyle()
+}
+
+function renderParentFields(board: Board, ctx: FoldContext): void {
+  const next = new Set<HTMLElement>()
+
+  for (const card of board.cards) {
+    if (!indented.has(card.element) || !ctx.info(card.key)?.issueType?.subtask) {
+      continue
+    }
+
+    const parent = card.element.querySelector<HTMLElement>('[role="group"][aria-label="Parent"]')
+
+    if (parent) {
+      next.add(parent)
+    }
+  }
+  for (const field of hiddenParentFields) {
+    if (!next.has(field)) {
+      field.removeAttribute('data-jiragami-parent-hidden')
+      hiddenParentFields.delete(field)
+    }
+  }
+  for (const field of next) {
+    if (!hiddenParentFields.has(field)) {
+      field.setAttribute('data-jiragami-parent-hidden', '')
+      hiddenParentFields.add(field)
+    }
+  }
 }
 
 /** Returns the existing part when its signature is the same, else puts a new one in its place. */
@@ -97,11 +121,25 @@ function reconcile(
 }
 
 function panelSignature(group: ParentGroup, ctx: FoldContext, board: Board): string {
-  const columns = columnsOf(board)
   const keys = [...group.grouped.map(({ key }) => key), ...group.others]
-  const data = keys.map((key) => [ctx.info(key) ?? null, columns.get(key)?.index ?? null])
+  const data = keys.map((key) => [ctx.info(key) ?? null, columnPlace(key, ctx, board)?.index ?? null])
 
-  return JSON.stringify([group, data, ctx.settings.statusChanges, ctx.settings.titleTags])
+  const stacked = keys.map((key) => stackedKey(key, board))
+
+  return JSON.stringify([group, data, stacked, ctx.settings.statusChanges, ctx.settings.titleTags])
+}
+
+/** True when the card of `key` stands in the indented block under its parent. */
+function stackedKey(key: string, board: Board): boolean {
+  const card = board.cards.find((item) => item.key === key)
+
+  return card !== undefined && indented.has(card.element)
+}
+
+function columnPlace(key: string, ctx: FoldContext, board: Board): ColumnPlace | undefined {
+  const status = ctx.info(key)?.statusId
+
+  return columnsOf(board).get(key) ?? (status ? ctx.statusColumns?.get(status) : undefined)
 }
 
 function parentContext(card: BoardCard, group: ParentGroup, ctx: FoldContext): ParentContext {
@@ -140,16 +178,21 @@ function columnsOf(board: Board): Map<string, ColumnPlace> {
 
 function renderParent(card: BoardCard, group: ParentGroup | undefined, ctx: FoldContext, board: Board): void {
   const signature = group ? panelSignature(group, ctx, board) : null
+  const link = card.element.querySelector<HTMLElement>(':scope > div > a[data-board-card-link]')
+  const content = link?.parentElement?.lastElementChild
+  const target = content instanceof HTMLElement && content !== link ? content : card.element
 
-  reconcile(card.element, 'jiragami-panel', signature, (previous) => {
+  reconcile(target, 'jiragami-panel', signature, (previous) => {
     const panel = makePanel({
       group: group as ParentGroup,
       info: ctx.info,
       titleTags: ctx.settings.titleTags,
       statusChanges: ctx.settings.statusChanges,
-      columnOf: (key) => columnsOf(board).get(key),
+      columnOf: (key) => columnPlace(key, ctx, board),
       parentColumn: card.column === null ? null : Number(card.column),
+      stacked: (key) => stackedKey(key, board),
       onMove: (anchor, keys) => ctx.actions?.onMove(anchor, parentContext(card, group as ParentGroup, ctx), keys),
+      onGather: (keys) => ctx.actions?.onGather(parentContext(card, group as ParentGroup, ctx), keys),
     })
 
     if (previous) {
@@ -176,16 +219,8 @@ function renderTitle(card: BoardCard, board: Board, ctx: FoldContext): void {
 }
 
 function renderCard(card: BoardCard, result: GroupResult, ctx: FoldContext, board: Board): void {
-  const parentKey = result.markers.get(card.key)
-
   // Nothing is hidden on the board: a subtask stays a live Jira card where Jira drew it, so it can be dragged.
   renderParent(card, result.groups.get(card.key), ctx, board)
-  reconcile(
-    card.element,
-    'jiragami-marker',
-    parentKey ? `${parentKey}|${ctx.info(parentKey)?.summary ?? ''}` : null,
-    () => makeMarker(parentKey ?? '', ctx.info(parentKey ?? '')?.summary ?? null)
-  )
   renderTitle(card, board, ctx)
 }
 
@@ -194,7 +229,7 @@ function sweep(board: Board): void {
   const elements = new Set(board.cards.map((card) => card.element))
 
   for (const part of parts) {
-    if (!part.isConnected || !(part.parentElement && elements.has(part.parentElement))) {
+    if (!part.isConnected || ![...elements].some((element) => element.contains(part))) {
       part.remove()
       parts.delete(part)
     }
@@ -206,11 +241,58 @@ function sweep(board: Board): void {
   }
 }
 
+/**
+ * Indents a subtask that sits in the block right under its parent: the parent, then its subtasks one after another, in
+ * one column and swimlane. Uses Jira's existing list order, not the possibly optimistic placement used for grouping.
+ */
+/** True when `above` is the parent of `card`, or a subtask of it that is already in the block, in the same place. */
+function continuesBlock(card: BoardCard, above: BoardCard, inBlock: Set<string>): boolean {
+  const attached =
+    card.parentKey !== null &&
+    (above.key === card.parentKey || (inBlock.has(above.key) && above.parentKey === card.parentKey))
+
+  return (
+    attached &&
+    above.element.closest('[data-board-column-index]') === card.element.closest('[data-board-column-index]') &&
+    above.element.closest('[data-board-row]') === card.element.closest('[data-board-row]')
+  )
+}
+
+function indentAdjacentCards(board: Board): void {
+  const byHost = new Map(board.cards.map((card) => [card.host, card]))
+  const next = new Set<HTMLElement>()
+  const inBlock = new Set<string>()
+
+  for (const card of board.cards) {
+    const previous = card.host.previousElementSibling
+    const above = previous instanceof HTMLElement ? byHost.get(previous) : undefined
+
+    if (above && continuesBlock(card, above, inBlock)) {
+      next.add(card.element)
+      inBlock.add(card.key)
+    }
+  }
+  for (const element of indented) {
+    if (!next.has(element)) {
+      element.removeAttribute('data-jiragami-indented')
+      indented.delete(element)
+    }
+  }
+  for (const element of next) {
+    if (!indented.has(element)) {
+      element.setAttribute('data-jiragami-indented', '')
+      indented.add(element)
+    }
+  }
+}
+
 function movedCards(board: Board): string[] {
   const next = new Map(board.cards.map((card) => [card.key, `${card.column}|${card.lane}`]))
   const moved = [...next].filter(([key, place]) => places.has(key) && places.get(key) !== place).map(([key]) => key)
 
-  places = next
+  for (const [key, place] of next) {
+    places.set(key, place)
+  }
 
   return moved
 }
@@ -231,16 +313,18 @@ export function fold(ctx: FoldContext, root: ParentNode = document): FoldResult 
     }))
   }
 
-  const mode = groupingFor(ctx.settings, ctx.view, board.hasColumns)
-
   if (!board.adapter) {
     unfold()
 
-    return { adapterId: null, hasColumns: false, mode, parents: [], moved: [], keys: [] }
+    return { adapterId: null, parents: [], moved: [], keys: [] }
   }
   ensureStyle()
 
-  const result = groupCards({ cards: board.cards, info: ctx.info, children: ctx.children, mode })
+  const result = groupCards({ cards: board.cards, info: ctx.info, children: ctx.children })
+
+  indentAdjacentCards(board)
+  stickLaneHeaders(root)
+  renderParentFields(board, ctx)
 
   for (const card of board.cards) {
     renderCard(card, result, ctx, board)
@@ -249,8 +333,6 @@ export function fold(ctx: FoldContext, root: ParentNode = document): FoldResult 
 
   return {
     adapterId: board.adapter.id,
-    hasColumns: board.hasColumns,
-    mode,
     parents: [...result.groups.values()].filter((group) => group.grouped.length > 0).map((group) => group.key),
     moved: movedCards(board),
     keys: board.cards.map((card) => card.key),

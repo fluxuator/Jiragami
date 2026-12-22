@@ -4,7 +4,7 @@ Shared instructions for AI coding agents on Jiragami. Claude Code reads this fil
 
 Jiragami. Fold the chaos. Jiragami is a Chrome extension (Manifest V3, TypeScript, plain DOM, Vite, Vitest) that
 makes Jira boards readable. It groups subtasks under their parent card. A click on the toolbar button turns it on or off
-for one Jira site (`disabledSites`). The board actions are in the context menu of the button (`background/menu.ts`).
+for one Jira site (`disabledSites`).
 
 ## Commands
 

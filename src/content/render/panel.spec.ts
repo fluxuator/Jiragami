@@ -31,6 +31,7 @@ const group = (patch: Partial<ParentGroup> = {}): ParentGroup => ({
   counts: { todo: 2, progress: 1, done: 1 },
   elsewhere: 3,
   offBoard: 0,
+  offBoardKeys: [],
   others: ['P-3', 'P-4', 'P-5'],
   ...patch,
 })
@@ -65,6 +66,16 @@ afterEach(() => {
 })
 
 describe('summary row', () => {
+  it('does not show a tooltip when hovered or focused', () => {
+    const element = panel()
+    const row = element.querySelector<HTMLButtonElement>('.jiragami-bar')!
+
+    document.body.append(element)
+    row.dispatchEvent(new Event('pointerenter'))
+    row.focus()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
   it('is one row: label, one counter, the track, one chevron at the end', () => {
     const row = panel().querySelector('.jiragami-bar') as HTMLElement
 
@@ -137,6 +148,45 @@ describe('summary row', () => {
 })
 
 describe('summary popover', () => {
+  it('shows a flat list in board column order without a second progress track', () => {
+    const element = mounted(
+      makePanel(input({ columnOf: (key) => ({ index: key === 'P-2' ? 2 : key === 'P-3' ? 0 : 1, name: null }) }))
+    )
+
+    element.querySelector<HTMLButtonElement>('.jiragami-bar')!.click()
+
+    const popover = document.querySelector<HTMLElement>('.jiragami-popover')!
+
+    expect(popover.querySelectorAll('.jiragami-list-group, .jiragami-list-close')).toHaveLength(0)
+    expect(
+      [...popover.querySelectorAll<HTMLAnchorElement>('.jiragami-row')].map((row) => row.getAttribute('href'))
+    ).toEqual(['/browse/P-3', '/browse/P-4', '/browse/P-5', '/browse/P-2'])
+    expect(popover.querySelectorAll('.jiragami-seg')).toHaveLength(0)
+    expect(popover.querySelectorAll('.jiragami-row-indicator')).toHaveLength(4)
+  })
+
+  it('focuses the dialog for mouse opening and the first row for keyboard opening', () => {
+    const element = mounted(panel())
+    const row = element.querySelector<HTMLButtonElement>('.jiragami-bar')!
+
+    row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    expect(document.activeElement).toBe(document.querySelector('.jiragami-popover'))
+    closePopover()
+    row.click()
+    expect(document.activeElement).toBe(document.querySelector('.jiragami-overview-row'))
+  })
+
+  it('does not duplicate a subtask that appears twice during a board update', () => {
+    const element = mounted(panel({ others: ['P-2', 'P-3', 'P-4', 'P-5'] }))
+
+    element.querySelector<HTMLButtonElement>('.jiragami-bar')!.click()
+    expect(document.querySelectorAll('.jiragami-overview-row[href="/browse/P-2"]')).toHaveLength(1)
+
+    const segments = [...element.querySelectorAll<HTMLElement>('.jiragami-seg')]
+
+    expect(segments.reduce((sum, segment) => sum + Number.parseFloat(segment.style.width), 0)).toBe(100)
+  })
+
   it('opens a popover with every subtask, completed ones included, when the row is clicked', () => {
     const element = mounted(panel())
     const row = element.querySelector<HTMLButtonElement>('.jiragami-bar') as HTMLButtonElement
@@ -147,6 +197,7 @@ describe('summary popover', () => {
 
     expect(popover?.parentElement).toBe(document.body)
     expect(row.getAttribute('aria-expanded')).toBe('true')
+    expect(row.getAttribute('aria-controls')).toBe(popover?.id)
     expect(popover?.querySelectorAll('a[href]').length).toBe(4)
     expect(popover?.textContent).toContain('1 of 4 completed')
   })
@@ -180,6 +231,7 @@ describe('summary popover', () => {
 
     expect(document.querySelector('.jiragami-popover')).toBeNull()
     expect(row.getAttribute('aria-expanded')).toBe('false')
+    expect(row.hasAttribute('aria-controls')).toBe(false)
   })
 
   it('keeps the card out of it: the pointer and key events of the row do not reach the card', () => {
@@ -200,5 +252,72 @@ describe('summary popover', () => {
     row.click()
 
     expect(seen).toEqual([])
+  })
+})
+
+describe('gather button', () => {
+  const withChildren = (patch: Partial<PanelInput> = {}): PanelInput =>
+    input({
+      group: group({
+        grouped: [
+          { key: 'P-2', depth: 1, samePlace: true },
+          { key: 'P-3', depth: 1, samePlace: true },
+        ],
+        others: ['P-4'],
+      }),
+      columnOf: () => ({ index: 0, name: 'Dev' }),
+      parentColumn: 0,
+      ...patch,
+    })
+
+  it('is shown while a subtask stands away, and gathers the grouped subtasks of the parent column on click', () => {
+    const onGather = vi.fn()
+    const button = makePanel(
+      withChildren({ onGather, stacked: (key) => key === 'P-2' })
+    ).querySelector<HTMLButtonElement>('.jiragami-gather')
+
+    expect(button?.textContent).toBe('Gather subtasks')
+    button?.click()
+    expect(onGather).toHaveBeenCalledWith(['P-2', 'P-3'])
+  })
+
+  it('is hidden when every subtask already stands under the parent, and without a gather handler', () => {
+    const onGather = vi.fn()
+
+    expect(makePanel(withChildren({ onGather, stacked: () => true })).querySelector('.jiragami-gather')).toBeNull()
+    expect(makePanel(withChildren({ stacked: () => false })).querySelector('.jiragami-gather')).toBeNull()
+  })
+})
+
+describe('released subtasks', () => {
+  const released = { name: 'W49 - 03/12/2026', released: true }
+  const withRelease = (key: string): IssueInfo | undefined =>
+    key === 'P-3' ? { ...info('9', 'Done', 'done'), release: released } : lookup(key)
+
+  it('marks an off-board subtask with a released version, and only that row', () => {
+    const element = makePanel(
+      input({
+        info: withRelease,
+        group: group({
+          grouped: [{ key: 'P-2', depth: 1, samePlace: true }],
+          others: ['P-3'],
+          offBoard: 1,
+          offBoardKeys: ['P-3'],
+        }),
+      })
+    )
+
+    document.body.append(element)
+    ;(element.querySelector('.jiragami-bar') as HTMLElement).click()
+
+    const rows = [...document.querySelectorAll<HTMLElement>('.jiragami-overview-row')]
+    const off = rows.find((row) => row.textContent.includes('P-3'))
+    const on = rows.find((row) => row.textContent.includes('P-2'))
+
+    expect(off?.classList).toContain('jiragami-released')
+    expect(off?.querySelector('.jiragami-release-note')?.textContent).toBe('Released in W49 - 03/12/2026')
+    expect(on?.classList).not.toContain('jiragami-released')
+    expect(on?.querySelector('.jiragami-release-note')).toBeNull()
+    closePopover()
   })
 })

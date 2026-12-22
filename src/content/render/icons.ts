@@ -4,7 +4,7 @@ const SVG = 'http://www.w3.org/2000/svg'
 
 /** Line icons on a 16 px grid, drawn with the current text color. */
 export const ICONS = {
-  chevron: ['M6 3.5 10.5 8 6 12.5'],
+  chevron: ['m14.53 6.03-6 6a.75.75 0 0 1-1.004.052l-.056-.052-6-6 1.06-1.06L8 10.44l5.47-5.47z'],
   move: ['M2.5 8h8', 'M7.5 5l3 3-3 3', 'M13.5 3v10'],
   server: [
     'M3.5 2.5h9a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z',
@@ -46,8 +46,8 @@ export function icon(name: IconName, size = 16, className = 'jiragami-icon'): SV
     const path = document.createElementNS(SVG, 'path')
 
     path.setAttribute('d', d)
-    path.setAttribute('fill', 'none')
-    path.setAttribute('stroke', 'currentColor')
+    path.setAttribute('fill', name === 'chevron' ? 'currentColor' : 'none')
+    path.setAttribute('stroke', name === 'chevron' ? 'none' : 'currentColor')
     path.setAttribute('stroke-width', '1.5')
     path.setAttribute('stroke-linecap', 'round')
     path.setAttribute('stroke-linejoin', 'round')

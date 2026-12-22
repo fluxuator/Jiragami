@@ -33,6 +33,9 @@ function badges(projects: string[], scopes: string[], settings: TitleTagSettings
   return row
 }
 
+/** True when this module has formatted the element and has not restored it. */
+export const isTitleFormatted = (element: HTMLElement): boolean => element.dataset[ORIGINAL] !== undefined
+
 /** True when the element still shows our formatting. React writes the plain text back when the summary changes. */
 const formatted = (element: HTMLElement): boolean =>
   element.dataset[ORIGINAL] !== undefined && element.querySelector(':scope > .jiragami-tags') !== null

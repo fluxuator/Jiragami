@@ -8,7 +8,7 @@ export const FRAME_DELAY_MS = 30
  */
 export type IconState = 'inactive' | 'active' | 'disabled'
 
-const FRAME: Record<IconState, number> = { inactive: INACTIVE_FRAME, active: ACTIVE_FRAME, disabled: INACTIVE_FRAME }
+const FRAME: Record<IconState, number> = { inactive: INACTIVE_FRAME, active: ACTIVE_FRAME, disabled: 5 }
 
 export interface AnimatorPorts {
   /** Sets the icon of one tab. Frame 15 is the active icon of the chosen theme. It rejects when the tab is gone. */

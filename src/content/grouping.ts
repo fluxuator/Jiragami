@@ -1,5 +1,4 @@
 import { Category, ChildList, IssueInfo } from 'content/issues'
-import { GroupingMode } from 'shared/settings'
 
 /** The part of a board card that grouping needs. */
 export interface CardPlace {
@@ -14,7 +13,6 @@ export interface GroupInput {
   cards: CardPlace[]
   info: (key: string) => IssueInfo | undefined
   children: (parent: string) => ChildList | undefined
-  mode: GroupingMode
 }
 
 export interface GroupedChild {
@@ -39,6 +37,8 @@ export interface ParentGroup {
   elsewhere: number
   /** Direct subtasks without a card on the board (filtered out, or not drawn yet by Jira). */
   offBoard: number
+  /** The keys of the subtasks in `offBoard`, so the popover can say why a row is not on the board. */
+  offBoardKeys: string[]
   /** Direct subtasks that are not grouped (other columns, swimlanes, or off the board), in Jira rank order. */
   others: string[]
 }
@@ -47,8 +47,6 @@ export interface GroupResult {
   groups: Map<string, ParentGroup>
   /** Keys of the cards to hide: they are shown inside their parent. */
   hidden: Set<string>
-  /** Subtask card key -> parent key, for a subtask that stays in its own place while its parent is on the board. */
-  markers: Map<string, string>
 }
 
 const samePlace = (a: CardPlace, b: CardPlace): boolean =>
@@ -59,7 +57,7 @@ const samePlace = (a: CardPlace, b: CardPlace): boolean =>
  * with an unknown column is never grouped "within column". A status name never gives a column.
  * Only cards that are on the board are grouped, so a filtered-out ticket never appears.
  */
-export function groupCards({ cards, info, children, mode }: GroupInput): GroupResult {
+export function groupCards({ cards, info, children }: GroupInput): GroupResult {
   const byKey = new Map(cards.map((card) => [card.key, card]))
   const kids = new Map<string, CardPlace[]>()
 
@@ -69,9 +67,7 @@ export function groupCards({ cards, info, children, mode }: GroupInput): GroupRe
     }
   }
 
-  const groupable = (child: CardPlace, parent: CardPlace): boolean => mode === 'parent' || samePlace(child, parent)
   const hidden = new Set<string>()
-  const markers = new Map<string, string>()
   const groups = new Map<string, ParentGroup>()
 
   // Broken data can make a loop (A is the parent of B, B of A). Nothing in a loop is hidden: no card may vanish.
@@ -90,14 +86,12 @@ export function groupCards({ cards, info, children, mode }: GroupInput): GroupRe
   const isGrouped = (card: CardPlace): boolean => {
     const parent = card.parentKey ? byKey.get(card.parentKey) : undefined
 
-    return parent !== undefined && groupable(card, parent) && !inLoop(card)
+    return parent !== undefined && samePlace(card, parent) && !inLoop(card)
   }
 
   for (const card of cards) {
     if (isGrouped(card)) {
       hidden.add(card.key)
-    } else if (card.parentKey && byKey.has(card.parentKey) && mode === 'column') {
-      markers.set(card.key, card.parentKey)
     }
   }
 
@@ -114,7 +108,7 @@ export function groupCards({ cards, info, children, mode }: GroupInput): GroupRe
     }
   }
 
-  return { groups, hidden, markers }
+  return { groups, hidden }
 }
 
 interface Walk {
@@ -161,6 +155,8 @@ function summarize(
     }
   }
 
+  const offBoardKeys = [...keys].filter((key) => !onBoard.has(key))
+
   return {
     key: root.key,
     grouped,
@@ -168,7 +164,8 @@ function summarize(
     complete: list?.complete === true,
     counts: known ? counts : null,
     elsewhere: [...onBoard].filter((key) => !groupedKeys.has(key)).length,
-    offBoard: [...keys].filter((key) => !onBoard.has(key)).length,
+    offBoard: offBoardKeys.length,
+    offBoardKeys,
     others: [...keys].filter((key) => !groupedKeys.has(key)),
   }
 }

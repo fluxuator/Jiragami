@@ -24,9 +24,7 @@ Chrome extension. Groups Jira subtasks under their parent ticket on a Jira board
 - **Toolbar icon.** Gray: no Jira board on this page. In color (blue by default, twelve colors in the settings):
   Jiragami is active. Gray with an `OFF` badge: you turned Jiragami off for this site. A short origami animation
   plays when you turn it on or off. You can turn off the animation in the settings.
-- **Toolbar context menu.** Right-click the button to select the grouping for the current board, or to open the
-  options.
-- **Settings.** The Jira sites where Jiragami runs (each with its own switch), the icon color, the grouping, the
+- **Settings.** The Jira sites where Jiragami runs (each with its own switch), the icon color, the
   title tags with a live preview, the subtask status changes and a light or dark page. Chrome asks
   for access to each site that you add. "Copy diagnostics" copies a short report without site addresses or ticket
   data.

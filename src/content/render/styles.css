@@ -18,39 +18,63 @@
 }
 
 /* Jira turns pointer events off on the card wrapper and on again inside it. Our parts must turn them on too. */
-.jiragami-panel,
-.jiragami-marker {
+.jiragami-bar {
   pointer-events: auto;
   position: relative;
   z-index: 1;
 }
-/* The panel continues the parent card: its surface, its width and its bottom corners. The divider separates the
- * parent's metadata from the subtask summary. The card's own shadow stays on the card. */
-.jiragami-panel {
-  margin: 0;
-  min-width: 0;
-  padding: 0 8px 4px;
-  border-top: 1px solid var(--ds-border, #091e4224);
-  border-radius: 0 0 3px 3px;
-  background: var(--ds-surface-raised, #ffffff);
-  font-size: 12px;
-  color: var(--ds-text, #172b4d);
-}
-[data-testid='board.content.cell.card']:hover > .jiragami-panel {
-  background: var(--ds-surface-raised-hovered, #f1f2f4);
-}
 
+/* Keep the footer within the card's own content padding and surface. */
+.jiragami-panel {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  box-sizing: border-box;
+}
+[data-jiragami-indented] {
+  box-sizing: border-box;
+  margin-inline-start: min(14px, 8%);
+  width: calc(100% - min(14px, 8%));
+}
+/* The epic of a swimlane stays at the top of the board while its lane scrolls, and the column headers stick right under
+ * it. Both stick exactly where they stand at rest (`--jiragami-epic-top` and `--jiragami-columns-top` come from the lane
+ * padding and gap), so the board scrolls with them and nothing moves before they stop. Both leave with their lane. The
+ * surface color keeps the cards from showing through. The doubled attribute beats Jira's own class rule for `top`. */
+[data-jiragami-lane-header] {
+  position: sticky;
+  top: var(--jiragami-epic-top, 0);
+  z-index: 3;
+  background: var(--ds-surface, #fff);
+}
+[data-jiragami-column-header][data-jiragami-column-header] {
+  top: var(--jiragami-columns-top, 24px);
+}
+[role='group'][aria-label='Parent'][data-jiragami-parent-hidden] {
+  display: none;
+}
+/* The divider line: 1px, Jira border color, inset from card edges. */
+.jiragami-panel::before {
+  content: '';
+  display: block;
+  height: 1px;
+  background: var(--ds-border, #091e4224);
+  margin-inline: var(--ds-space-150, 12px);
+  margin-bottom: 8px;
+}
 /* The one control of a parent card, one row: "Subtasks", the done/total counter, the track that takes the free width,
  * and one chevron at the far right. The whole row is the button, and it has no frame of its own. */
 .jiragami-bar {
   all: unset;
+  pointer-events: auto;
   box-sizing: border-box;
   display: flex;
   width: 100%;
   min-height: 32px;
   align-items: center;
   gap: 8px;
-  padding: 4px;
+  padding: 4px var(--ds-space-150, 12px);
   border-radius: 4px;
   cursor: pointer;
   color: var(--ds-text-subtle, #44546f);
@@ -59,17 +83,25 @@
   background: var(--ds-background-neutral-subtle-hovered, #091e420f);
 }
 .jiragami-bar:focus-visible,
-.jiragami-row:focus-visible,
-.jiragami-marker-link:focus-visible {
+.jiragami-row:focus-visible {
   outline: 2px solid var(--ds-border-focused, #388bff);
   outline-offset: 1px;
 }
+/* The summary bar sits at the edge of the card: its focus ring is drawn inside the button only, as an inset shadow,
+ * so no outline is drawn outside it or over the card's edge. */
+.jiragami-bar:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ds-border-focused, #388bff);
+}
 .jiragami-label {
+  font-size: 12px;
+  font-weight: 400;
   flex: none;
-  font-weight: 500;
   white-space: nowrap;
 }
 .jiragami-counter {
+  font-size: 12px;
+  font-weight: 400;
   flex: none;
   font-variant-numeric: tabular-nums;
 }
@@ -80,12 +112,44 @@
   transition: transform 180ms ease;
 }
 /* The chevron points down when closed and up while the popover is open. */
-.jiragami-bar[aria-expanded='false'] .jiragami-bar-chevron {
-  transform: rotate(90deg);
-}
 .jiragami-bar[aria-expanded='true'] .jiragami-bar-chevron {
-  transform: rotate(-90deg);
+  transform: rotate(180deg);
 }
+/* The summary and the gather button share one line. The summary takes the free width. */
+.jiragami-panel-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.jiragami-panel-line > .jiragami-bar {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+/* Shown whenever a subtask of the parent's column stands away from it: the way to bring it back is always in sight. */
+.jiragami-gather {
+  all: unset;
+  pointer-events: auto;
+  flex: none;
+  box-sizing: border-box;
+  margin-inline-end: var(--ds-space-150, 12px);
+  padding: 2px 8px;
+  border: 1px solid var(--ds-border-information, #85b8ff);
+  border-radius: 6px;
+  color: var(--ds-text-information, #0c66e4);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jiragami-gather:hover {
+  background: var(--ds-background-information-hovered, #cce0ff);
+}
+.jiragami-gather:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: -2px;
+}
+
 /* The visible track is 6px. One part per status, with a small gap as the separator. Done parts are strong. */
 .jiragami-track {
   position: relative;
@@ -226,20 +290,6 @@
 .jiragami-lozenge-progress {
   background: var(--ds-background-information, #e9f2ff);
   color: var(--ds-text-information, #0055cc);
-}
-
-.jiragami-marker {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 8px 6px;
-  padding-top: 4px;
-  font-size: 12px;
-  border-top: 1px dashed var(--ds-border, #091e4224);
-  color: var(--ds-text-subtlest, #626f86);
-}
-.jiragami-marker-link {
-  color: var(--ds-link, #0c66e4);
 }
 
 .jiragami-button:focus-visible,
@@ -432,62 +482,9 @@
   }
 }
 
-/* The tooltip of the progress bar. It lives at the end of the page, so Jira's scroll containers do not clip it. */
-.jiragami-tip {
-  position: fixed;
-  z-index: 2147483000;
-  max-width: 260px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--ds-surface-overlay, #292a2e);
-  color: var(--ds-text-inverse, #ffffff);
-  font-size: 12px;
-  line-height: 16px;
-  box-shadow:
-    0 4px 8px #091e4240,
-    0 0 1px #091e424f;
-  pointer-events: none;
-}
-.jiragami-tip[hidden] {
-  display: none;
-}
-.jiragami-tip-title {
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-.jiragami-tip-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.jiragami-tip-line,
-.jiragami-tip-split {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.jiragami-tip-split {
-  margin-top: 4px;
-  opacity: 0.85;
-}
-.jiragami-tip-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ds-background-neutral-bold, #8590a2);
-}
-.jiragami-tip-dot.jiragami-tone-information {
-  background: var(--ds-background-information-bold, #1d7afc);
-}
-.jiragami-tip-dot.jiragami-tone-success,
-.jiragami-tip-dot.jiragami-seg-done {
-  background: var(--ds-background-success-bold, #1f845a);
-}
-
 /* The popover of the bar: every known subtask, grouped by its column (status). */
 .jiragami-list {
-  width: 360px;
+  width: auto;
   max-width: 100%;
   padding: 8px;
   font-size: 12px;
@@ -506,58 +503,12 @@
 .jiragami-list-completed {
   color: var(--ds-text-subtle, #44546f);
 }
-.jiragami-list-close {
-  all: unset;
-  padding: 0 4px;
-  border-radius: 4px;
-  color: var(--ds-text-subtle, #44546f);
-  cursor: pointer;
-}
-.jiragami-list-close:hover,
-.jiragami-list-close:focus-visible {
-  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
-  outline: 2px solid var(--ds-border-focused, #388bff);
-  outline-offset: 1px;
-}
-.jiragami-list-heading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 6px 4px;
-  border-top: 1px solid var(--ds-border, #091e4224);
-}
-.jiragami-list-group:first-of-type .jiragami-list-heading {
-  border-top: 0;
-}
-.jiragami-list-current {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--ds-background-information, #e9f2ff);
-  color: var(--ds-text-information, #0055cc);
-  font-size: 11px;
-  font-weight: 500;
-}
-.jiragami-list-group + .jiragami-list-group {
-  margin-top: 8px;
-}
 .jiragami-list-head {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 2px 6px;
   color: var(--ds-text-subtle, #44546f);
-}
-.jiragami-list-name {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-.jiragami-list-count {
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--ds-background-neutral, #091e420f);
-  font-variant-numeric: tabular-nums;
 }
 .jiragami-list-move {
   all: unset;
@@ -586,4 +537,220 @@
 }
 .jiragami-list .jiragami-rows {
   margin: 0;
+}
+
+/* The overview stays outside Jira's scroll containers; only its list scrolls. */
+.jiragami-popover:has(> .jiragami-list) {
+  width: 400px;
+  max-height: min(420px, calc(100vh - 16px));
+}
+.jiragami-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 16px;
+}
+.jiragami-list-head-main {
+  padding: 0;
+  margin-bottom: var(--ds-space-050, 4px);
+}
+.jiragami-list-completed {
+  font-size: 12px;
+  font-weight: 400;
+}
+.jiragami-overview-items {
+  container-type: inline-size;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  scrollbar-gutter: stable;
+}
+.jiragami-overview-items .jiragami-row-item {
+  position: relative;
+}
+.jiragami-overview-row {
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+  padding: 8px 4px;
+}
+.jiragami-popover .jiragami-overview-row:is(:link, :visited, :hover, :focus) {
+  color: var(--ds-text, #172b4d);
+  text-decoration: none;
+}
+.jiragami-popover .jiragami-overview-row:focus-visible {
+  outline-offset: -2px;
+}
+.jiragami-row-indicator {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  margin-block: 4px;
+  border-radius: 2px;
+  background: var(--ds-background-neutral-hovered, #091e4224);
+}
+.jiragami-row-indicator.jiragami-tone-information {
+  background: var(--ds-background-information-hovered, #cce0ff);
+}
+.jiragami-row-indicator.jiragami-tone-success {
+  background: var(--ds-background-success-hovered, #baf3db);
+}
+.jiragami-row-indicator.jiragami-seg-done {
+  background: var(--ds-background-success-bold, #1f845a);
+}
+.jiragami-overview-meta {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+.jiragami-overview-key {
+  flex: none;
+  color: var(--ds-text-subtle, #44546f);
+  font-size: 12px;
+  font-weight: 500;
+}
+/* The badges, the key and the status share one centre line: the badges lose the bottom margin of the title tags, and the
+ * status and avatar lose their top margin, so the row centres them on the same line. */
+.jiragami-overview-meta .jiragami-tags {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.jiragami-overview-status {
+  min-width: 0;
+  max-width: 110px;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/*
+ * On a narrow card the status gives room to the key and the title tags before it: first its text is cut, then, on the
+ * narrowest cards, only its colour is shown (the text stays in the title and in the accessible name).
+ */
+@container (max-width: 300px) {
+  .jiragami-overview-status {
+    max-width: 64px;
+  }
+}
+@container (max-width: 200px) {
+  .jiragami-overview-status {
+    width: 10px;
+    max-width: 10px;
+    height: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+  .jiragami-overview-row .jiragami-overview-status.jiragami-tone-neutral {
+    background: var(--ds-background-neutral-bold, #8590a2);
+  }
+  .jiragami-overview-row .jiragami-overview-status.jiragami-tone-information {
+    background: var(--ds-background-information-bold, #1d7afc);
+  }
+  .jiragami-overview-row .jiragami-overview-status.jiragami-tone-success {
+    background: var(--ds-background-success-bold, #1f845a);
+  }
+}
+/* The status badge and the assignee: one group, right-aligned in the metadata row, 6px apart. */
+.jiragami-overview-end {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.jiragami-overview-end > * {
+  margin: 0;
+}
+.jiragami-overview-end > :is(img, .jiragami-unassigned) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.jiragami-overview-status.jiragami-tone-neutral {
+  background: var(--ds-background-neutral, #091e420f);
+  color: var(--ds-text-subtle, #44546f);
+}
+.jiragami-overview-status.jiragami-tone-information {
+  background: var(--ds-background-information, #e9f2ff);
+  color: var(--ds-text-information, #0055cc);
+}
+.jiragami-overview-status.jiragami-tone-success {
+  background: var(--ds-background-success, #dcfff1);
+  color: var(--ds-text-success, #216e4e);
+}
+.jiragami-overview-summary {
+  grid-column: 2 / 4;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+/* A subtask that is off the board, in a released version: dimmed, and full strength on hover or focus. */
+.jiragami-released {
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+.jiragami-released:hover,
+.jiragami-released:focus-visible {
+  opacity: 1;
+}
+.jiragami-release-note {
+  grid-column: 2 / 4;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--ds-text-subtle, #626f86);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jiragami-released {
+    transition: none;
+  }
+}
+
+/* The subtask popover: the list uses the full width, dividers run edge to edge with a small inset, and the hover
+   block has square corners. The list reserves no room for a scrollbar, so the right edge is not empty. */
+.jiragami-list .jiragami-overview-items {
+  margin-inline: -16px;
+  padding-inline: 16px;
+  scrollbar-gutter: auto;
+}
+.jiragami-overview-items .jiragami-row-item {
+  position: relative;
+}
+.jiragami-overview-items .jiragami-row-item + .jiragami-row-item {
+  border-top: 0;
+}
+.jiragami-overview-items .jiragami-row-item + .jiragami-row-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -8px;
+  right: -8px;
+  height: 1px;
+  background: var(--ds-border, #091e4224);
+}
+.jiragami-overview-items .jiragami-overview-row {
+  margin-inline: -16px;
+  padding: 6px 16px;
+  border-radius: 0;
 }

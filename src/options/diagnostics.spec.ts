@@ -5,7 +5,6 @@ const settings: Settings = {
   ...DEFAULT_SETTINGS,
   domains: ['secret-team.atlassian.net', 'other.atlassian.net'],
   disabledSites: ['other.atlassian.net'],
-  boardGrouping: { 'jira/software/projects/SECRET/boards/7': 'parent' },
   iconTheme: 'berry',
   titleTags: {
     ...DEFAULT_SETTINGS.titleTags,
@@ -33,8 +32,6 @@ describe('diagnostics', () => {
       settings: {
         iconTheme: 'berry',
         animateIcon: true,
-        grouping: 'auto',
-        boardOverrides: 1,
         statusChanges: false,
         appearance: 'system',
       },

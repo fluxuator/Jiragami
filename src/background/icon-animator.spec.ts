@@ -76,9 +76,9 @@ describe('createAnimator', () => {
 
     const events = log.get(1) ?? []
 
-    expect(frames(log)).toEqual(range(14, 0))
+    expect(frames(log)).toEqual(range(14, 5))
     expect(events.at(-1)).toEqual(['badge', true])
-    expect(events.at(-3)).toEqual(['frame', 0])
+    expect(events.at(-3)).toEqual(['frame', 5])
     expect(events.slice(0, -1).filter(([kind, value]) => kind === 'badge' && value)).toEqual([])
   })
 
@@ -89,7 +89,7 @@ describe('createAnimator', () => {
     await run(animator.show(1, 'active', true))
 
     expect(log.get(1)?.[1]).toEqual(['badge', false])
-    expect(frames(log)).toEqual(range(1, 15))
+    expect(frames(log)).toEqual(range(6, 15))
   })
 
   it('reverses from the frame that it shows now, without a jump', async () => {
@@ -99,13 +99,13 @@ describe('createAnimator', () => {
 
     const forward = animator.show(1, 'active', true)
 
-    await vi.advanceTimersByTimeAsync(5 * FRAME_DELAY_MS)
+    await vi.advanceTimersByTimeAsync(7 * FRAME_DELAY_MS)
 
     const back = animator.show(1, 'disabled', true)
 
     await run(Promise.all([forward, back]).then(() => undefined))
 
-    expect(frames(log)).toEqual([...range(1, 5), ...range(4, 0)])
+    expect(frames(log)).toEqual([...range(1, 7), ...range(6, 5)])
     expect(log.get(1)?.at(-1)).toEqual(['badge', true])
   })
 
@@ -122,7 +122,7 @@ describe('createAnimator', () => {
     }
     await run(Promise.all(calls).then(() => undefined))
 
-    expect(frames(log).at(-1)).toBe(0)
+    expect(frames(log).at(-1)).toBe(5)
     expect(log.get(1)?.at(-1)).toEqual(['badge', true])
     expect(animator.stateOf(1)).toBe('disabled')
   })
@@ -158,7 +158,7 @@ describe('createAnimator', () => {
     expect(log.get(1)).toEqual([
       ['title', 'disabled'],
       ['badge', false],
-      ['frame', 0],
+      ['frame', 5],
       ['title', 'disabled'],
       ['badge', true],
     ])
@@ -172,13 +172,13 @@ describe('createAnimator', () => {
     expect(frames(log)).toEqual([15])
   })
 
-  it('does not animate between two gray states', async () => {
+  it('folds the gray icon when an inactive site is disabled', async () => {
     const { animator, log } = setup()
 
     animator.remember(1, 'inactive')
-    await animator.show(1, 'disabled', true)
+    await run(animator.show(1, 'disabled', true))
 
-    expect(frames(log)).toEqual([0])
+    expect(frames(log)).toEqual(range(1, 5))
   })
 
   it('does not paint again after the tab is forgotten', async () => {
@@ -206,7 +206,7 @@ describe('createAnimator', () => {
     )
 
     expect(frames(log, 1)).toEqual(range(1, 15))
-    expect(frames(log, 2)).toEqual([0])
+    expect(frames(log, 2)).toEqual([5])
   })
 
   it('forgets a tab whose icon cannot be set', async () => {
@@ -225,7 +225,7 @@ describe('createAnimator', () => {
     await animator.repaint(1)
 
     expect(log.get(1)).toEqual([
-      ['frame', 0],
+      ['frame', 5],
       ['title', 'disabled'],
       ['badge', true],
     ])

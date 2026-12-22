@@ -160,3 +160,48 @@ describe('showToast', () => {
     vi.useRealTimers()
   })
 })
+
+describe('popover width', () => {
+  it('is as wide as the parent card when the anchor sits in a card', () => {
+    const card = document.createElement('div')
+
+    card.setAttribute('role', 'listitem')
+    card.getBoundingClientRect = () => ({ left: 40, top: 0, right: 440, bottom: 0, width: 400, height: 0 }) as DOMRect
+
+    const anchor = anchorAt({ left: 60, top: 10, bottom: 30, width: 200, height: 20 })
+
+    card.append(anchor)
+    document.body.append(card)
+
+    const popover = openPopover({ anchor, label: 'Subtasks', content: content() })
+
+    expect(popover.root.style.width).toBe('400px')
+    closePopover()
+  })
+
+  it('opens below the parent card, not over it, with a gap of 6 px', () => {
+    const card = document.createElement('div')
+
+    card.setAttribute('role', 'listitem')
+    card.getBoundingClientRect = () =>
+      ({ left: 40, top: 0, right: 440, bottom: 200, width: 400, height: 200 }) as DOMRect
+
+    const anchor = anchorAt({ left: 60, top: 150, bottom: 170, width: 200, height: 20 })
+
+    card.append(anchor)
+    document.body.append(card)
+
+    const popover = openPopover({ anchor, label: 'Subtasks', content: content() })
+
+    expect(popover.root.style.top).toBe('206px')
+    closePopover()
+  })
+
+  it('keeps its own width when the anchor is not in a card', () => {
+    const anchor = anchorAt({ left: 0, top: 0, bottom: 10, width: 10, height: 10 })
+    const popover = openPopover({ anchor, label: 'Subtasks', content: content() })
+
+    expect(popover.root.style.width).toBe('')
+    closePopover()
+  })
+})

@@ -39,7 +39,9 @@ const MESSAGES: Record<FailureKind, string> = {
 }
 
 const CATEGORY: Record<string, Category> = { new: 'todo', indeterminate: 'progress', done: 'done' }
-const defaultRequest: Request = (url, init) => fetch(url, init)
+
+export const defaultRequest: Request = (url, init) => fetch(url, init)
+
 const defaultWait: Wait = (ms) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms)
@@ -55,7 +57,7 @@ async function messagesOf(response: Response): Promise<string> {
   }
 }
 
-async function failure(response: Response): Promise<JiraError> {
+export async function failure(response: Response): Promise<JiraError> {
   const kinds: Record<number, FailureKind> = { 401: 'session', 403: 'permission', 404: 'missing', 429: 'rate-limit' }
   const kind = kinds[response.status] ?? (response.status < 500 ? 'validation' : 'server')
   const details = kind === 'validation' ? await messagesOf(response) : ''
@@ -63,7 +65,7 @@ async function failure(response: Response): Promise<JiraError> {
   return new JiraError(kind, details || MESSAGES[kind])
 }
 
-async function send(request: Request, url: string, init?: RequestInit): Promise<Response> {
+export async function send(request: Request, url: string, init?: RequestInit): Promise<Response> {
   try {
     return await request(url, { credentials: 'same-origin', ...init })
   } catch {
