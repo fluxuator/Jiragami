@@ -8,7 +8,8 @@ const settings: Settings = {
   iconTheme: 'berry',
   titleTags: {
     ...DEFAULT_SETTINGS.titleTags,
-    scopes: [{ name: 'PAYROLL', icon: 'server', color: 'blue' }],
+    enabled: true,
+    rules: [{ id: 'rule-1', prefix: 'PAYROLL', label: 'Secret label', icon: 'server', color: 'blue' }],
   },
 }
 
@@ -35,7 +36,15 @@ describe('diagnostics', () => {
         statusChanges: false,
         appearance: 'system',
       },
-      titleTags: { enabled: true, showIcons: true, projectSeparator: ',', scopeSeparator: ':', scopes: 1 },
+      titlePrefixes: {
+        enabled: true,
+        showIcons: true,
+        display: 'auto',
+        detection: 'brackets',
+        unknown: 'neutral',
+        removePrefixes: true,
+        rules: 1,
+      },
       page: { reducedMotion: true, darkMode: false },
     })
   })

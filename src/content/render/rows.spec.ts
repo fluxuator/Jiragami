@@ -1,10 +1,10 @@
 import { IssueInfo } from 'content/issues'
 import { rowLink } from 'content/render/rows'
-import { parseTitleTagSettings } from 'shared/title-tags'
+import { parseTitleTagSettings } from 'shared/title-prefixes'
 
 const info: IssueInfo = {
   parent: 'SHOP-1',
-  summary: '[PV:BE] Replace nestjs-ddtrace with an OpenTelemetry tracing module',
+  summary: '[PV][BE] Replace nestjs-ddtrace with an OpenTelemetry tracing module',
   status: 'In Progress',
   statusId: '3',
   statusColor: null,
@@ -13,6 +13,7 @@ const info: IssueInfo = {
   issueType: null,
 } as unknown as IssueInfo
 
+const enabled = () => parseTitleTagSettings({ enabled: true })
 const input = (titleTags?: ReturnType<typeof parseTitleTagSettings>) => ({
   info: () => info,
   parentKey: 'SHOP-1',
@@ -22,11 +23,10 @@ const input = (titleTags?: ReturnType<typeof parseTitleTagSettings>) => ({
 
 describe('compact row summary', () => {
   it('shows the title tags of a subtask as badges, with the exact text kept', () => {
-    const summary = rowLink('SHOP-4030', input(parseTitleTagSettings(undefined))).querySelector('.jiragami-summary')
+    const summary = rowLink('SHOP-4030', input(enabled())).querySelector('.jiragami-summary')
 
-    expect(summary?.querySelector('.jiragami-projects')).not.toBeNull()
-    expect(summary?.querySelector('.jiragami-scope')).not.toBeNull()
-    expect(summary?.textContent).toContain('[PV:BE] Replace nestjs-ddtrace')
+    expect(summary?.querySelectorAll('.jiragami-badge')).toHaveLength(2)
+    expect(summary?.textContent).toBe('[PV][BE] Replace nestjs-ddtrace with an OpenTelemetry tracing module')
   })
 
   it('stays plain text when no title tags are given', () => {

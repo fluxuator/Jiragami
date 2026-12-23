@@ -4,6 +4,13 @@
  * The styles of everything that Jiragami adds. Colors come from the Jira design tokens (--ds-*), with the light
  * value as a fallback, so the light and the dark theme work. Nothing here hides or moves a Jira element.
  */
+/* Set on each element by the script (sticky-lanes.ts, rows.tsx). These are the values where it sets none, so the
+ * editor knows the names too. */
+:root {
+  --jiragami-epic-top: 0;
+  --jiragami-columns-top: 24px;
+  --jiragami-depth: 1;
+}
 .jiragami-sr {
   position: absolute !important;
   width: 1px;
@@ -71,11 +78,10 @@
   box-sizing: border-box;
   display: flex;
   width: 100%;
-  min-height: 32px;
+  min-height: 24px;
   align-items: center;
   gap: 8px;
   padding: 4px var(--ds-space-150, 12px);
-  border-radius: 4px;
   cursor: pointer;
   color: var(--ds-text-subtle, #44546f);
 }
@@ -238,17 +244,24 @@
 /* Title tags in a compact row: small badges inline before the summary text. */
 .jiragami-summary .jiragami-tags {
   display: inline-flex;
-  gap: 3px;
   margin: 0 4px 0 0;
   vertical-align: 1px;
+  container-type: normal;
 }
-.jiragami-summary .jiragami-projects,
-.jiragami-summary .jiragami-scope {
-  height: 16px;
+.jiragami-summary .jiragami-tag-track {
+  gap: 3px;
+  display: inline-flex;
+}
+.jiragami-summary .jiragami-badge {
+  min-height: 16px;
   font-size: 10px;
   line-height: 14px;
 }
-.jiragami-summary .jiragami-scope svg {
+.jiragami-summary .jiragami-tags[data-density='compact'] .jiragami-badge,
+.jiragami-summary .jiragami-tags[data-density='wrapped'] .jiragami-badge {
+  min-height: 14px;
+}
+.jiragami-summary .jiragami-badge svg {
   width: 10px;
   height: 10px;
 }
@@ -622,6 +635,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
+  container-type: normal;
 }
 .jiragami-overview-status {
   min-width: 0;

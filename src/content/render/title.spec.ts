@@ -1,5 +1,11 @@
 import { formatTitle, restoreTitle } from 'content/render/title'
-import { DEFAULT_TITLE_TAGS } from 'shared/title-tags'
+import { DEFAULT_TITLE_TAGS, TitleTagSettings } from 'shared/title-prefixes'
+
+const enabled = (patch: Partial<TitleTagSettings> = {}): TitleTagSettings => ({
+  ...DEFAULT_TITLE_TAGS,
+  enabled: true,
+  ...patch,
+})
 
 function summary(text: string): HTMLElement {
   document.body.innerHTML = '<div id="s"></div>'
@@ -12,72 +18,108 @@ function summary(text: string): HTMLElement {
 }
 
 const visibleTags = (element: HTMLElement): string[] =>
-  [...element.querySelectorAll<HTMLElement>('.jiragami-project, .jiragami-scope')].map(
-    (badge) => badge.dataset.jiragamiText ?? ''
-  )
+  [...element.querySelectorAll<HTMLElement>('.jiragami-badge')].map((badge) => badge.dataset.jiragamiText ?? '')
 
 describe('formatTitle', () => {
-  it('shows the projects and the scope as badges and keeps the exact text', () => {
-    const element = summary('[WEB,API,APP,CLI:BE] Replace the tracing library with an own module')
+  it('shows rule labels and colors as badges and keeps the exact text', () => {
+    const element = summary('[API][Backend] Replace the tracing library')
+    const settings = enabled({
+      rules: [
+        { id: 'r-api', prefix: 'API', label: '', icon: 'none', color: 'blue' },
+        { id: 'r-backend', prefix: 'Backend', label: 'Service', icon: 'none', color: 'green' },
+      ],
+    })
 
-    expect(formatTitle(element, DEFAULT_TITLE_TAGS)).toBe(true)
-    expect(visibleTags(element)).toEqual(['WEB', 'API', 'APP', 'CLI', 'BE'])
-    expect(element.querySelector('.jiragami-scope')?.classList).toContain('jiragami-accent-blue')
+    expect(formatTitle(element, settings)).toBe(true)
+    expect(visibleTags(element)).toEqual(['API', 'Service'])
+    expect(element.querySelectorAll('.jiragami-badge')[0]?.classList).toContain('jiragami-color-blue')
+    expect(element.querySelectorAll('.jiragami-badge')[1]?.classList).toContain('jiragami-color-green')
     expect(element.querySelector('.jiragami-tags')?.getAttribute('aria-hidden')).toBe('true')
+    expect(element.textContent).toBe('[API][Backend] Replace the tracing library')
+  })
 
-    // The badges draw their text with CSS: a copy and a text search see the original summary only once.
-    expect(element.textContent).toBe('[WEB,API,APP,CLI:BE] Replace the tracing library with an own module')
+  it('hides the extracted prefix visually unless the settings keep it', () => {
+    const hidden = summary('[API] Fix')
+
+    formatTitle(hidden, enabled())
+    expect(hidden.querySelector('.jiragami-sr')?.textContent).toBe('[API] ')
+
+    const shown = summary('[API] Fix')
+
+    formatTitle(shown, enabled({ removePrefixes: false }))
+    expect(shown.querySelector('.jiragami-sr')).toBeNull()
+    expect(shown.textContent).toBe('[API] Fix')
   })
 
   it('restores the original text', () => {
-    const element = summary('[CLI:BE,FE] Fix')
+    const element = summary('[API][Backend] Fix')
 
-    formatTitle(element, DEFAULT_TITLE_TAGS)
+    formatTitle(element, enabled())
     restoreTitle(element)
 
     expect(element.childNodes).toHaveLength(1)
-    expect(element.textContent).toBe('[CLI:BE,FE] Fix')
+    expect(element.textContent).toBe('[API][Backend] Fix')
   })
 
   it('is idempotent and formats again after React wrote the text back', () => {
-    const element = summary('[CLI] Fix')
+    const element = summary('[API] Fix')
+    const settings = enabled()
 
-    formatTitle(element, DEFAULT_TITLE_TAGS)
+    formatTitle(element, settings)
 
     const badge = element.querySelector('.jiragami-tags')
 
-    formatTitle(element, DEFAULT_TITLE_TAGS)
+    formatTitle(element, settings)
     expect(element.querySelector('.jiragami-tags')).toBe(badge)
 
-    element.textContent = '[CLI:QA] Fix more'
-    expect(formatTitle(element, DEFAULT_TITLE_TAGS)).toBe(true)
-    expect(visibleTags(element)).toEqual(['CLI', 'QA'])
+    element.textContent = '[API][DB] Fix more'
+    expect(formatTitle(element, settings)).toBe(true)
+    expect(visibleTags(element)).toEqual(['API', 'DB'])
   })
 
   it('leaves text with other brackets alone, and does nothing when it is off', () => {
-    const plain = summary('Fix [CLI:BE] later')
+    const plain = summary('Fix [API] later')
 
-    expect(formatTitle(plain, DEFAULT_TITLE_TAGS)).toBe(false)
-    expect(plain.textContent).toBe('Fix [CLI:BE] later')
+    expect(formatTitle(plain, enabled())).toBe(false)
+    expect(plain.textContent).toBe('Fix [API] later')
 
-    const off = summary('[CLI:BE] Fix')
+    const off = summary('[API] Fix')
 
-    expect(formatTitle(off, { ...DEFAULT_TITLE_TAGS, enabled: false })).toBe(false)
+    expect(formatTitle(off, enabled({ enabled: false }))).toBe(false)
     expect(off.querySelector('.jiragami-tags')).toBeNull()
   })
 
-  it('hides the scope icons when asked, and draws an unknown scope in gray', () => {
-    const element = summary('[CLI:ML] Train')
+  it('shows rule icons on badges and hides them when asked', () => {
+    const withIcon = summary('[API] Train')
+    const settings = enabled({
+      rules: [{ id: 'r-api', prefix: 'API', label: '', icon: 'server', color: 'blue' }],
+    })
 
-    formatTitle(element, { ...DEFAULT_TITLE_TAGS, showIcons: false })
+    formatTitle(withIcon, settings)
+    expect(withIcon.querySelector('.jiragami-badge svg')).not.toBeNull()
 
-    expect(element.querySelector('.jiragami-scope svg')).toBeNull()
-    expect(element.querySelector('.jiragami-scope')?.classList).toContain('jiragami-accent-gray')
+    const without = summary('[API] Train')
+
+    formatTitle(without, { ...settings, showIcons: false })
+    expect(without.querySelector('.jiragami-badge svg')).toBeNull()
+  })
+
+  it('keeps unknown prefixes in the summary when asked', () => {
+    const element = summary('[API][Mystery] Train')
+    const settings = enabled({
+      unknown: 'keep',
+      rules: [{ id: 'r-api', prefix: 'API', label: '', icon: 'none', color: 'blue' }],
+    })
+
+    expect(formatTitle(element, settings)).toBe(true)
+    expect(visibleTags(element)).toEqual(['API'])
+    expect(element.textContent).toBe('[API][Mystery] Train')
+    expect(element.querySelector('.jiragami-sr')?.textContent).toBe('[API]')
   })
 
   it('does not touch an element that has more than plain text', () => {
-    document.body.innerHTML = '<div id="s">[CLI] <b>Fix</b></div>'
+    document.body.innerHTML = '<div id="s">[API] <b>Fix</b></div>'
 
-    expect(formatTitle(document.getElementById('s') as HTMLElement, DEFAULT_TITLE_TAGS)).toBe(false)
+    expect(formatTitle(document.getElementById('s') as HTMLElement, enabled())).toBe(false)
   })
 })

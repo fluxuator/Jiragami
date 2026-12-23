@@ -12,3 +12,9 @@
 - Check a box only when the work is implemented and the automated checks pass. Live Jira checks stay open under VER
   until they are run.
 - Plain English only in `TASKS.md`, with no em dashes or en dashes.
+
+## Project reference
+
+- `ARCHITECTURE.md` describes module boundaries, title prefix data flow, dev profile isolation and invariants.
+- `REFACTORING.md` records the audit baseline, quality gates and remaining refactoring candidates.
+- `pnpm check` runs format check, lint, types, tests and the production build.

@@ -1,7 +1,7 @@
 import { KEY_PATTERN } from 'content/adapters/types'
 import { ensureStyle, removeStyle } from 'content/render/stylesheet'
 import { formatTitle, isTitleFormatted, restoreTitle } from 'content/render/title'
-import { TitleTagSettings } from 'shared/title-tags'
+import { TitleTagSettings } from 'shared/title-prefixes'
 
 const BROWSE = new RegExp(`/browse/(${KEY_PATTERN.source})(?:[/?#]|$)`)
 const shown = new Set<HTMLElement>()

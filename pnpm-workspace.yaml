@@ -3,7 +3,7 @@ saveExact: true
 minimumReleaseAge: 10080 # 7 days
 # Owner-maintained package, exempt from the release-age wait by decision of its maintainer.
 minimumReleaseAgeExclude:
-  - eslint-config-fluxuator
+  - "@fluxuator/eslint-config"
 
 # These packages never run install scripts.
 allowBuilds:

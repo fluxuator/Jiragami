@@ -601,15 +601,6 @@ fieldset {
   border: 0;
 }
 
-.sample {
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--bg);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
 /* The badges come from the board renderer. Its visually hidden prefix needs this class. */
 .jiragami-sr {
   position: absolute;
@@ -625,29 +616,11 @@ fieldset {
   height: 12px;
 }
 
-.sample-note {
-  margin: 9px 0;
-}
-
-.separators label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.separators input {
-  width: 44px;
-  border-radius: 9px;
-  text-align: center;
-}
-
 .grid {
   display: grid;
-  grid-template-columns: minmax(56px, 1fr) 1.65fr 1.4fr 28px;
+  grid-template-columns: minmax(72px, 1.05fr) minmax(72px, 1.05fr) 40px minmax(82px, 1.05fr) 30px;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   margin: 10px 0;
 }
 
@@ -655,42 +628,13 @@ fieldset {
 .grid select {
   width: 100%;
   min-height: 35px;
-  padding: 6px 36px 6px 10px;
+  padding: 6px 10px;
   border-radius: 8px;
-  background-color: var(--card);
+  background-color: var(--bg);
 }
 
-.with-glyph {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.with-glyph .glyph,
-.with-glyph .dot {
-  position: absolute;
-  left: 10px;
-  pointer-events: none;
-}
-
-.with-glyph .glyph svg {
-  width: 14px;
-  height: 14px;
-}
-
-.with-glyph .dot {
-  width: 10px;
-  height: 10px;
-  background: var(--ds-border-accent-gray, #8590a2);
-}
-
-.with-glyph .dot[class*='jiragami-accent-'] {
-  background: currentColor;
-}
-
-.with-glyph select {
-  padding-left: 30px;
+.grid.rule {
+  margin: 0;
 }
 
 .labels {
@@ -700,12 +644,217 @@ fieldset {
   font-weight: 600;
 }
 
-#scopes .error {
-  margin: -6px 0 6px;
-}
-
 .actions {
   margin-top: 18px;
+}
+
+/* Title prefix controls */
+.section-note {
+  margin: -6px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.grow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  font-size: 13px;
+}
+
+.regex-row {
+  padding-top: 4px;
+}
+
+.rule-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-item:last-child {
+  border-bottom: 0;
+}
+
+.rule-item .error {
+  margin: 4px 0 0;
+}
+
+.rule-preview-badge {
+  display: flex;
+  min-height: 22px;
+  margin-top: 2px;
+}
+
+.rule-preview-badge .jiragami-tags {
+  margin: 0;
+  container-type: normal;
+}
+
+.prefix-picker-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 35px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.prefix-picker-button[aria-label^='Color'] {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 5px 10px;
+}
+
+.prefix-picker-popover {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  gap: 4px;
+  max-height: min(320px, calc(100vh - 16px));
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 10px 30px #181d2733;
+}
+
+.prefix-picker-popover.icon-grid {
+  grid-template-columns: repeat(5, 36px);
+}
+
+.prefix-picker-popover.color-grid {
+  grid-template-columns: repeat(2, minmax(112px, 1fr));
+}
+
+.prefix-picker-option {
+  min-height: 34px;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.prefix-picker-option:hover,
+.prefix-picker-option[aria-pressed='true'] {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.prefix-picker-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.prefix-picker-none {
+  color: var(--muted);
+}
+
+.prefix-picker-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prefix-picker-color-name {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.prefix-picker-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--jiragami-badge-border, var(--line));
+  border-radius: 3px;
+  background: var(--jiragami-badge-bg, var(--bg));
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.preview-head {
+  gap: 12px;
+}
+
+.preview-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.preview-sample input {
+  color: var(--ink);
+}
+
+.prefix-preview-frame {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.prefix-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 330px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 1px 4px #181d2712;
+  transition: max-width 0.16s;
+}
+
+.prefix-preview-card.narrow {
+  max-width: 186px;
+}
+
+.prefix-preview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.prefix-preview-key {
+  font-weight: 600;
+}
+
+.prefix-preview-status {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.prefix-preview-title {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 /* Support and footer */
@@ -839,7 +988,7 @@ dialog::backdrop {
   }
 
   .grid {
-    grid-template-columns: 1fr 1.35fr 1.2fr 25px;
+    grid-template-columns: minmax(48px, 1fr) minmax(48px, 1fr) 34px minmax(58px, 1fr) 28px;
     gap: 4px;
   }
 

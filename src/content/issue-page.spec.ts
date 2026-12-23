@@ -1,7 +1,7 @@
 import { foldIssuePage, unfoldIssuePage } from 'content/issue-page'
-import { parseTitleTagSettings } from 'shared/title-tags'
+import { parseTitleTagSettings } from 'shared/title-prefixes'
 
-const settings = parseTitleTagSettings(undefined)
+const settings = parseTitleTagSettings({ enabled: true })
 
 const page = (): void => {
   document.body.innerHTML =

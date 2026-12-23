@@ -113,11 +113,12 @@ export function initialSelection(
   { destinationId, limitTo }: { destinationId: string; limitTo?: string[] }
 ): Set<string> {
   const reopen = categoryOf(all, destinationId) !== 'done'
+  const limit = limitTo && new Set(limitTo)
 
   return new Set(
     keys.filter(
       (key) =>
-        (!limitTo || limitTo.includes(key)) &&
+        (!limit || limit.has(key)) &&
         !(reopen && info(key)?.category === 'done') &&
         'transitionId' in planFor(info(key), all.get(key), destinationId)
     )

@@ -1,6 +1,7 @@
+import { devProfileTitleTags } from 'shared/dev-profile'
 import { matchesSite, storedEntry } from 'shared/domains'
 import { DEFAULT_ICON_THEME, IconTheme, isIconTheme } from 'shared/icon-themes'
-import { parseTitleTagSettings, TitleTagSettings } from 'shared/title-tags'
+import { parseTitleTagSettings, TitleTagSettings } from 'shared/title-prefixes'
 
 /** The theme of the settings page. System follows the theme of the operating system. */
 export type Appearance = 'system' | 'light' | 'dark'
@@ -68,7 +69,19 @@ export function withSite(disabledSites: string[], host: string, enabled: boolean
 }
 
 export async function loadSettings(): Promise<Settings> {
-  return parseSettings(await chrome.storage.sync.get(null))
+  const raw = await chrome.storage.sync.get(null)
+
+  if (!('titleTags' in raw)) {
+    const seeded = devProfileTitleTags()
+
+    if (seeded) {
+      await chrome.storage.sync.set({ titleTags: seeded })
+
+      return parseSettings({ ...raw, titleTags: seeded })
+    }
+  }
+
+  return parseSettings(raw)
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {

@@ -9,6 +9,7 @@ import { foldIssuePage, unfoldIssuePage } from 'content/issue-page'
 import { childList, invalidate, issueInfo, loadChildren, loadIssues, markIssuesStale, markStale } from 'content/issues'
 import { createPendingMoves } from 'content/pending-moves'
 import { closePopover, repositionPopover } from 'content/render/popover'
+import { warnMissingTokens } from 'content/render/tokens'
 import { createStatusActions } from 'content/status-actions'
 import { isSiteEnabled, loadSettings, parseSettings, Settings } from 'shared/settings'
 
@@ -160,6 +161,7 @@ function apply(): void {
     // Jira may have drawn the card again: the open popover follows its badge, or closes without it.
     repositionPopover()
     report(last.adapterId !== null, last.adapterId)
+    warnMissingTokens()
     requestData(last)
   } else {
     // Off for this site: the page is as Jira drew it. The worker still learns whether it has a board.

@@ -3,6 +3,7 @@ import { initSites, renderSites } from 'options/sites'
 import { initSubtasks, renderSubtasks } from 'options/subtasks'
 import { initSupport } from 'options/support'
 import { initTitleTags, renderTitleTags } from 'options/title-tags-form'
+import { initPreview } from 'options/title-tags-preview'
 import { initToolbarIcon, renderToolbarIcon } from 'options/toolbar-icon'
 import { placeIcons } from 'options/ui'
 import { loadSettings, Settings } from 'shared/settings'
@@ -24,6 +25,7 @@ initPreferences()
 initSites()
 initToolbarIcon()
 initSubtasks()
+initPreview()
 initTitleTags()
 initSupport()
 placeIcons()

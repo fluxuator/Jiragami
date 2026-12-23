@@ -1,4 +1,5 @@
 import { el } from 'content/render/dom'
+import { placePopover } from 'content/render/popover-layout'
 
 export interface PopoverInput {
   anchor: HTMLElement
@@ -15,10 +16,6 @@ export interface Popover {
   reposition: () => void
 }
 
-const MARGIN = 8
-const GAP = 4
-/** Between a card and its popover, above or below. */
-const CARD_GAP = 6
 let current: Popover | null = null
 let popoverSequence = 0
 
@@ -119,23 +116,19 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
         root.style.width = `${frame.width}px`
       }
 
-      const width = root.offsetWidth
-      const height = root.offsetHeight
       // A card's popover sits clear of the card's edge, so it does not cover the card.
-      const edge = card ? frame : rect
-      const gap = card ? CARD_GAP : GAP
-      const below = edge.bottom + gap
-      const top =
-        below + height > window.innerHeight - MARGIN && edge.top - gap - height >= MARGIN
-          ? edge.top - gap - height
-          : below
+      const placement = placePopover({
+        edge: card ? frame : rect,
+        frame,
+        onCard: card !== null,
+        size: { width: root.offsetWidth, height: root.offsetHeight },
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        list: root.querySelector('.jiragami-list') !== null,
+      })
 
-      root.style.left = `${Math.max(MARGIN, Math.min(frame.left, window.innerWidth - width - MARGIN))}px`
-      root.style.top = `${Math.max(MARGIN, top)}px`
-
-      const available = Math.max(160, window.innerHeight - Math.max(MARGIN, top) - MARGIN)
-
-      root.style.maxHeight = `${root.querySelector('.jiragami-list') ? Math.min(420, available) : available}px`
+      root.style.left = `${placement.left}px`
+      root.style.top = `${placement.top}px`
+      root.style.maxHeight = `${placement.maxHeight}px`
     },
   }
 

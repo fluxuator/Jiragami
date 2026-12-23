@@ -268,40 +268,68 @@ export function resetApiState(): void {
   active = 0
 }
 
+function batchesOf<T>(items: T[], size: number): T[][] {
+  const batches: T[][] = []
+
+  for (let start = 0; start < items.length; start += size) {
+    batches.push(items.slice(start, start + size))
+  }
+
+  return batches
+}
+
+/** Runs one item at a time: Jira rate limits and the shared fallback state need ordered requests. */
+async function runInOrder<T>(items: readonly T[], run: (item: T) => Promise<void>, index = 0): Promise<void> {
+  const item = items[index]
+
+  if (item === undefined) {
+    return
+  }
+  await run(item)
+  await runInOrder(items, run, index + 1)
+}
+
+async function loadIssueBatch(batch: string[], strategies: readonly ApiStrategy[]): Promise<void> {
+  const requested = new Map(batch.map((key) => [key, revisions.get(key) ?? 0]))
+
+  try {
+    const found = await fetchWithFallback(batch, strategies)
+    const byKey = new Map<string, ApiIssue>()
+
+    for (const entry of found) {
+      if (!byKey.has(entry.key)) {
+        byKey.set(entry.key, entry)
+      }
+    }
+    for (const key of batch) {
+      if (requested.get(key) !== (revisions.get(key) ?? 0)) {
+        continue
+      }
+
+      const issue = byKey.get(key)
+
+      if (issue) {
+        issues.set(key, { value: toInfo(key, issue.fields), at: now() })
+      } else {
+        failedKeys.add(key)
+      }
+    }
+  } catch (error) {
+    // Every strategy failed. A broken API must not turn into a request loop.
+    console.warn('Jiragami: no Jira API strategy worked, only the Parent field of the cards is used', error)
+    for (const key of batch) {
+      if (requested.get(key) === (revisions.get(key) ?? 0)) {
+        failedKeys.add(key)
+      }
+    }
+  }
+}
+
 /** Asks for the keys that are not known or are old. Resolves true when the cache changed. */
 export async function loadIssues(keys: string[], strategies: readonly ApiStrategy[] = STRATEGIES): Promise<boolean> {
   const missing = [...new Set(keys)].filter((key) => !fresh(issues.get(key)) && !failedKeys.has(key))
 
-  for (let start = 0; start < missing.length; start += BATCH) {
-    const batch = missing.slice(start, start + BATCH)
-    const requested = new Map(batch.map((key) => [key, revisions.get(key) ?? 0]))
-
-    try {
-      const found = await fetchWithFallback(batch, strategies)
-
-      for (const key of batch) {
-        if (requested.get(key) !== (revisions.get(key) ?? 0)) {
-          continue
-        }
-
-        const issue = found.find((entry) => entry.key === key)
-
-        if (issue) {
-          issues.set(key, { value: toInfo(key, issue.fields), at: now() })
-        } else {
-          failedKeys.add(key)
-        }
-      }
-    } catch (error) {
-      // Every strategy failed. A broken API must not turn into a request loop.
-      console.warn('Jiragami: no Jira API strategy worked, only the Parent field of the cards is used', error)
-      for (const key of batch) {
-        if (requested.get(key) === (revisions.get(key) ?? 0)) {
-          failedKeys.add(key)
-        }
-      }
-    }
-  }
+  await runInOrder(batchesOf(missing, BATCH), (batch) => loadIssueBatch(batch, strategies))
 
   return missing.length > 0
 }
@@ -327,38 +355,39 @@ async function fetchChildren(parents: string[]): Promise<{ found: ApiIssue[]; co
   return { found, complete: false }
 }
 
+async function loadChildBatch(batch: string[]): Promise<void> {
+  const requested = new Map(revisions)
+
+  try {
+    const { found, complete } = await fetchChildren(batch)
+    const lists = new Map(batch.map((parent) => [parent, [] as string[]]))
+
+    for (const issue of found) {
+      const info = toInfo(issue.key, issue.fields)
+
+      if ((requested.get(issue.key) ?? 0) === (revisions.get(issue.key) ?? 0)) {
+        issues.set(issue.key, { value: info, at: now() })
+      }
+      if (info.parent) {
+        lists.get(info.parent)?.push(issue.key)
+      }
+    }
+    for (const [parent, keys] of lists) {
+      children.set(parent, { value: { keys, complete }, at: now() })
+    }
+  } catch (error) {
+    console.warn('Jiragami: could not load subtasks, only the cards on the board are used', error)
+    for (const parent of batch) {
+      failedChildren.add(parent)
+    }
+  }
+}
+
 /** Asks Jira for the subtasks of the given tickets. Resolves true when the cache changed. */
 export async function loadChildren(parentKeys: string[]): Promise<boolean> {
   const missing = [...new Set(parentKeys)].filter((key) => !fresh(children.get(key)) && !failedChildren.has(key))
 
-  for (let start = 0; start < missing.length; start += CHILD_BATCH) {
-    const batch = missing.slice(start, start + CHILD_BATCH)
-    const requested = new Map(revisions)
-
-    try {
-      const { found, complete } = await fetchChildren(batch)
-      const lists = new Map(batch.map((parent) => [parent, [] as string[]]))
-
-      for (const issue of found) {
-        const info = toInfo(issue.key, issue.fields)
-
-        if ((requested.get(issue.key) ?? 0) === (revisions.get(issue.key) ?? 0)) {
-          issues.set(issue.key, { value: info, at: now() })
-        }
-        if (info.parent) {
-          lists.get(info.parent)?.push(issue.key)
-        }
-      }
-      for (const [parent, keys] of lists) {
-        children.set(parent, { value: { keys, complete }, at: now() })
-      }
-    } catch (error) {
-      console.warn('Jiragami: could not load subtasks, only the cards on the board are used', error)
-      for (const parent of batch) {
-        failedChildren.add(parent)
-      }
-    }
-  }
+  await runInOrder(batchesOf(missing, CHILD_BATCH), loadChildBatch)
 
   return missing.length > 0
 }

@@ -3,7 +3,8 @@ import { groupCards, GroupResult, ParentGroup } from 'content/grouping'
 import { ChildList, IssueInfo } from 'content/issues'
 import { Board, BoardCard, readBoard } from 'content/jira-adapter'
 import { Place } from 'content/pending-moves'
-import { animateBar, ColumnPlace, makePanel } from 'content/render/panel'
+import { ColumnPlace } from 'content/render/overview'
+import { animateBar, makePanel } from 'content/render/panel'
 import { closePopover } from 'content/render/popover'
 import { ensureStyle, removeStyle } from 'content/render/stylesheet'
 import { formatTitle, restoreTitle } from 'content/render/title'
@@ -187,11 +188,12 @@ function renderParent(card: BoardCard, group: ParentGroup | undefined, ctx: Fold
       group: group as ParentGroup,
       info: ctx.info,
       titleTags: ctx.settings.titleTags,
-      statusChanges: ctx.settings.statusChanges,
       columnOf: (key) => columnPlace(key, ctx, board),
       parentColumn: card.column === null ? null : Number(card.column),
       stacked: (key) => stackedKey(key, board),
-      onMove: (anchor, keys) => ctx.actions?.onMove(anchor, parentContext(card, group as ParentGroup, ctx), keys),
+      onMove: ctx.settings.statusChanges
+        ? (anchor, keys) => ctx.actions?.onMove(anchor, parentContext(card, group as ParentGroup, ctx), keys)
+        : undefined,
       onGather: (keys) => ctx.actions?.onGather(parentContext(card, group as ParentGroup, ctx), keys),
     })
 
@@ -213,7 +215,7 @@ function renderTitle(card: BoardCard, board: Board, ctx: FoldContext): void {
       titles.delete(title)
     }
   }
-  if (element && !editing && formatTitle(element, ctx.settings.titleTags)) {
+  if (element && !editing && formatTitle(element, ctx.settings.titleTags, { card: card.element })) {
     titles.add(element)
   }
 }
@@ -236,6 +238,7 @@ function sweep(board: Board): void {
   }
   for (const title of titles) {
     if (!title.isConnected) {
+      restoreTitle(title)
       titles.delete(title)
     }
   }

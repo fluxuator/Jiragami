@@ -5,3 +5,7 @@ release/
 CHANGELOG.md
 __fixtures__/
 .impeccable/
+src/content/render/jira-tokens.dev.css
+
+# Icon files are plain SVG sources; Prettier has no SVG parser.
+src/shared/prefix-icons/

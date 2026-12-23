@@ -1,5 +1,5 @@
-import { DEFAULT_SETTINGS, isSiteEnabled, parseSettings, withSite } from 'shared/settings'
-import { DEFAULT_TITLE_TAGS } from 'shared/title-tags'
+import { DEFAULT_SETTINGS, isSiteEnabled, loadSettings, parseSettings, withSite } from 'shared/settings'
+import { DEFAULT_TITLE_TAGS } from 'shared/title-prefixes'
 
 describe('parseSettings', () => {
   it('returns the defaults for empty storage', () => {
@@ -105,5 +105,66 @@ describe('sites', () => {
     expect(isSiteEnabled({ ...DEFAULT_SETTINGS, disabledSites: off }, 'b.example.com')).toBe(false)
     expect(withSite(off, 'a.example.com', true)).toEqual(['b.example.com'])
     expect(withSite(off, 'a.example.com', false)).toEqual(off)
+  })
+})
+
+describe('loadSettings dev profile seeds', () => {
+  const profile = {
+    titlePrefixes: {
+      ...DEFAULT_TITLE_TAGS,
+      enabled: true,
+      rules: [{ id: 'profile-be', prefix: 'BE', label: '', icon: 'server', color: 'blue' }],
+    },
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function storage(raw: Record<string, unknown>): { get: ReturnType<typeof vi.fn>; set: ReturnType<typeof vi.fn> } {
+    const sync = {
+      get: vi.fn(() => Promise.resolve(raw)),
+      set: vi.fn(() => Promise.resolve()),
+    }
+
+    vi.stubGlobal('chrome', { storage: { sync } })
+
+    return sync
+  }
+
+  it('loads a development profile only when storage has no title tags', async () => {
+    vi.stubGlobal('JIRAGAMI_DEV_PROFILE', profile)
+
+    const sync = storage({ appearance: 'dark' })
+
+    const settings = await loadSettings()
+
+    expect(settings.titleTags.rules).toHaveLength(1)
+    expect(settings.titleTags.enabled).toBe(true)
+    expect(settings.appearance).toBe('dark')
+    expect(sync.set).toHaveBeenCalledWith({ titleTags: settings.titleTags })
+  })
+
+  it('keeps user edits when storage already has title tags', async () => {
+    vi.stubGlobal('JIRAGAMI_DEV_PROFILE', profile)
+
+    const edited = { ...DEFAULT_TITLE_TAGS, enabled: false, rules: [] }
+    const sync = storage({ titleTags: edited })
+
+    const settings = await loadSettings()
+
+    expect(settings.titleTags).toEqual(edited)
+    expect(sync.set).not.toHaveBeenCalled()
+  })
+
+  it('uses production defaults when this build has no dev profile', async () => {
+    vi.stubGlobal('JIRAGAMI_DEV_PROFILE', null)
+
+    const sync = storage({})
+
+    const settings = await loadSettings()
+
+    expect(settings.titleTags).toEqual(DEFAULT_TITLE_TAGS)
+    expect(sync.set).not.toHaveBeenCalled()
   })
 })

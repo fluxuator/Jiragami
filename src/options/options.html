@@ -57,8 +57,6 @@
         <section aria-labelledby="preferences-title">
           <h2 id="preferences-title"><i data-icon="settings"></i>Preferences</h2>
           <div class="row" id="appearance-row"><strong>Appearance</strong></div>
-          <div id="tags-row"></div>
-          <div id="icons-row"></div>
         </section>
         <section aria-labelledby="icon-title">
           <h2 id="icon-title"><i data-icon="panels-top-left" class="purple"></i>Toolbar icon</h2>
@@ -80,36 +78,76 @@
       </div>
     </main>
 
-    <section aria-labelledby="tags-title">
-      <h2 id="tags-title"><i data-icon="tags" class="purple"></i>Title tags</h2>
-      <div id="tag-sample" class="sample" aria-live="polite"></div>
-      <p class="sample-note">Only the display changes. Jira keeps the original title.</p>
-      <fieldset id="tag-editor">
-        <legend class="sr">Title tag format</legend>
-        <div class="row separators">
-          <label
-            >Project separator<input
-              id="project-separator"
-              name="project-separator"
-              maxlength="1"
-              aria-describedby="separator-error"
-          /></label>
-          <label
-            >Scope separator<input
-              id="scope-separator"
-              name="scope-separator"
-              maxlength="1"
-              aria-describedby="separator-error"
-          /></label>
+    <section id="title-prefixes" aria-labelledby="tags-title">
+      <h2 id="tags-title"><i data-icon="tags" class="purple"></i>Title prefixes</h2>
+      <p class="section-note">
+        Turn prefixes at the start of a summary, such as [API][Backend], into badges. Jira keeps the original summary.
+      </p>
+      <div id="prefix-enable-row"></div>
+      <div class="row">
+        <div>
+          <strong>Detection format</strong>
+          <p>Brackets reads one or more prefixes in square brackets at the start of the summary.</p>
         </div>
-        <p id="separator-error" class="error" role="alert" hidden></p>
-        <div class="grid labels" aria-hidden="true"><span>Scope</span><span>Icon</span><span>Color</span></div>
-        <div id="scopes"></div>
-        <div class="line actions">
-          <button id="add-scope" type="button"><i data-icon="plus"></i>Add scope</button>
-          <button id="reset-tags" class="bare" type="button"><i data-icon="rotate-ccw"></i>Reset title tags</button>
+        <div id="prefix-detection-row"></div>
+      </div>
+      <div id="prefix-regex-row" class="row regex-row" hidden>
+        <label class="grow"
+          ><strong>Custom pattern</strong>
+          <input id="prefix-regex" spellcheck="false" aria-describedby="regex-error regex-hint" />
+          <span id="regex-hint" class="hint"
+            >The first capture group extracts the prefix. It must match the start.</span
+          >
+          <span id="regex-error" class="error" role="alert" hidden></span>
+        </label>
+      </div>
+      <div class="row">
+        <div>
+          <strong>Unknown prefixes</strong>
+          <p>Choose how a prefix without a rule looks and stays in the title.</p>
+        </div>
+        <div id="prefix-unknown-row"></div>
+      </div>
+      <fieldset id="tag-editor">
+        <legend class="sr">Prefix rules</legend>
+        <div class="grid labels rule-labels" aria-hidden="true">
+          <span>Prefix</span><span>Label</span><span>Icon</span><span>Color</span><span></span>
+        </div>
+        <div id="prefix-rules"></div>
+        <div class="line actions" id="prefix-actions">
+          <button id="add-rule" type="button"><i data-icon="plus"></i>Add rule</button>
+          <button id="reset-tags" class="bare" type="button"><i data-icon="rotate-ccw"></i>Reset title prefixes</button>
         </div>
       </fieldset>
+      <div class="row">
+        <div>
+          <strong>Badge appearance</strong>
+          <p>Automatic picks the best fit for the card width.</p>
+        </div>
+        <div id="prefix-display-row"></div>
+      </div>
+      <div id="prefix-icons-row"></div>
+      <div id="prefix-remove-row"></div>
+      <div class="preview">
+        <div class="line preview-head">
+          <strong>Live preview</strong>
+          <div id="preview-width"></div>
+        </div>
+        <label class="preview-sample"
+          ><span>Example summary</span>
+          <input id="preview-summary" spellcheck="false" />
+        </label>
+        <div class="prefix-preview-frame">
+          <div id="prefix-preview-card" class="prefix-preview-card" data-width="standard">
+            <div class="prefix-preview-meta">
+              <span class="prefix-preview-key">ABC-123</span>
+              <span class="prefix-preview-status">In progress</span>
+            </div>
+            <div id="prefix-preview-title" class="prefix-preview-title"></div>
+          </div>
+        </div>
+        <p class="hint">Only the display changes. Jira keeps the original title.</p>
+      </div>
     </section>
 
     <section id="support" aria-labelledby="support-title">

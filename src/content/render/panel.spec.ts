@@ -2,7 +2,7 @@ import { ParentGroup } from 'content/grouping'
 import { IssueInfo } from 'content/issues'
 import { animateBar, makePanel, PanelInput } from 'content/render/panel'
 import { closePopover } from 'content/render/popover'
-import { parseTitleTagSettings } from 'shared/title-tags'
+import { parseTitleTagSettings } from 'shared/title-prefixes'
 
 const info = (statusId: string, status: string, category: IssueInfo['category']): IssueInfo => ({
   parent: 'P-1',
@@ -40,7 +40,6 @@ const input = (patch: Partial<PanelInput> = {}): PanelInput => ({
   group: group(),
   info: lookup,
   titleTags: parseTitleTagSettings(undefined),
-  statusChanges: false,
   ...patch,
 })
 

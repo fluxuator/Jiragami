@@ -31,15 +31,18 @@ const ready: Promise<void> = (async () => {
   knownOrigins = permissions.origins ?? []
   await setAvailableIcon().catch(() => undefined)
   setIconTheme(settings.iconTheme)
-  for (const [tabId, record] of parseTabRecords(tabs)) {
-    if (!(await isGranted(record.host))) {
-      void showAvailableIcon(tabId)
-      continue
-    }
-    records.set(tabId, record)
-    animator.remember(tabId, iconState(settings, record))
-    void animator.repaint(tabId)
-  }
+  await Promise.all(
+    [...parseTabRecords(tabs)].map(async ([tabId, record]) => {
+      if (!(await isGranted(record.host))) {
+        void showAvailableIcon(tabId)
+
+        return
+      }
+      records.set(tabId, record)
+      animator.remember(tabId, iconState(settings, record))
+      void animator.repaint(tabId)
+    })
+  )
 })()
 
 /** The animation plays only in the tab that the user looks at, and only when the user and the page allow motion. */
@@ -170,18 +173,22 @@ chrome.permissions.onAdded.addListener((permissions) => {
 })
 chrome.permissions.onRemoved.addListener((permissions) => {
   if (knownOrigins) {
-    knownOrigins = knownOrigins.filter((origin) => !permissions.origins?.includes(origin))
+    const removed = new Set(permissions.origins ?? [])
+
+    knownOrigins = knownOrigins.filter((origin) => !removed.has(origin))
   }
   void (async () => {
     await ready
     await syncContentScript(await loadSettings())
-    for (const [tabId, record] of records) {
-      if (!(await isGranted(record.host))) {
-        records.delete(tabId)
-        animator.forget(tabId)
-        await showAvailableIcon(tabId).catch(() => undefined)
-      }
-    }
+    await Promise.all(
+      [...records].map(async ([tabId, record]) => {
+        if (!(await isGranted(record.host))) {
+          records.delete(tabId)
+          animator.forget(tabId)
+          await showAvailableIcon(tabId).catch(() => undefined)
+        }
+      })
+    )
     await saveRecords()
   })()
 })

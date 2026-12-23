@@ -32,12 +32,14 @@ export function diagnostics(input: DiagnosticsInput): string {
         statusChanges: settings.statusChanges,
         appearance: settings.appearance,
       },
-      titleTags: {
+      titlePrefixes: {
         enabled: settings.titleTags.enabled,
         showIcons: settings.titleTags.showIcons,
-        projectSeparator: settings.titleTags.projectSeparator,
-        scopeSeparator: settings.titleTags.scopeSeparator,
-        scopes: settings.titleTags.scopes.length,
+        display: settings.titleTags.display,
+        detection: settings.titleTags.detection,
+        unknown: settings.titleTags.unknown,
+        removePrefixes: settings.titleTags.removePrefixes,
+        rules: settings.titleTags.rules.length,
       },
       page: { reducedMotion: input.reducedMotion, darkMode: input.darkMode },
     },

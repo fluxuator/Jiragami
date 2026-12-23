@@ -1,0 +1,61 @@
+/**
+ * The static registry of icons that a title prefix can show. The SVG files live in `prefix-icons/` and are loaded
+ * by `prefix-icons.ts`. Only these icons are supported: there is no arbitrary SVG upload.
+ */
+export const PREFIX_ICON_IDS = [
+  'none',
+  'server',
+  'monitor',
+  'smartphone',
+  'database',
+  'cloud',
+  'network',
+  'code',
+  'terminal',
+  'git-branch',
+  'layers',
+  'package',
+  'box',
+  'bug',
+  'test-tube',
+  'wrench',
+  'settings',
+  'shield',
+  'lock',
+  'globe',
+  'users',
+  'file-text',
+  'chart',
+  'zap',
+  'tag',
+] as const
+
+export type PrefixIconId = (typeof PREFIX_ICON_IDS)[number]
+
+export const PREFIX_ICON_LABELS: Record<PrefixIconId, string> = {
+  none: 'No icon',
+  server: 'Server',
+  monitor: 'Monitor',
+  smartphone: 'Smartphone',
+  database: 'Database',
+  cloud: 'Cloud',
+  network: 'Network',
+  code: 'Code',
+  terminal: 'Terminal',
+  'git-branch': 'Git branch',
+  layers: 'Layers',
+  package: 'Package',
+  box: 'Box',
+  bug: 'Bug',
+  'test-tube': 'Test tube',
+  wrench: 'Wrench',
+  settings: 'Settings',
+  shield: 'Shield',
+  lock: 'Lock',
+  globe: 'Globe',
+  users: 'Users',
+  'file-text': 'File text',
+  chart: 'Chart',
+  zap: 'Zap',
+  tag: 'Tag',
+}

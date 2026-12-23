@@ -1,275 +1,401 @@
-import { scopeIcon } from 'content/render/icons'
-import { formatTitle } from 'content/render/title'
+import { TitleBadgesView } from 'content/render/title'
+import { initDevProfileAction } from 'options/dev-profile'
 import { saveTags } from 'options/preferences'
-import { ask, byId, fieldError, h, lucide } from 'options/ui'
-import { Settings } from 'shared/settings'
+import { colorPicker, iconPicker, Picker } from 'options/prefix-pickers'
+import { renderPreview } from 'options/title-tags-preview'
+import { ask, byId, fieldError, h, makeSegments, makeSwitch, Segments, settingRow, Switch } from 'options/ui'
+import { createElement, render } from 'preact'
 import {
   DEFAULT_TITLE_TAGS,
-  SCOPE_COLORS,
-  SCOPE_ICONS,
-  ScopeColor,
-  ScopeIcon,
-  scopeNameError,
-  ScopeStyle,
+  newPrefixRuleId,
+  normalizePrefix,
+  PrefixColor,
+  PrefixDetection,
+  PrefixIconId,
+  PrefixRule,
+  prefixRuleError,
+  regexError,
+  TitlePrefixMatch,
+  TitleTagDisplay,
+  TitleTags,
   TitleTagSettings,
-} from 'shared/title-tags'
+  UnknownPrefixMode,
+} from 'shared/title-prefixes'
 
 const SAVE_DELAY_MS = 400
-const SAMPLE_PROJECTS = ['WEB', 'API', 'APP', 'CLI']
-const SAMPLE_TEXT = 'Replace the logger with a tracing module'
-const capital = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1)
+
+interface RuleRow {
+  item: HTMLElement
+  prefix: HTMLInputElement
+  label: HTMLInputElement
+  error: HTMLElement
+  icon: Picker<PrefixIconId>
+  color: Picker<PrefixColor>
+  preview: HTMLElement
+}
 
 const editor = byId<HTMLFieldSetElement>('tag-editor')
-const rows = byId('scopes')
-const projectField = byId<HTMLInputElement>('project-separator')
-const scopeField = byId<HTMLInputElement>('scope-separator')
-const separatorError = byId('separator-error')
-
-/** The settings from storage, with the valid edits of this page. Invalid input stays in its field only. */
+const rulesBox = byId('prefix-rules')
+const regexRow = byId('prefix-regex-row')
+const regexField = byId<HTMLInputElement>('prefix-regex')
+const regexMessage = byId('regex-error')
+let enableSwitch: Switch | null = null
+let iconsSwitch: Switch | null = null
+let removeSwitch: Switch | null = null
+let detection: Segments<PrefixDetection> | null = null
+let unknown: Segments<UnknownPrefixMode> | null = null
+let display: Segments<TitleTagDisplay> | null = null
 let tags: TitleTagSettings = DEFAULT_TITLE_TAGS
-/** The scope that the preview shows: the row that the user changed last. */
-let previewIndex = 0
+let saved = JSON.stringify(DEFAULT_TITLE_TAGS)
 let saveTimer = 0
-/** The editor part of the last value that this page saved. Its echo from storage does not redraw the rows. */
-let saved = ''
+const rows = new Map<string, RuleRow>()
 
-const editorPart = (value: TitleTagSettings): string =>
-  JSON.stringify([value.projectSeparator, value.scopeSeparator, value.scopes])
-
-/** The preview uses the parser and the badge renderer of the board. */
-function renderSample(): void {
-  const scope = tags.scopes[previewIndex] ?? tags.scopes[0]
-  const title = h('div', 'sample-title')
-  const projects = SAMPLE_PROJECTS.join(tags.projectSeparator)
-
-  title.textContent = `[${projects}${scope ? `${tags.scopeSeparator}${scope.name}` : ''}] ${SAMPLE_TEXT}`
-  formatTitle(title, tags)
-  byId('tag-sample').replaceChildren(title)
-}
+const signature = (value: TitleTagSettings): string => JSON.stringify(value)
+const indexOfRule = (id: string): number => tags.rules.findIndex((rule) => rule.id === id)
 
 function scheduleSave(): void {
   window.clearTimeout(saveTimer)
   saveTimer = window.setTimeout(() => {
-    saved = editorPart(tags)
-    void saveTags({
-      projectSeparator: tags.projectSeparator,
-      scopeSeparator: tags.scopeSeparator,
-      scopes: tags.scopes,
-    })
+    saved = signature(tags)
+    void saveTags(tags)
   }, SAVE_DELAY_MS)
 }
 
-function change(index: number, patch: Partial<ScopeStyle>): void {
-  tags = { ...tags, scopes: tags.scopes.map((scope, other) => (other === index ? { ...scope, ...patch } : scope)) }
-  previewIndex = index
-  renderSample()
+function updateTags(patch: Partial<TitleTagSettings>): void {
+  tags = { ...tags, ...patch }
+  refreshPreviews()
   scheduleSave()
 }
 
-/** The scope rows. Each row has its error line after it, so `rows.children` holds both. */
-const scopeRows = (): HTMLElement[] => [...rows.querySelectorAll<HTMLElement>(':scope > .scope')]
-const indexOf = (row: HTMLElement): number => scopeRows().indexOf(row)
-
-function glyphSlot(icon: ScopeIcon): HTMLElement {
-  const slot = h('span', 'glyph')
-  const glyph = scopeIcon(icon)
-
-  if (glyph) {
-    slot.append(glyph)
+function updateRule(id: string, patch: Partial<PrefixRule>): void {
+  tags = {
+    ...tags,
+    rules: tags.rules.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)),
   }
-
-  return slot
+  refreshPreviews()
+  scheduleSave()
 }
 
-function picker<T extends string>(values: readonly T[], selected: T, label: string): HTMLSelectElement {
-  const field = h('select')
-
-  field.name = label.toLowerCase().replaceAll(' ', '-')
-  field.setAttribute('aria-label', label)
-  for (const value of values) {
-    field.append(new Option(capital(value), value, false, value === selected))
+function matchOf(rule: PrefixRule): TitlePrefixMatch {
+  return {
+    id: rule.id,
+    prefix: rule.prefix,
+    label: rule.label || rule.prefix,
+    icon: rule.icon,
+    color: rule.color,
   }
-
-  return field
 }
 
-function nameField(row: HTMLElement, scope: ScopeStyle, number: number): HTMLInputElement {
+function renderRulePreview(row: RuleRow, rule: PrefixRule): void {
+  const tagsOfBadge: TitleTags = { prefix: '', rest: '', badges: [matchOf(rule)] }
+  const previewSettings: TitleTagSettings = { ...tags, display: 'individual' }
+
+  render(createElement(TitleBadgesView, { tags: tagsOfBadge, settings: previewSettings }), row.preview)
+}
+
+function refreshRulePreviews(): void {
+  for (const rule of tags.rules) {
+    const row = rows.get(rule.id)
+
+    if (row) {
+      renderRulePreview(row, rule)
+    }
+  }
+}
+
+function refreshPreviews(): void {
+  refreshRulePreviews()
+  renderPreview(tags)
+}
+
+function updateRuleField(row: RuleRow, id: string, patch: Partial<PrefixRule>): void {
+  updateRule(id, patch)
+
+  const rule = tags.rules.find((item) => item.id === id)
+
+  if (rule) {
+    renderRulePreview(row, rule)
+  }
+}
+
+function prefixInput(row: RuleRow, rule: PrefixRule): HTMLInputElement {
   const field = h('input')
-  const message = h('p', 'error')
+  const index = (): number => indexOfRule(rule.id)
 
-  message.id = `scope-error-${number}-${Math.random().toString(36).slice(2, 8)}`
-  message.hidden = true
-  message.setAttribute('role', 'alert')
-  field.value = scope.name
-  field.name = `scope-${number}`
-  field.maxLength = 24
+  field.value = rule.prefix
+  field.maxLength = 48
   field.spellcheck = false
-  field.setAttribute('aria-label', `Scope ${number}`)
-  field.setAttribute('aria-describedby', message.id)
+  field.setAttribute('aria-label', `Prefix of rule ${index() + 1}`)
+  field.setAttribute('aria-describedby', row.error.id)
   field.addEventListener('input', () => {
-    const index = indexOf(row)
-    const error = scopeNameError(field.value.trim(), tags.scopes, index)
+    const current = indexOfRule(rule.id)
+    const error = prefixRuleError(field.value, tags.rules, current)
 
-    fieldError(field, message, error)
+    fieldError(field, row.error, error)
     if (error === null) {
-      change(index, { name: field.value.trim() })
-      row.querySelector('button')?.setAttribute('aria-label', `Remove scope ${field.value.trim()}`)
+      const trimmed = field.value.trim()
+
+      updateRuleField(row, rule.id, { prefix: trimmed })
+      row.item.dataset.normalized = normalizePrefix(trimmed)
     }
   })
-  // The field keeps a wrong value while the user types. It goes back to the saved name when the user leaves it.
   field.addEventListener('blur', () => {
-    const current = tags.scopes[indexOf(row)]
+    const current = tags.rules.find((item) => item.id === rule.id)
 
     if (current && field.getAttribute('aria-invalid') === 'true') {
-      field.value = current.name
-      fieldError(field, message, null)
+      field.value = current.prefix
+      fieldError(field, row.error, null)
+    } else if (current) {
+      field.value = current.prefix
     }
   })
-  row.after(message)
 
   return field
 }
 
-function scopeRow(scope: ScopeStyle, number: number): HTMLElement {
-  const row = h('div', 'grid scope')
-  const iconLabel = h('label', 'with-glyph')
-  const colorLabel = h('label', 'with-glyph')
-  const icon = picker(SCOPE_ICONS, scope.icon, `Icon of scope ${number}`)
-  const color = picker(SCOPE_COLORS, scope.color, `Color of scope ${number}`)
-  const dot = h('span', `dot jiragami-accent-${scope.color}`)
-  const remove = h('button', 'bare')
+function labelInput(rule: PrefixRule): HTMLInputElement {
+  const field = h('input')
 
-  iconLabel.append(glyphSlot(scope.icon), icon)
-  colorLabel.append(dot, color)
-  icon.addEventListener('change', () => {
-    iconLabel.firstElementChild?.replaceWith(glyphSlot(icon.value as ScopeIcon))
-    change(indexOf(row), { icon: icon.value as ScopeIcon })
-  })
-  color.addEventListener('change', () => {
-    dot.className = `dot jiragami-accent-${color.value}`
-    change(indexOf(row), { color: color.value as ScopeColor })
-  })
+  field.value = rule.label
+  field.maxLength = 48
+  field.spellcheck = false
+  field.placeholder = 'Optional label'
+  field.setAttribute('aria-label', `Label of rule ${normalizePrefix(rule.prefix) || 'new'}`)
+  field.addEventListener('input', () => updateRule(rule.id, { label: field.value.trim() }))
+
+  return field
+}
+
+function removeRule(row: RuleRow, id: string): void {
+  const index = indexOfRule(id)
+  const nextId = tags.rules[index + 1]?.id ?? tags.rules[index - 1]?.id
+
+  rows.delete(id)
+  row.item.remove()
+  tags = { ...tags, rules: tags.rules.filter((rule) => rule.id !== id) }
+  refreshPreviews()
+  scheduleSave()
+
+  const nextRow = nextId ? rows.get(nextId) : undefined
+
+  ;(nextRow?.prefix ?? byId<HTMLButtonElement>('add-rule')).focus()
+}
+
+function ruleRow(rule: PrefixRule): RuleRow {
+  const item = h('div', 'rule-item')
+  const grid = h('div', 'grid rule')
+  const error = h('p', 'error')
+  const preview = h('span', 'rule-preview-badge')
+  const icon = iconPicker(rule.icon, (value) => updateRuleField(row, rule.id, { icon: value }))
+  const color = colorPicker(rule.color, (value) => updateRuleField(row, rule.id, { color: value }))
+  const remove = h('button', 'bare')
+  const row = {
+    item,
+    prefix: document.createElement('input'),
+    label: document.createElement('input'),
+    error,
+    icon,
+    color,
+    preview,
+  }
+
+  error.id = `prefix-error-${rule.id}`
+  error.hidden = true
+  error.setAttribute('role', 'alert')
+  item.dataset.ruleId = rule.id
+  row.prefix = prefixInput(row, rule)
+  row.label = labelInput(rule)
   remove.type = 'button'
-  remove.setAttribute('aria-label', `Remove scope ${scope.name}`)
-  remove.append(lucide('trash2'))
-  remove.addEventListener('click', () => removeRow(row))
-  row.append(iconLabel, colorLabel, remove)
-  rows.append(row)
-  row.prepend(nameField(row, scope, number))
+  remove.setAttribute('aria-label', `Remove rule ${rule.prefix}`)
+  remove.textContent = 'x'
+  remove.addEventListener('click', () => removeRule(row, rule.id))
+  grid.append(row.prefix, row.label, icon.element, color.element, remove)
+  item.append(grid, preview, error)
+  rulesBox.append(item)
+  rows.set(rule.id, row)
+  renderRulePreview(row, rule)
 
   return row
 }
 
-function removeRow(row: HTMLElement): void {
-  const index = indexOf(row)
+function drawRules(): void {
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  const activeRow = active?.closest<HTMLElement>('.rule-item')
+  const focusedId = activeRow?.dataset.ruleId
+  const controlIndex =
+    activeRow && active ? [...activeRow.querySelectorAll<HTMLElement>('input, button')].indexOf(active) : -1
 
-  tags = { ...tags, scopes: tags.scopes.filter((_scope, other) => other !== index) }
-  row.nextElementSibling?.remove()
-  row.remove()
-  previewIndex = Math.min(previewIndex, Math.max(tags.scopes.length - 1, 0))
+  rows.clear()
+  rulesBox.replaceChildren()
+  for (const rule of tags.rules) {
+    ruleRow(rule)
+  }
+  if (focusedId && controlIndex >= 0) {
+    const row = rows.get(focusedId)
+    const controls = row ? [...row.item.querySelectorAll<HTMLElement>('input, button')] : []
 
-  // The focus goes to the next row, or to the add button when the last row is gone.
-  const next = rows.querySelectorAll<HTMLButtonElement>('.scope button')[index] ?? byId('add-scope')
-
-  next.focus()
-  renderSample()
-  scheduleSave()
-}
-
-function drawRows(): void {
-  const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  const row = focused?.closest<HTMLElement>('.scope') ?? null
-  const controls = (element: HTMLElement): HTMLElement[] => [
-    ...element.querySelectorAll<HTMLElement>('input, select, button'),
-  ]
-  const rowIndex = row ? scopeRows().indexOf(row) : -1
-  const controlIndex = row && focused ? controls(row).indexOf(focused) : -1
-
-  rows.replaceChildren()
-  tags.scopes.forEach((scope, index) => scopeRow(scope, index + 1))
-
-  // A redraw from another tab keeps the focus on the same control of the same row.
-  const again = scopeRows()[rowIndex]
-
-  if (again && controlIndex >= 0) {
-    controls(again)[controlIndex]?.focus()
+    controls[controlIndex]?.focus()
   }
 }
 
-function separatorInput(): void {
-  const project = projectField.value
-  const scope = scopeField.value
-  const bad = (value: string): boolean => value.length !== 1 || /[\s[\]]/.test(value)
-  let error: string | null = null
-
-  if (bad(project) || bad(scope)) {
-    error = 'Each separator is one character: no space and no bracket.'
-  } else if (project === scope) {
-    error = 'Choose two different separators.'
-  }
-  fieldError(projectField, separatorError, error)
-  fieldError(scopeField, separatorError, error)
-  if (error === null) {
-    tags = { ...tags, projectSeparator: project, scopeSeparator: scope }
-    renderSample()
-    scheduleSave()
-  }
-}
-
-export function renderTitleTags(settings: Settings): void {
-  const external = editorPart(settings.titleTags) !== editorPart(tags) && editorPart(settings.titleTags) !== saved
-
-  tags = { ...settings.titleTags, ...(external || rows.childElementCount === 0 ? {} : pick(tags)) }
-  editor.disabled = !settings.titleTags.enabled
-  if (external || rows.childElementCount === 0) {
-    projectField.value = tags.projectSeparator
-    scopeField.value = tags.scopeSeparator
-    fieldError(projectField, separatorError, null)
-    previewIndex = Math.min(previewIndex, Math.max(tags.scopes.length - 1, 0))
-    drawRows()
-  }
-  renderSample()
-}
-
-const pick = (value: TitleTagSettings): Partial<TitleTagSettings> => ({
-  projectSeparator: value.projectSeparator,
-  scopeSeparator: value.scopeSeparator,
-  scopes: value.scopes,
-})
-
-function addScope(): void {
+function addRule(): void {
   let number = 1
 
-  while (scopeNameError(`NEW${number}`, tags.scopes, -1) !== null) {
+  while (prefixRuleError(`NEW${number}`, tags.rules, -1) !== null) {
     number += 1
   }
 
-  const scope: ScopeStyle = { name: `NEW${number}`, icon: 'tag', color: 'gray' }
+  const rule: PrefixRule = {
+    id: newPrefixRuleId(tags.rules),
+    prefix: `NEW${number}`,
+    label: '',
+    icon: 'none',
+    color: 'neutral',
+  }
 
-  tags = { ...tags, scopes: [...tags.scopes, scope] }
-  previewIndex = tags.scopes.length - 1
+  tags = { ...tags, rules: [...tags.rules, rule] }
 
-  const field = scopeRow(scope, tags.scopes.length).querySelector('input')
+  const row = ruleRow(rule)
+  const input = row.prefix
 
-  field?.focus()
-  field?.select()
-  renderSample()
+  refreshRulePreviews()
+  renderPreview(tags)
+  scheduleSave()
+  input.focus()
+  input.select()
+}
+
+function resetTo(next: TitleTagSettings): void {
+  tags = next
+  drawRules()
+  syncControls()
+  refreshPreviews()
   scheduleSave()
 }
 
-export function initTitleTags(): void {
-  projectField.addEventListener('input', separatorInput)
-  scopeField.addEventListener('input', separatorInput)
-  byId('add-scope').addEventListener('click', addScope)
+function resetTags(): void {
+  resetTo({ ...DEFAULT_TITLE_TAGS, rules: [] })
+}
+
+function onRegexInput(): void {
+  const error = regexError(regexField.value)
+
+  fieldError(regexField, regexMessage, error)
+  if (error === null) {
+    updateTags({ regex: regexField.value })
+  }
+}
+
+function onRegexBlur(): void {
+  if (regexField.getAttribute('aria-invalid') === 'true') {
+    regexField.value = tags.regex
+    fieldError(regexField, regexMessage, null)
+  }
+}
+
+function syncControls(): void {
+  enableSwitch?.set(tags.enabled)
+  iconsSwitch?.set(tags.showIcons)
+  removeSwitch?.set(tags.removePrefixes)
+  detection?.set(tags.detection)
+  unknown?.set(tags.unknown)
+  display?.set(tags.display)
+  editor.disabled = !tags.enabled
+  regexRow.hidden = tags.detection !== 'regex'
+  if (document.activeElement !== regexField) {
+    regexField.value = tags.regex
+    fieldError(regexField, regexMessage, null)
+  }
+}
+
+function syncFromStorage(next: TitleTagSettings): void {
+  const text = signature(next)
+
+  if (text !== saved && text !== signature(tags)) {
+    tags = next
+    saved = text
+    drawRules()
+  }
+  syncControls()
+  refreshPreviews()
+}
+
+export function renderTitleTags(settings: { titleTags: TitleTagSettings }): void {
+  syncFromStorage(settings.titleTags)
+}
+
+function initControls(): void {
+  enableSwitch = makeSwitch('Enable title prefixes', (on) => updateTags({ enabled: on }))
+  iconsSwitch = makeSwitch('Show icons', (on) => updateTags({ showIcons: on }))
+  removeSwitch = makeSwitch('Hide prefixes in titles', (on) => updateTags({ removePrefixes: on }))
+  detection = makeSegments<PrefixDetection>(
+    'Detection format',
+    [
+      ['brackets', 'Brackets'],
+      ['regex', 'Custom regex'],
+    ],
+    (value) => {
+      updateTags({ detection: value })
+      syncControls()
+    }
+  )
+  unknown = makeSegments<UnknownPrefixMode>(
+    'Unknown prefix',
+    [
+      ['neutral', 'Neutral badge'],
+      ['keep', 'Keep in summary'],
+    ],
+    (value) => updateTags({ unknown: value })
+  )
+  display = makeSegments<TitleTagDisplay>(
+    'Badge appearance',
+    [
+      ['auto', 'Automatic'],
+      ['individual', 'Individual'],
+      ['compact', 'Compact'],
+    ],
+    (value) => updateTags({ display: value })
+  )
+  byId('prefix-enable-row').replaceWith(
+    settingRow(
+      'Enable title prefixes',
+      'Turn prefix detection on or off. Jira keeps the original summary either way.',
+      enableSwitch.element
+    )
+  )
+  byId('prefix-detection-row').append(detection.element)
+  byId('prefix-unknown-row').append(unknown.element)
+  byId('prefix-display-row').append(display.element)
+  byId('prefix-icons-row').replaceWith(
+    settingRow('Show icons', 'Add the rule icon to each matching badge.', iconsSwitch.element)
+  )
+  byId('prefix-remove-row').replaceWith(
+    settingRow(
+      'Hide prefixes in titles',
+      'Visually hide the prefix text. The exact Jira summary stays in the page.',
+      removeSwitch.element
+    )
+  )
+  regexField.addEventListener('input', onRegexInput)
+  regexField.addEventListener('blur', onRegexBlur)
+  byId('add-rule').addEventListener('click', addRule)
   byId('reset-tags').addEventListener('click', () => {
     void ask({
-      title: 'Reset title tags?',
-      message: 'This puts back the default scopes and separators. The two switches stay as they are.',
+      title: 'Reset title prefixes?',
+      message: 'This puts back the default detection and appearance. The rules are removed.',
       action: 'Reset',
     }).then((sure) => {
       if (sure) {
-        void saveTags(pick(DEFAULT_TITLE_TAGS))
+        resetTags()
       }
     })
   })
+}
+
+export function initTitleTags(): void {
+  initControls()
+  syncControls()
+  drawRules()
+  refreshPreviews()
+  initDevProfileAction(resetTo)
 }

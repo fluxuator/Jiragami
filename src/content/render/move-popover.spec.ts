@@ -1,6 +1,7 @@
 import { IssueInfo } from 'content/issues'
 import { TransitionsOf } from 'content/move-plan'
-import { makeMoveContent, makeStatusList, MoveInput } from 'content/render/move-popover'
+import { makeMoveContent, MoveInput } from 'content/render/move-popover'
+import { makeStatusList } from 'content/render/status-list'
 import { JiraError, MoveResult, Transition } from 'content/transitions'
 
 const info = (statusId: string, status: string, category: IssueInfo['category']): IssueInfo => ({
@@ -116,11 +117,14 @@ describe('makeMoveContent', () => {
 
     await settle()
     boxes(element)[0]?.click()
+    await settle()
     expect(all(element).indeterminate).toBe(true)
     all(element).click()
+    await settle()
     expect(checked(element)).toEqual([true, true, true, false])
     expect(all(element).checked).toBe(true)
     all(element).click()
+    await settle()
     expect(checked(element)).toEqual([false, false, false, false])
     expect(confirm(element).disabled).toBe(true)
   })
@@ -159,6 +163,7 @@ describe('makeMoveContent', () => {
       { key: 'P-3', transitionId: '7' },
     ])
     expect(input.setBusy).toHaveBeenCalledWith(true)
+    await settle()
     expect(confirm(element).textContent).toBe('Moving')
   })
 

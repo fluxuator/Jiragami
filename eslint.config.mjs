@@ -1,13 +1,17 @@
-import nodeConfig from 'eslint-config-fluxuator/node'
-import nodeTypedConfig from 'eslint-config-fluxuator/node/typed'
-import vitestConfig from 'eslint-config-fluxuator/vitest'
+import a11yConfig from '@fluxuator/eslint-config/a11y'
+import reactConfig from '@fluxuator/eslint-config/react'
+import reactTypedConfig from '@fluxuator/eslint-config/react/typed'
+import reactTestingLibraryConfig from '@fluxuator/eslint-config/react-testing-library'
+import vitestConfig from '@fluxuator/eslint-config/vitest'
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
 import checkFile from 'eslint-plugin-check-file'
 
 export default [
   { ignores: ['dist/**', 'release/**', '**/junit.xml'] },
-  ...nodeConfig,
-  ...nodeTypedConfig,
+  ...reactConfig,
+  ...reactTypedConfig,
+  ...reactTestingLibraryConfig,
+  ...a11yConfig,
   ...vitestConfig,
   {
     settings: {
@@ -38,15 +42,21 @@ export default [
     },
   },
   {
-    files: ['{src,scripts}/**/*.{ts,mjs}'],
+    files: ['{src,scripts}/**/*.{ts,tsx,mjs}'],
     plugins: { 'check-file': checkFile },
     rules: {
       'check-file/filename-naming-convention': [
         'error',
-        { '**/*.{ts,mjs}': 'KEBAB_CASE' },
+        { '**/*.{ts,tsx,mjs}': 'KEBAB_CASE' },
         { ignoreMiddleExtensions: true },
       ],
       'check-file/folder-naming-convention': ['error', { '{src,scripts}/**/': 'KEBAB_CASE' }],
     },
+  },
+  {
+    // Preact sets SVG presentation attributes only under their kebab-case names (stroke-width), not camelCase, and it
+    // also expects spellcheck in lowercase. The React rule expects the camelCase names, so it is off for the source.
+    files: ['src/**/*.tsx'],
+    rules: { 'react/dom-no-unknown-property': 'off' },
   },
 ]

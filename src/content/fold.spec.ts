@@ -4,6 +4,7 @@ import { closePopover } from 'content/render/popover'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_SETTINGS, Settings } from 'shared/settings'
+import { DEFAULT_TITLE_TAGS } from 'shared/title-prefixes'
 
 type Place = [key: string, column: number, lane?: number]
 
@@ -310,17 +311,17 @@ describe('reconcile and undo', () => {
   })
 
   it('formats a title with tags and restores it while the user edits it', () => {
-    issues.set('AB-1', { ...info(null), summary: '[CLI:BE] Fix it' })
+    issues.set('AB-1', { ...info(null), summary: '[CLI][BE] Fix it' })
     board([['AB-1', 0]])
-    el('AB-1').querySelector('span')!.textContent = '[CLI:BE] Fix it'
-    fold(context())
+    el('AB-1').querySelector('span')!.textContent = '[CLI][BE] Fix it'
+    fold(context({ titleTags: { ...DEFAULT_TITLE_TAGS, enabled: true } }))
 
     expect(el('AB-1').querySelector('.jiragami-tags')).not.toBeNull()
-    fold(context())
+    fold(context({ titleTags: { ...DEFAULT_TITLE_TAGS, enabled: true } }))
     expect(el('AB-1').querySelector('.jiragami-tags')).not.toBeNull()
     el('AB-1').append(document.createElement('textarea'))
-    fold(context())
-    expect(el('AB-1').querySelector('span')?.textContent).toBe('[CLI:BE] Fix it')
+    fold(context({ titleTags: { ...DEFAULT_TITLE_TAGS, enabled: true } }))
+    expect(el('AB-1').querySelector('span')?.textContent).toBe('[CLI][BE] Fix it')
   })
 
   it('restores the page on unfold and builds it again on the next fold', () => {
