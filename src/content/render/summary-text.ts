@@ -1,10 +1,10 @@
 import { ParentGroup } from 'content/grouping'
 
-/** "2/5" with the done count, or "5" when the status categories are unknown. "+" says that more may exist. */
-export function counterText(group: ParentGroup): string {
+/** "5 subtasks" or "1 subtask". "+" says that more may exist. */
+export function countText(group: ParentGroup): string {
   const more = group.complete ? '' : '+'
 
-  return group.counts ? `${group.counts.done}/${group.total}${more}` : `${group.total}${more}`
+  return `${group.total}${more} subtask${group.total === 1 && group.complete ? '' : 's'}`
 }
 
 /** "3981" for "DEMO-3981" under a DEMO parent. Other projects keep the full key. */

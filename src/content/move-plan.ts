@@ -69,7 +69,7 @@ export function planFor(
     return { reason: `Already in ${info.status}.` }
   }
   if (transitions === undefined) {
-    return { reason: 'Loading the transitions.' }
+    return { reason: 'Jiragami gets the transitions now.' }
   }
   if (transitions instanceof JiraError) {
     return { reason: transitions.message }

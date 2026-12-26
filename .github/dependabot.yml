@@ -1,0 +1,62 @@
+version: 2
+updates:
+  # Weekly grouped PRs keep the number of dependency PRs small.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+    # Dev dependencies (ESLint, Vitest, TypeScript, build tools) are grouped apart. Their commits are
+    # chore(deps-dev), which does not trigger a release. Patch updates of the checks-patch group merge on their own once CI passes
+    # (.github/workflows/dependabot-auto-merge.yml). Every other group is merged by hand after review.
+    # Groups match in order, so checks-patch must stay before dev-minor-and-patch.
+    groups:
+      # Only tools and plugins that check the code. The build does not import them. eslint itself stays manual.
+      checks-patch:
+        patterns:
+          - "@commitlint/*"
+          - "@eslint-react/*"
+          - "@fluxuator/eslint-config"
+          - "@testing-library/*"
+          - "@types/*"
+          - "@vitest/*"
+          - "eslint-config-*"
+          - "eslint-import-resolver-*"
+          - "eslint-plugin-*"
+          - husky
+          - jsdom
+          - prettier
+          - "typescript-eslint"
+          - vitest
+        update-types: [patch]
+      dev-minor-and-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+      prod-minor-and-patch:
+        dependency-type: production
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint does not support the next TypeScript major yet. Lift this when it does.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+    # Workflow actions never ship in the extension. `ci` does not trigger a release, while the default
+    # chore(deps) would cut a patch release.
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        update-types: [minor, patch]

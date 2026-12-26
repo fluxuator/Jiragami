@@ -26,13 +26,13 @@ function authorityProblem(authority: string): string | null {
   const host = broad ? authority.slice(WILDCARD.length) : authority
 
   if (authority === '*') {
-    return 'A wildcard for every site is not allowed. Use *.your-domain.net, for example *.atlassian.net.'
+    return 'Do not use a wildcard for every site. Use *.your-domain.net, for example *.atlassian.net.'
   }
   if (authority.includes('*') && (!broad || host.includes('*'))) {
-    return 'A wildcard must come first, like *.atlassian.net.'
+    return 'Put the wildcard first, for example *.atlassian.net.'
   }
   if (broad && !host.includes('.')) {
-    return 'A wildcard needs a domain, like *.atlassian.net.'
+    return 'Put a domain after the wildcard, for example *.atlassian.net.'
   }
   if (host.includes(':')) {
     return 'Enter the host without a port.'
@@ -117,7 +117,7 @@ export function readSite(input: string, entries: readonly string[]): SiteParse {
 
   const cover = entries.find((entry) => matchesSite(entry, parsed.entry))
 
-  return cover ? { error: `Already covered by ${cover}.` } : parsed
+  return cover ? { error: `${cover} already includes this site.` } : parsed
 }
 
 /** A stored entry, read again: old values stay valid, anything that no longer parses is dropped. */

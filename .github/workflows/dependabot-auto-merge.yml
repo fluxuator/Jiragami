@@ -1,0 +1,33 @@
+name: Dependabot auto-merge
+
+# Turns on auto-merge for Dependabot patch updates of the checks-patch group (.github/dependabot.yml). Build and
+# release tools stay manual, because their code ends up in the release.
+# GitHub merges the pull request once the required check of the main ruleset passes. Minor, major and production
+# updates stay manual. The workflow runs the pull request code never: it only reads metadata and calls the API.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  auto-merge:
+    name: Auto-merge patch updates of check tools
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' &&
+          steps.metadata.outputs.dependency-group == 'checks-patch' &&
+          steps.metadata.outputs.package-ecosystem == 'npm_and_yarn'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

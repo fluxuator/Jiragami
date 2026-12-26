@@ -29,12 +29,12 @@ export type Request = (url: string, init?: RequestInit) => Promise<Response>
 export type Wait = (ms: number) => Promise<void>
 
 const MESSAGES: Record<FailureKind, string> = {
-  session: 'Your Jira session has expired. Sign in to Jira again, then try again.',
+  session: 'Your Jira session expired. Sign in to Jira again, then try again.',
   permission: 'You do not have permission to change this ticket.',
-  missing: 'Jira cannot find this ticket. Somebody may have moved or deleted it.',
+  missing: 'Jira cannot find this ticket. Possibly a person moved or deleted it.',
   validation: 'Jira rejected the change.',
   'rate-limit': 'Jira gets too many requests now. Try again in a minute.',
-  server: 'Jira could not do the change. Try again later.',
+  server: 'Jira did not make the change. Try again later.',
   network: 'Jira did not answer. Check the connection, then try again.',
 }
 

@@ -82,9 +82,7 @@ async function registerContentScript({ domains }: Settings): Promise<void> {
   if (matches.length === 0) {
     return
   }
-  await chrome.scripting.registerContentScripts([
-    { id: SCRIPT_ID, js: ['content.js'], matches, runAt: 'document_idle' },
-  ])
+  await chrome.scripting.registerContentScripts([{ id: SCRIPT_ID, js: ['jira.js'], matches, runAt: 'document_idle' }])
 }
 
 const updateTabs = (settings: Settings, newColor: boolean): Promise<void> =>
@@ -146,7 +144,7 @@ async function toggleSite(
   await Promise.all([saveSettings({ domains: next.domains, disabledSites: next.disabledSites }), saveRecords()])
   if (!result.hadAccess) {
     await syncContentScript(next)
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] })
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['jira.js'] })
   }
 }
 

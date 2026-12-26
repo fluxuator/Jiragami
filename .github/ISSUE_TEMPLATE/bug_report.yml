@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in Jiragami does not work as expected
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste ticket details, cookies or site addresses. For a security problem, do not open an issue:
+        use the "Report a security problem" link on the previous page.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you do? What did you expect? What did you see?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Describe the board without real ticket data.
+  - type: input
+    id: versions
+    attributes:
+      label: Jiragami and Chrome versions
+      placeholder: "Jiragami (shown in Settings), Chrome (chrome://version)"
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic report
+      description: >-
+        Optional. In Settings, open "Support & diagnostics" and use "Copy diagnostics". You see the full report
+        before you copy it. It has no site addresses or ticket details.
+      render: text
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Checks
+      options:
+        - label: I removed every ticket detail, cookie and site address from this report.
+          required: true

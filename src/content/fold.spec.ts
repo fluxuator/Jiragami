@@ -237,7 +237,7 @@ describe('fold within the column', () => {
     ])
     fold(context())
 
-    expect(panel('AB-1')?.querySelector('.jiragami-counter')?.textContent).toBe('1/3')
+    expect(panel('AB-1')?.querySelector('.jiragami-label')?.textContent).toBe('3 subtasks')
     expect(panel('AB-1')?.querySelector('button.jiragami-bar')).not.toBeNull()
   })
 
@@ -264,7 +264,7 @@ describe('fold within the column', () => {
     ])
     fold(context())
 
-    expect(panel('AB-1')?.querySelector('.jiragami-counter')?.textContent).toContain('+')
+    expect(panel('AB-1')?.querySelector('.jiragami-label')?.textContent).toContain('+')
   })
 })
 
@@ -288,7 +288,7 @@ describe('reconcile and undo', () => {
     expect(document.querySelector('.jiragami-popover')).toBe(popover)
     expect(popover?.textContent).toContain('1 of 1 completed')
     expect(popover?.textContent).toContain('Done')
-    expect(panel('AB-1')?.querySelector('.jiragami-counter')?.textContent).toBe('1/1')
+    expect(panel('AB-1')?.querySelector('.jiragami-label')?.textContent).toBe('1 subtask')
   })
 
   it('moves a subtask out of the group when it goes to another column', () => {

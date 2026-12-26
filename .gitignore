@@ -24,3 +24,7 @@ src/content/render/jira-tokens.dev.css
 
 # Local development profile (loaded only by development builds)
 config/dev-profile.local.json
+
+# WXT working folder
+.output
+.wxt

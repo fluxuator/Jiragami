@@ -68,9 +68,9 @@
   height: 1px;
   background: var(--ds-border, #091e4224);
   margin-inline: var(--ds-space-150, 12px);
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
-/* The one control of a parent card, one row: "Subtasks", the done/total counter, the track that takes the free width,
+/* The one control of a parent card, one row: the number of subtasks, the track that takes the free width,
  * and one chevron at the far right. The whole row is the button, and it has no frame of its own. */
 .jiragami-bar {
   all: unset;
@@ -104,11 +104,6 @@
   font-weight: 400;
   flex: none;
   white-space: nowrap;
-}
-.jiragami-counter {
-  font-size: 12px;
-  font-weight: 400;
-  flex: none;
   font-variant-numeric: tabular-nums;
 }
 .jiragami-bar-chevron {
@@ -125,8 +120,11 @@
 .jiragami-panel-line {
   display: flex;
   align-items: center;
-  gap: 4px;
   min-width: 0;
+}
+/* Before the gather button, the chevron keeps the same 8px distance as the other parts of the row. */
+.jiragami-panel-line > .jiragami-bar:not(:last-child) {
+  padding-inline-end: 8px;
 }
 .jiragami-panel-line > .jiragami-bar {
   flex: 1 1 0;

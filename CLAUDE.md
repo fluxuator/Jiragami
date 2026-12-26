@@ -17,4 +17,3 @@
 
 - `ARCHITECTURE.md` describes module boundaries, title prefix data flow, dev profile isolation and invariants.
 - `REFACTORING.md` records the audit baseline, quality gates and remaining refactoring candidates.
-- `pnpm check` runs format check, lint, types, tests and the production build.

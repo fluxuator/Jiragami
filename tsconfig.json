@@ -28,13 +28,5 @@
       "testing/*": ["./src/testing/*"]
     }
   },
-  "include": [
-    "src",
-    "vite.config.ts",
-    "vite.content.config.ts",
-    "vitest.config.ts",
-    ".prettierrc.ts",
-    "commitlint.config.ts",
-    "scripts"
-  ]
+  "include": ["src", "plugwright.config.ts", "vitest.config.ts", ".prettierrc.ts", "commitlint.config.ts", "scripts"]
 }

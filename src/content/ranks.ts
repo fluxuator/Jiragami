@@ -45,7 +45,7 @@ export async function gatherUnderParent(
       const error =
         caught instanceof JiraError
           ? caught
-          : new JiraError('server', 'Jira could not change the order. Try again later.')
+          : new JiraError('server', 'Jira did not change the order. Try again later.')
 
       expired = error.kind === 'session' ? error : null
       results.push({ key: step.key, ok: false, error })

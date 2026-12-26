@@ -1,4 +1,4 @@
-// Zips dist/ into release/jiragami-<version>.zip, the file attached to the GitLab release.
+// Zips dist/ into release/jiragami-<version>.zip, the file attached to the GitHub release.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
@@ -13,8 +13,8 @@ if (!argument) {
 const version = argument.split('-')[0] ?? argument
 
 // A content script is a classic script. A module statement in it would break it without any error here.
-if (/^\s*(import|export)\b/m.test(readFileSync('dist/content.js', 'utf8'))) {
-  throw new Error('package-extension: dist/content.js must be a classic script without import or export')
+if (/^\s*(import|export)\b/m.test(readFileSync('dist/jira.js', 'utf8'))) {
+  throw new Error('package-extension: dist/jira.js must be a classic script without import or export')
 }
 
 if (version !== 'local') {

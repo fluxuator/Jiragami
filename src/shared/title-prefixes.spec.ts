@@ -140,9 +140,9 @@ describe('regex validation', () => {
     ['([', 'The pattern is not valid.'],
     ['^\\[[^\\]]+\\]', 'Add a capture group'],
     ['(a*)', 'must not match an empty string'],
-    ['((a+))+', 'Avoid nested quantifiers'],
-    ['(a)\\1', 'Backreferences and lookbehinds'],
-    ['(?<=a)(b)', 'Backreferences and lookbehinds'],
+    ['((a+))+', 'Do not use nested quantifiers'],
+    ['(a)\\1', 'Do not use backreferences or lookbehinds'],
+    ['(?<=a)(b)', 'Do not use backreferences or lookbehinds'],
     ['x'.repeat(201), 'under 200'],
   ])('rejects %j', (source, message) => {
     expect(regexError(source)).toContain(message)

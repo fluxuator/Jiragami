@@ -37,10 +37,10 @@ export function regexError(source: string): string | null {
     return `Keep the pattern under ${MAX_REGEX_LENGTH} characters.`
   }
   if (UNSAFE_PATTERN.test(source)) {
-    return 'Avoid nested quantifiers and repeated wildcards: the pattern could be slow.'
+    return 'Do not use nested quantifiers or repeated wildcards. They can make the pattern slow.'
   }
   if (/\\[1-9]/.test(source) || /\(\?<[=!]/.test(source)) {
-    return 'Backreferences and lookbehinds are not supported.'
+    return 'Do not use backreferences or lookbehinds.'
   }
 
   let regex: RegExp

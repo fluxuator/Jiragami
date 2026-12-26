@@ -5,7 +5,7 @@ const settings = parseTitleTagSettings({ enabled: true })
 
 const page = (): void => {
   document.body.innerHTML =
-    '<h1>[Cross-Project:Infra] Standardize GitLab CI</h1>' +
+    '<h1>[Cross-Project:Infra] Standardize CI pipelines</h1>' +
     '<table><tbody>' +
     '<tr><th><a href="/browse/SHOP-4017">SHOP-4017</a><div>[BR:Infra] Standardize environment names</div></th>' +
     '<td>Standard</td></tr>' +
@@ -45,7 +45,7 @@ describe('issue page titles', () => {
     foldIssuePage(document, settings)
     unfoldIssuePage()
 
-    expect(document.querySelector('h1')?.textContent).toBe('[Cross-Project:Infra] Standardize GitLab CI')
+    expect(document.querySelector('h1')?.textContent).toBe('[Cross-Project:Infra] Standardize CI pipelines')
     expect(document.querySelector('.jiragami-tags')).toBeNull()
   })
 

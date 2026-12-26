@@ -17,11 +17,11 @@ describe('parseSite', () => {
     ['team .atlassian.net', 'Remove the spaces from the site address.'],
     ['http://team.atlassian.net', 'Use https. Jira Cloud sites are https only.'],
     ['ftp://team.atlassian.net', 'Use https. Jira Cloud sites are https only.'],
-    ['*', 'A wildcard for every site is not allowed. Use *.your-domain.net, for example *.atlassian.net.'],
-    ['*.net', 'A wildcard needs a domain, like *.atlassian.net.'],
-    ['*.', 'A wildcard needs a domain, like *.atlassian.net.'],
-    ['team.*.net', 'A wildcard must come first, like *.atlassian.net.'],
-    ['*.*.atlassian.net', 'A wildcard must come first, like *.atlassian.net.'],
+    ['*', 'Do not use a wildcard for every site. Use *.your-domain.net, for example *.atlassian.net.'],
+    ['*.net', 'Put a domain after the wildcard, for example *.atlassian.net.'],
+    ['*.', 'Put a domain after the wildcard, for example *.atlassian.net.'],
+    ['team.*.net', 'Put the wildcard first, for example *.atlassian.net.'],
+    ['*.*.atlassian.net', 'Put the wildcard first, for example *.atlassian.net.'],
     ['team.atlassian.net:8443', 'Enter the host without a port.'],
     ['localhost', 'That is not a site address. Enter a host, for example your-team.atlassian.net.'],
     ['not a host', 'Remove the spaces from the site address.'],
@@ -34,7 +34,7 @@ describe('parseSite', () => {
 describe('readSite', () => {
   it('rejects an exact host that a listed wildcard already covers', () => {
     expect(readSite('team.atlassian.net', ['*.atlassian.net'])).toEqual({
-      error: 'Already covered by *.atlassian.net.',
+      error: '*.atlassian.net already includes this site.',
     })
   })
 

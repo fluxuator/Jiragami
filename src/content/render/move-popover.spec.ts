@@ -83,7 +83,7 @@ describe('makeMoveContent', () => {
   it('says that it loads, and allows nothing before the transitions are known', () => {
     const { element } = setup({ load: () => new Promise<never>(() => {}) })
 
-    expect(element.textContent).toContain('Loading transitions')
+    expect(element.textContent).toContain('Jiragami gets the transitions')
     expect(confirm(element).disabled).toBe(true)
   })
 
@@ -220,7 +220,7 @@ describe('makeMoveContent', () => {
       {},
       new Map<string, TransitionsOf>([
         ['P-2', []],
-        ['P-3', new JiraError('session', 'Your Jira session has expired.')],
+        ['P-3', new JiraError('session', 'Your Jira session expired.')],
         ['P-4', []],
         ['P-5', []],
       ])

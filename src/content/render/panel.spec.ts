@@ -75,20 +75,19 @@ describe('summary row', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
 
-  it('is one row: label, one counter, the track, one chevron at the end', () => {
+  it('is one row: the count, the track, one chevron at the end', () => {
     const row = panel().querySelector('.jiragami-bar') as HTMLElement
 
     expect([...row.children].map((child) => child.getAttribute('class'))).toEqual([
       'jiragami-label',
-      'jiragami-counter',
       'jiragami-track',
       'jiragami-bar-chevron',
     ])
     expect(row.querySelectorAll('svg')).toHaveLength(1)
   })
 
-  it('shows the done/total counter once', () => {
-    expect(panel().textContent.split('1/4').length).toBe(2)
+  it('shows the number of subtasks once', () => {
+    expect(panel().querySelector('.jiragami-bar')?.textContent).toBe('4 subtasks')
   })
 
   it('has no inline subtask list: the card keeps only the summary', () => {
@@ -114,10 +113,10 @@ describe('summary row', () => {
     expect(element.querySelector('.jiragami-seg')?.classList).toContain('jiragami-tone-neutral')
   })
 
-  it('keeps the done/total counter in the name of the row', () => {
+  it('keeps the number of done subtasks in the name of the row', () => {
     const row = panel().querySelector('.jiragami-bar')
 
-    expect(row?.getAttribute('aria-label')).toContain('1/4')
+    expect(row?.getAttribute('aria-label')).toBe('4 subtasks, 1 done. Show all subtasks.')
   })
 
   it('is still a row when a status is not known', () => {

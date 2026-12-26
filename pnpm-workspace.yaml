@@ -1,9 +1,14 @@
 saveExact: true
 
+# domutils 3.x has open security advisories. htmlparser2, which only the build uses (wxt, linkedom), still asks for it.
+overrides:
+  domutils: 4.1.2
+
 minimumReleaseAge: 10080 # 7 days
 # Owner-maintained package, exempt from the release-age wait by decision of its maintainer.
 minimumReleaseAgeExclude:
   - "@fluxuator/eslint-config"
+  - "@fluxuator/plugwright"
 
 # These packages never run install scripts.
 allowBuilds:

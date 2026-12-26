@@ -106,7 +106,7 @@ describe('planFor', () => {
       reason: 'Jira needs more fields (Resolution, Fix versions). Open the ticket to move it.',
     })
     expect(planFor(todo, new JiraError('permission', 'No permission.'), '3')).toEqual({ reason: 'No permission.' })
-    expect(planFor(todo, undefined, '3')).toEqual({ reason: 'Loading the transitions.' })
+    expect(planFor(todo, undefined, '3')).toEqual({ reason: 'Jiragami gets the transitions now.' })
   })
 })
 

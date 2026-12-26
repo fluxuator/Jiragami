@@ -73,10 +73,10 @@ it('requests the current site from the click and injects the content script afte
   await vi.waitFor(() => expect(click).toBeDefined())
   click!({ id: 8, active: true, url: 'https://team.atlassian.net/jira/software/boards/1' } as chrome.tabs.Tab)
   expect(request).toHaveBeenCalledWith({ origins: ['https://team.atlassian.net/*'] })
-  await vi.waitFor(() => expect(executeScript).toHaveBeenCalledWith({ target: { tabId: 8 }, files: ['content.js'] }))
+  await vi.waitFor(() => expect(executeScript).toHaveBeenCalledWith({ target: { tabId: 8 }, files: ['jira.js'] }))
   expect(settings.disabledSites).toEqual([])
   expect(register).toHaveBeenCalledWith([
-    { id: 'jiragami', js: ['content.js'], matches: ['https://team.atlassian.net/*'], runAt: 'document_idle' },
+    { id: 'jiragami', js: ['jira.js'], matches: ['https://team.atlassian.net/*'], runAt: 'document_idle' },
   ])
   expect(chrome.runtime.openOptionsPage).not.toHaveBeenCalled()
 })

@@ -1,0 +1,28 @@
+name: Feature request
+description: An idea that would make Jiragami better
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste ticket details, cookies or site addresses.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Which problem does this solve
+      description: What do you want to do? What prevents it now?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you want
+      description: How must it work? You can add a sketch or a screenshot without real data.
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Checks
+      options:
+        - label: I removed every ticket detail, cookie and site address from this request.
+          required: true

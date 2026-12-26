@@ -5,6 +5,8 @@ const src = (dir: string): string => resolve(import.meta.dirname, 'src', dir)
 
 export default defineConfig({
   resolve: {
+    // One Preact copy for the page and the shared parts.
+    dedupe: ['preact'],
     alias: {
       shared: src('shared'),
       background: src('background'),
@@ -16,6 +18,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    include: ['src/**/*.spec.ts', 'scripts/**/*.spec.ts'],
+    include: ['src/**/*.spec.{ts,tsx}', 'scripts/**/*.spec.ts'],
+    server: { deps: { inline: ['@fluxuator/plugwright'] } },
   },
 })

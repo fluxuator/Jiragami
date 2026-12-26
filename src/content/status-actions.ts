@@ -78,7 +78,7 @@ function report(results: MoveResult[], destination: Destination): boolean {
   showToast(
     moved.length === 0
       ? `No subtask moved. ${failed[0]?.error?.message ?? ''}`.trim()
-      : `${moved.length} of ${subtasks(results.length)} moved. ${failed.length} could not be updated: ${names}.`,
+      : `${moved.length} of ${subtasks(results.length)} moved. Jira did not update ${failed.length}: ${names}.`,
     moved.length === 0 ? 'error' : 'warning'
   )
 
@@ -198,7 +198,7 @@ export function createStatusActions(deps: ActionDeps): StatusActions {
         showToast(
           failed.length === 0
             ? `${subtasks(moved)} moved under ${parent.key}. Reload the board to see the order.`
-            : `${moved} of ${subtasks(results.length)} moved under ${parent.key}. ${failed.length} could not be moved: ${failed.map((result) => result.key).join(', ')}.`,
+            : `${moved} of ${subtasks(results.length)} moved under ${parent.key}. Jira did not move ${failed.length}: ${failed.map((result) => result.key).join(', ')}.`,
           failed.length === 0 ? 'success' : 'warning'
         )
       })

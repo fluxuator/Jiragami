@@ -1,5 +1,5 @@
 import { ParentGroup } from 'content/grouping'
-import { counterText, shortKey } from 'content/render/summary-text'
+import { countText, shortKey } from 'content/render/summary-text'
 
 const group = (patch: Partial<ParentGroup> = {}): ParentGroup => ({
   key: 'A-1',
@@ -18,14 +18,15 @@ const group = (patch: Partial<ParentGroup> = {}): ParentGroup => ({
   ...patch,
 })
 
-describe('counterText', () => {
-  it('shows done of total', () => {
-    expect(counterText(group())).toBe('2/5')
+describe('countText', () => {
+  it('names the total, with the singular for one', () => {
+    expect(countText(group())).toBe('5 subtasks')
+    expect(countText(group({ total: 1 }))).toBe('1 subtask')
   })
 
   it('never shows an incomplete total as complete', () => {
-    expect(counterText(group({ complete: false }))).toBe('2/5+')
-    expect(counterText(group({ counts: null, complete: false }))).toBe('5+')
+    expect(countText(group({ complete: false }))).toBe('5+ subtasks')
+    expect(countText(group({ total: 1, complete: false }))).toBe('1+ subtasks')
   })
 })
 

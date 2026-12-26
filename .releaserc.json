@@ -17,6 +17,6 @@
       "@semantic-release/exec",
       { "prepareCmd": "pnpm build && node scripts/package-extension.ts ${nextRelease.version}" }
     ],
-    ["@semantic-release/gitlab", { "assets": [{ "path": "release/jiragami-*.zip", "label": "Jiragami (Chrome)" }] }]
+    ["@semantic-release/github", { "assets": [{ "path": "release/jiragami-*.zip", "label": "Jiragami (Chrome)" }] }]
   ]
 }

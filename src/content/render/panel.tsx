@@ -6,7 +6,7 @@ import { mount } from 'content/render/mount'
 import { ColumnPlace, directKeys, gatherKeys, overviewGroups } from 'content/render/overview'
 import { closePopover, openAnchorId, updatePopover } from 'content/render/popover'
 import { openSubtaskList, subtaskList, SubtaskListInput } from 'content/render/subtask-list'
-import { counterText } from 'content/render/summary-text'
+import { countText } from 'content/render/summary-text'
 import { statusGroups } from 'content/status-groups'
 import { JSX } from 'preact'
 import { TitleTagSettings } from 'shared/title-prefixes'
@@ -72,7 +72,7 @@ function Segment({ id, width, tone, done }: { id: string; width: string; tone: s
 }
 
 /**
- * The summary of a parent card: "Subtasks", the done/total counter, the segmented bar and one chevron. The whole row is
+ * The summary of a parent card: the number of subtasks, the segmented bar and one chevron. The whole row is
  * the button. A click opens the popover with every subtask; a second click on the row closes it.
  */
 function Summary({ input }: { input: PanelInput }): JSX.Element {
@@ -86,7 +86,7 @@ function Summary({ input }: { input: PanelInput }): JSX.Element {
       className="jiragami-bar"
       aria-haspopup="dialog"
       aria-expanded="false"
-      aria-label={`Subtasks: ${counterText(group)}. Show all subtasks.`}
+      aria-label={`${countText(group)}${group.counts ? `, ${group.counts.done} done` : ''}. Show all subtasks.`}
       data-jiragami-anchor={anchor}
       {...shieldProps}
       onClick={(event) => {
@@ -103,10 +103,7 @@ function Summary({ input }: { input: PanelInput }): JSX.Element {
       }}
     >
       <span className="jiragami-label" data-jiragami-own="">
-        Subtasks
-      </span>
-      <span className="jiragami-counter" data-jiragami-own="">
-        {counterText(group)}
+        {countText(group)}
       </span>
       <span className="jiragami-track" data-jiragami-own="">
         {statuses.map((status) => (
@@ -131,7 +128,7 @@ function GatherButton({ keys, onGather }: { keys: string[]; onGather: (keys: str
       type="button"
       className="jiragami-gather"
       data-jiragami-own=""
-      title={`Move ${keys.length} subtask${keys.length === 1 ? '' : 's'} right under the parent. Their order stays.`}
+      title={`Move ${keys.length} subtask${keys.length === 1 ? '' : 's'} directly below the parent. Their order does not change.`}
       aria-label={`Gather ${keys.length} subtasks under the parent`}
       {...shieldProps}
       onClick={(event) => {

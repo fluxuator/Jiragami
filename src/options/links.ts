@@ -16,11 +16,11 @@ export interface Links {
 }
 
 export const LINKS: Links = {
-  // The repository is hosted on the company GitLab. The store package must not name it, so no public URL is set yet.
-  project: null,
-  issues: null,
-  support: null,
+  project: 'https://github.com/fluxuator/Jiragami',
+  issues: 'https://github.com/fluxuator/Jiragami/issues/new',
+  support: `mailto:fluxuator@gmail.com?subject=${encodeURIComponent('Jiragami - Support request')}`,
   website: 'https://shkodiak.com',
+  // No published policy page yet: the settings page shows the privacy statement in a dialog.
   privacy: null,
   kofi: 'https://ko-fi.com/fluxuator',
 }

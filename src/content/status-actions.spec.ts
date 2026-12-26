@@ -142,7 +142,7 @@ describe('createStatusActions', () => {
     expect(refresh).toHaveBeenCalledWith(['P-2', 'P-1'])
     expect(document.querySelector('.jiragami-popover')).not.toBeNull()
     expect(document.querySelector('.jiragami-toast')?.textContent).toContain(
-      '1 of 2 subtasks moved. 1 could not be updated: P-3.'
+      '1 of 2 subtasks moved. Jira did not update 1: P-3.'
     )
   })
 

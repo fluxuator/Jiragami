@@ -36,7 +36,7 @@ function noteText(state: MoveState): string {
     return LOAD_FAILED
   }
   if (!state.transitions) {
-    return 'Loading transitions'
+    return 'Jiragami gets the transitions'
   }
 
   return state.list.some((destination) => destination.reachable > 0) ? '' : NO_STATUS_CHANGE
