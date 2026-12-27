@@ -63,7 +63,7 @@ jobs:
 
   # Apart from the publishing job, so that the signing rights never meet the installed dependencies.
   attest:
-    name: Sign the release file
+    name: Sign release
     needs: [release]
     # Attestations need a public repository.
     if: needs.release.outputs.tag != '' && github.event.repository.private == false

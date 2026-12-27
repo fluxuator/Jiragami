@@ -14,7 +14,7 @@ permissions:
 jobs:
   analyze:
     if: github.event.repository.private == false
-    name: Analyze
+    name: CodeQL analysis
     runs-on: ubuntu-latest
     permissions:
       contents: read

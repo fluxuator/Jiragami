@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   auto-merge:
-    name: Auto-merge patch updates of check tools
+    name: Auto-merge patch updates
     runs-on: ubuntu-latest
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     permissions:
