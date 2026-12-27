@@ -31,6 +31,10 @@
 .text {
   min-width: 0;
 }
+/* Set here, because Chrome shrinks the text of an extension popup to the size of the muted host. */
+.label {
+  font-size: 13px;
+}
 .host {
   overflow-wrap: anywhere;
   font-size: 12px;
