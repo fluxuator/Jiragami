@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/preact'
 import { useLogoPreview } from 'options/logo-preview'
 
-const FRAME = 200
+const FRAME = 100
 const shown = (logo: string): string => /(\d\d)\.png$/.exec(logo)?.[1] ?? 'still'
 
 async function wait(ms: number): Promise<void> {
@@ -14,7 +14,7 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe(useLogoPreview, () => {
-  it('folds the logo to gray and unfolds it again, 200 ms for each frame', async () => {
+  it('folds the logo to gray and unfolds it again, 100 ms for each frame', async () => {
     const { result } = renderHook(() => useLogoPreview('blue', true))
     const seen: string[] = []
 

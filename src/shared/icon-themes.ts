@@ -51,7 +51,7 @@ export const ACTIVE_FRAME = 15
 /** The time of one frame on the toolbar. */
 export const FRAME_DELAY_MS = 15
 /** The settings page plays slower, so that the folds can be seen. */
-export const PREVIEW_FRAME_DELAY_MS = 200
+export const PREVIEW_FRAME_DELAY_MS = 100
 
 export function isIconTheme(value: unknown): value is IconTheme {
   return ICON_THEMES.some((theme) => theme === value)
