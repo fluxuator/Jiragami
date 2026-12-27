@@ -113,7 +113,7 @@ function SubtaskItem({ issueKey, input }: { issueKey: string; input: SubtaskList
                     return
                   }
                   if (openAnchorId() === trigger.dataset.jiragamiAnchor) {
-                    closePopover()
+                    closePopover(trigger.dataset.jiragamiAnchor)
                   } else {
                     openStatusPopover({ anchor: trigger, issueKey, actions, onSuccess: setDestination })
                   }

@@ -1,4 +1,4 @@
-import { closePopover, openPopover } from 'content/render/popover'
+import { closePopover, openPopover, Popover, repositionPopover } from 'content/render/popover'
 import { showToast } from 'content/render/toast'
 
 function anchorAt(rect: Partial<DOMRect>): HTMLButtonElement {
@@ -227,5 +227,69 @@ describe('popover width', () => {
 
     expect(popover.root.style.width).toBe('')
     closePopover()
+  })
+})
+
+describe('a popover opened from inside a popover', () => {
+  function openBoth(): { parent: Popover; child: Popover; trigger: HTMLElement } {
+    const anchor = anchorAt({ left: 20, bottom: 40, top: 20 })
+    const list = content()
+    const trigger = document.createElement('button')
+
+    trigger.dataset.jiragamiAnchor = 'status|P-2'
+    list.append(trigger)
+
+    const parent = openPopover({ anchor, label: 'Subtasks', content: list })
+    const child = openPopover({ anchor: trigger, label: 'Statuses', content: content() })
+
+    return { parent, child, trigger }
+  }
+
+  const press = (node: Node): boolean => node.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+
+  it('keeps the parent open, also for a press inside the child', () => {
+    const { parent, child } = openBoth()
+
+    press(child.root.querySelector('a')!)
+
+    expect(parent.root.isConnected).toBe(true)
+    expect(child.root.isConnected).toBe(true)
+  })
+
+  it('closes only itself on Escape and on a press in the parent', () => {
+    const { parent, child, trigger } = openBoth()
+
+    child.root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+    expect(child.root.isConnected).toBe(false)
+    expect(parent.root.isConnected).toBe(true)
+    expect(document.activeElement).toBe(trigger)
+
+    const next = openPopover({ anchor: trigger, label: 'Statuses', content: content() })
+
+    press(parent.root)
+
+    expect(next.root.isConnected).toBe(false)
+    expect(parent.root.isConnected).toBe(true)
+  })
+
+  it('closes with the parent', () => {
+    const { parent, child } = openBoth()
+
+    closePopover()
+
+    expect(parent.root.isConnected).toBe(false)
+    expect(child.root.isConnected).toBe(false)
+  })
+
+  it('stays with its parent while it saves', () => {
+    const { parent, child } = openBoth()
+
+    child.busy = true
+    press(document.body)
+    repositionPopover()
+
+    expect(parent.root.isConnected).toBe(true)
+    expect(child.root.isConnected).toBe(true)
   })
 })

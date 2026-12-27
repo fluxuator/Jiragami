@@ -89,7 +89,7 @@ export function createStatusActions(deps: ActionDeps): StatusActions {
     const open = openAnchorId() !== undefined && openAnchorId() === anchor.dataset.jiragamiAnchor
 
     if (open) {
-      closePopover()
+      closePopover(anchor.dataset.jiragamiAnchor)
     }
 
     return open

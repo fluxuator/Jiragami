@@ -226,8 +226,8 @@ export function makePanel(input: PanelInput): HTMLElement {
   const anchor = row?.dataset.jiragamiAnchor
 
   // A popover that is open on this summary follows the new subtasks.
-  if (row && anchor && openAnchorId() === anchor) {
-    updatePopover(anchor, subtaskList(overviewInput(input, row)))
+  if (row && anchor) {
+    updatePopover(anchor, () => subtaskList(overviewInput(input, row)))
   }
 
   return panel
