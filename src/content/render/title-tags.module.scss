@@ -206,7 +206,8 @@
     content: '';
     position: absolute;
     z-index: -1;
-    inset: 0 -4px 0 -3px;
+    /* The cut stands on the line between two segments, so both texts keep the same space to it. */
+    inset: 0 -3px 0 0;
     /* Opaque underneath: two see-through backs on top of each other would leave a darker wedge. */
     background:
       linear-gradient(
@@ -215,6 +216,10 @@
       ),
       var(--ds-surface-raised, #fff);
     transform: skewX(-18deg);
+  }
+  /* No segment before the first one covers the corner that the slant leaves open. */
+  #{$tags} .badge:first-child::before {
+    inset-inline-start: -4px;
   }
   #{$tags} .badge ~ .badge::before,
   #{$tags} .badge ~ .more::before {
