@@ -6,6 +6,7 @@
 [![Coverage](https://codecov.io/gh/fluxuator/Jiragami/branch/main/graph/badge.svg)](https://codecov.io/gh/fluxuator/Jiragami)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/fluxuator/Jiragami/badge)](https://securityscorecards.dev/viewer/?uri=github.com/fluxuator/Jiragami)
 [![Latest release](https://img.shields.io/github/v/release/fluxuator/Jiragami)](https://github.com/fluxuator/Jiragami/releases/latest)
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/moggloiekbkkpbalegpadcidbcliaaof?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/moggloiekbkkpbalegpadcidbcliaaof)
 [![Stand With Ukraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/badges/StandWithUkraine.svg)](https://stand-with-ukraine.pp.ua)\
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)
 ![Node.js 26](https://img.shields.io/badge/Node.js-26-5FA04E?logo=nodedotjs&logoColor=white)
@@ -69,7 +70,7 @@ your Jira version. "Copy diagnostics" in the settings, with a Jira tab open, inc
 
 ## Get started
 
-Jiragami is not in the Chrome Web Store yet. Build it from source:
+The [product page](https://www.shkodiak.com/jiragami) has the Chrome Web Store link. To build it from source:
 
 1. Run `pnpm install`, then `pnpm build`.
 2. Open `chrome://extensions`, turn on Developer mode, select "Load unpacked" and choose `dist/`.

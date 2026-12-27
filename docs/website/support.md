@@ -3,7 +3,7 @@
 Jiragami is a Chrome extension that folds Jira subtasks back under their parent card, shows the progress of the
 subtasks and turns title prefixes into badges. It is free. It works in your browser with your own Jira session.
 
-It is not in the Chrome Web Store yet. You can
+The [product page](https://www.shkodiak.com/jiragami) has the Chrome Web Store link. You can also
 [build it from source](https://github.com/fluxuator/Jiragami#get-started).
 
 ## Getting started
