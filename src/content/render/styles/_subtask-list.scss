@@ -19,41 +19,6 @@
 .list-completed {
   color: var(--ds-text-subtle, #44546f);
 }
-.list-move,
-.list-move-all {
-  all: unset;
-  flex: none;
-  margin-inline-start: auto;
-  padding: 2px 8px;
-  border: 1px solid var(--ds-border-information, #85b8ff);
-  border-radius: 6px;
-  background: var(--ds-surface-raised, #ffffff);
-  color: var(--ds-text-information, #0055cc);
-  font-size: 12px;
-  cursor: pointer;
-}
-.list-move {
-  opacity: 0;
-}
-/* Always visible: it is about the whole list, not about the row under the pointer. */
-.list-move-all {
-  align-self: flex-end;
-  margin-bottom: var(--ds-space-050, 4px);
-}
-.row-item:hover .list-move,
-.row-item:focus-within .list-move,
-.list-move:focus-visible {
-  opacity: 1;
-}
-.list-move:hover,
-.list-move-all:hover {
-  background: var(--ds-background-information, #e9f2ff);
-}
-.list-move:focus-visible,
-.list-move-all:focus-visible {
-  outline: 2px solid var(--ds-border-focused, #388bff);
-  outline-offset: 1px;
-}
 .list .rows {
   margin: 0;
 }
@@ -87,14 +52,26 @@
 .overview-items .row-item {
   position: relative;
 }
-.overview-row {
+.overview-grid {
   display: grid;
   grid-template-columns: 3px minmax(0, 1fr) auto;
   grid-template-rows: auto auto;
   align-items: center;
   column-gap: 8px;
   row-gap: 4px;
-  padding: 8px 4px;
+  padding-block: 6px;
+}
+.overview-grid:has(.release-note) {
+  grid-template-rows: auto auto auto;
+}
+.overview-row {
+  display: grid;
+  grid-area: 1 / 1 / -1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  align-items: center;
+  gap: inherit;
+  margin-block: -6px;
 }
 .popover .overview-row:is(:link, :visited, :hover, :focus) {
   color: var(--ds-text, #172b4d);
@@ -113,6 +90,15 @@
 }
 .row-indicator.tone-information {
   background: var(--ds-background-information-hovered, #cce0ff);
+}
+.row-indicator.tone-discovery {
+  background: var(--ds-background-discovery-hovered, #dfd8fd);
+}
+.row-indicator.tone-teal {
+  background: var(--ds-background-accent-teal-subtler, #c6edf9);
+}
+.row-indicator.tone-warning {
+  background: var(--ds-background-warning-hovered, #f8e6a0);
 }
 .row-indicator.tone-success {
   background: var(--ds-background-success-hovered, #baf3db);
@@ -155,7 +141,7 @@
   }
 }
 @container (max-width: 200px) {
-  .overview-status {
+  span.overview-status {
     width: 10px;
     max-width: 10px;
     height: 10px;
@@ -164,18 +150,28 @@
     border-radius: 50%;
     font-size: 0;
   }
-  .overview-row .overview-status.tone-neutral {
+  .overview-grid span.overview-status.tone-neutral {
     background: var(--ds-background-neutral-bold, #8590a2);
   }
-  .overview-row .overview-status.tone-information {
+  .overview-grid span.overview-status.tone-information {
     background: var(--ds-background-information-bold, #1d7afc);
   }
-  .overview-row .overview-status.tone-success {
+  .overview-grid span.overview-status.tone-discovery {
+    background: var(--ds-background-discovery-bold, #8270db);
+  }
+  .overview-grid span.overview-status.tone-teal {
+    background: var(--ds-background-accent-teal-bolder, #206a83);
+  }
+  .overview-grid span.overview-status.tone-warning {
+    background: var(--ds-background-warning-bold, #f5cd47);
+  }
+  .overview-grid span.overview-status.tone-success {
     background: var(--ds-background-success-bold, #1f845a);
   }
 }
 /* The status badge and the assignee: one group, right-aligned in the metadata row, 6px apart. */
 .overview-end {
+  pointer-events: none;
   grid-column: 3;
   grid-row: 1;
   display: flex;
@@ -199,6 +195,18 @@
 .overview-status.tone-information {
   background: var(--ds-background-information, #e9f2ff);
   color: var(--ds-text-information, #0055cc);
+}
+.overview-status.tone-discovery {
+  background: var(--ds-background-discovery, #f3f0ff);
+  color: var(--ds-text-discovery, #5e4db2);
+}
+.overview-status.tone-teal {
+  background: var(--ds-background-accent-teal-subtlest, #e7f9ff);
+  color: var(--ds-text-accent-teal-bolder, #164555);
+}
+.overview-status.tone-warning {
+  background: var(--ds-background-warning, #fff7d6);
+  color: var(--ds-text-warning, #974f0c);
 }
 .overview-status.tone-success {
   background: var(--ds-background-success, #dcfff1);
@@ -250,6 +258,8 @@
 }
 .overview-items .row-item {
   position: relative;
+  /* The hover block of a row keeps away from the divider above and below it. */
+  padding-block: 4px;
 }
 .overview-items .row-item + .row-item {
   border-top: 0;

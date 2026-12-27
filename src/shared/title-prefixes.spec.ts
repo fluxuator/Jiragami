@@ -20,7 +20,7 @@ const rule = (prefix: string, patch: Partial<ReturnType<typeof parseTitleTagSett
   prefix,
   label: '',
   icon: 'none' as const,
-  color: 'neutral' as const,
+  color: '#cbd5e1' as const,
   ...patch,
 })
 
@@ -56,10 +56,10 @@ describe('title prefix settings', () => {
       unknown: 'keep',
       removePrefixes: false,
       rules: [
-        { id: 'r1', prefix: ' api ', label: ' Backend ', icon: 'server', color: 'blue' },
-        { id: 'r2', prefix: 'API', label: 'Duplicate', icon: 'tag', color: 'red' },
-        { id: 'r1', prefix: 'DB', label: 'Database', icon: 'database', color: 'yellow' },
-        { prefix: '', icon: 'server', color: 'blue' },
+        { id: 'r1', prefix: ' api ', label: ' Backend ', icon: 'server', color: '#bfdbfe' },
+        { id: 'r2', prefix: 'API', label: 'Duplicate', icon: 'tag', color: '#fca5a5' },
+        { id: 'r1', prefix: 'DB', label: 'Database', icon: 'database', color: '#fcd34d' },
+        { prefix: '', icon: 'server', color: '#bfdbfe' },
         { prefix: 'BAD', icon: 'nope', color: 'nope' },
       ],
     })
@@ -74,16 +74,16 @@ describe('title prefix settings', () => {
       removePrefixes: false,
     })
     expect(settings.rules).toHaveLength(3)
-    expect(settings.rules[0]).toEqual({ id: 'r1', prefix: 'api', label: 'Backend', icon: 'server', color: 'blue' })
+    expect(settings.rules[0]).toEqual({ id: 'r1', prefix: 'api', label: 'Backend', icon: 'server', color: '#bfdbfe' })
     expect(settings.rules[1]).toMatchObject({
       prefix: 'DB',
       label: 'Database',
       icon: 'database',
-      color: 'yellow',
+      color: '#fcd34d',
     })
     expect(settings.rules[1]?.id).not.toBe('r1')
     expect(settings.rules[1]?.id).toMatch(/^rule-/)
-    expect(settings.rules[2]).toMatchObject({ prefix: 'BAD', label: '', icon: 'none', color: 'neutral' })
+    expect(settings.rules[2]).toMatchObject({ prefix: 'BAD', label: '', icon: 'none', color: '#cbd5e1' })
     expect(settings.rules[2]?.id).toMatch(/^rule-/)
     expect(new Set(settings.rules.map((item) => item.id)).size).toBe(settings.rules.length)
   })
@@ -110,7 +110,7 @@ describe('title prefix settings', () => {
       showIcons: false,
       projectSeparator: ',',
       scopeSeparator: ':',
-      scopes: [{ name: 'BE', icon: 'server', color: 'blue' }],
+      scopes: [{ name: 'BE', icon: 'server', color: '#bfdbfe' }],
     })
 
     expect(settings).toEqual({ ...DEFAULT_TITLE_TAGS, enabled: true, showIcons: false, rules: [] })
@@ -128,7 +128,7 @@ describe('title prefix settings', () => {
 
   it('makes stable new rule ids that do not depend on the text', () => {
     const first = newPrefixRuleId([])
-    const second = newPrefixRuleId([{ id: first, prefix: 'A', label: '', icon: 'none', color: 'neutral' }])
+    const second = newPrefixRuleId([{ id: first, prefix: 'A', label: '', icon: 'none', color: '#cbd5e1' }])
 
     expect(first).not.toBe(second)
     expect(first).not.toContain('A')
@@ -161,8 +161,8 @@ describe('title prefix extraction', () => {
       prefix: '[API][Backend] ',
       rest: 'Fix the form',
       badges: [
-        { id: 'unknown-0-api', prefix: 'API', label: 'API', icon: 'none', color: 'neutral' },
-        { id: 'unknown-1-backend', prefix: 'Backend', label: 'Backend', icon: 'none', color: 'neutral' },
+        { id: 'unknown-0-api', prefix: 'API', label: 'API', icon: 'none', color: '#cbd5e1' },
+        { id: 'unknown-1-backend', prefix: 'Backend', label: 'Backend', icon: 'none', color: '#cbd5e1' },
       ],
     })
     expect(parse('[данные] [API v2]  Fix')?.badges.map((badge) => badge.label)).toEqual(['данные', 'API v2'])
@@ -171,25 +171,25 @@ describe('title prefix extraction', () => {
   it('uses rules without case or surrounding spaces', () => {
     const settings = enabled({
       rules: [
-        rule(' api ', { id: 'r-api', label: 'Backend', icon: 'server', color: 'blue' }),
-        rule('DB', { id: 'r-db', color: 'yellow' }),
+        rule(' api ', { id: 'r-api', label: 'Backend', icon: 'server', color: '#bfdbfe' }),
+        rule('DB', { id: 'r-db', color: '#fcd34d' }),
       ],
     })
 
     expect(parse('[API][db] Fix', settings)?.badges).toEqual([
-      { id: 'r-api', prefix: 'API', label: 'Backend', icon: 'server', color: 'blue' },
-      { id: 'r-db', prefix: 'db', label: 'db', icon: 'none', color: 'yellow' },
+      { id: 'r-api', prefix: 'API', label: 'Backend', icon: 'server', color: '#bfdbfe' },
+      { id: 'r-db', prefix: 'db', label: 'db', icon: 'none', color: '#fcd34d' },
     ])
   })
 
   it('shows unknown prefixes as neutral badges or keeps them in the summary', () => {
     const settings = enabled({ rules: [rule('API')] })
 
-    expect(parse('[API][Mystery] Fix', settings)?.badges.map((badge) => badge.color)).toEqual(['neutral', 'neutral'])
+    expect(parse('[API][Mystery] Fix', settings)?.badges.map((badge) => badge.color)).toEqual(['#cbd5e1', '#cbd5e1'])
     expect(parse('[API][Mystery] Fix', { ...settings, unknown: 'keep' })).toEqual({
       prefix: '[API]',
       rest: '[Mystery] Fix',
-      badges: [{ id: 'rule-API', prefix: 'API', label: 'API', icon: 'none', color: 'neutral' }],
+      badges: [{ id: 'rule-API', prefix: 'API', label: 'API', icon: 'none', color: '#cbd5e1' }],
     })
     expect(parse('[Mystery][API] Fix', { ...settings, unknown: 'keep' })).toBeNull()
   })
@@ -198,7 +198,7 @@ describe('title prefix extraction', () => {
     expect(parse('[API]: Fix the form')).toEqual({
       prefix: '[API]: ',
       rest: 'Fix the form',
-      badges: [{ id: 'unknown-0-api', prefix: 'API', label: 'API', icon: 'none', color: 'neutral' }],
+      badges: [{ id: 'unknown-0-api', prefix: 'API', label: 'API', icon: 'none', color: '#cbd5e1' }],
     })
   })
 
@@ -216,8 +216,8 @@ describe('title prefix extraction', () => {
       prefix: '#API #Backend ',
       rest: 'Fix',
       badges: [
-        { id: 'unknown-0-api', prefix: 'API', label: 'API', icon: 'none', color: 'neutral' },
-        { id: 'unknown-1-backend', prefix: 'Backend', label: 'Backend', icon: 'none', color: 'neutral' },
+        { id: 'unknown-0-api', prefix: 'API', label: 'API', icon: 'none', color: '#cbd5e1' },
+        { id: 'unknown-1-backend', prefix: 'Backend', label: 'Backend', icon: 'none', color: '#cbd5e1' },
       ],
     })
     expect(parse('#данные Fix', settings)?.badges[0]?.label).toBe('данные')

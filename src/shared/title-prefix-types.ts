@@ -1,42 +1,20 @@
+import { badgeColor } from './badge-colors.ts'
 import { PrefixIconId } from './prefix-icon-ids.ts'
 
 export type { PrefixIconId } from 'shared/prefix-icon-ids'
+
+/** A hex code of the badge palette, see `badge-colors.ts`. */
+export type PrefixColor = string
 
 export const TITLE_PREFIX_VERSION = 2
 export const MAX_RULE_PREFIX = 48
 export const MAX_RULE_LABEL = 48
 export const MAX_RULES = 200
 
-export const PREFIX_COLORS = [
-  'neutral',
-  'slate',
-  'red',
-  'orange',
-  'amber',
-  'yellow',
-  'green',
-  'teal',
-  'cyan',
-  'blue',
-  'purple',
-  'pink',
-] as const
-export type PrefixColor = (typeof PREFIX_COLORS)[number]
-
-export const PREFIX_COLOR_LABELS: Record<PrefixColor, string> = {
-  neutral: 'Neutral',
-  slate: 'Slate',
-  red: 'Red',
-  orange: 'Orange',
-  amber: 'Amber',
-  yellow: 'Yellow',
-  green: 'Green',
-  teal: 'Teal',
-  cyan: 'Cyan',
-  blue: 'Blue',
-  purple: 'Purple',
-  pink: 'Pink',
-}
+/** The quiet gray: a new Applications rule, a rule without a color, and a prefix without a rule. */
+export const NEUTRAL_COLOR: PrefixColor = badgeColor('gray')
+/** The color of a new Areas rule. */
+export const DEFAULT_AREA_COLOR: PrefixColor = badgeColor('blue')
 
 export const TITLE_TAG_DISPLAYS = ['auto', 'individual', 'compact'] as const
 export type TitleTagDisplay = (typeof TITLE_TAG_DISPLAYS)[number]

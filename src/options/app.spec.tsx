@@ -4,7 +4,7 @@ import { App } from 'options/app'
 import { titleTagFile } from 'shared/title-prefix-file'
 import { DEFAULT_TITLE_TAGS } from 'shared/title-prefixes'
 
-const rule = { id: 'r1', prefix: 'API', label: '', icon: 'none', color: 'neutral' }
+const rule = { id: 'r1', prefix: 'API', label: '', icon: 'none', color: '#cbd5e1' }
 
 const setUp = (
   sync: Record<string, unknown> = {},
@@ -29,7 +29,7 @@ const setUp = (
 const imported = {
   ...DEFAULT_TITLE_TAGS,
   enabled: true,
-  rules: [{ id: 'web', prefix: 'WEB', label: '', icon: 'none', color: 'blue' } as const],
+  rules: [{ id: 'web', prefix: 'WEB', label: '', icon: 'none', color: '#bfdbfe' } as const],
 }
 
 const pickFile = async (content: string): Promise<void> => {
@@ -108,16 +108,15 @@ describe('settings page', () => {
     expect(storedRules(fake)).toHaveLength(1)
   })
 
-  it('keeps appearance, status changes and the toolbar icon as sections of one card', async () => {
+  it('keeps appearance and the toolbar icon as sections of one card', async () => {
     setUp()
 
     const sections = await Promise.all(
-      ['Appearance', 'Subtask status changes', 'Toolbar icon'].map((name) => screen.findByRole('region', { name }))
+      ['Appearance', 'Toolbar icon'].map((name) => screen.findByRole('region', { name }))
     )
 
     expect(within(sections[0]!).getByText('System follows the theme of your operating system.')).toBeDefined()
-    expect(within(sections[1]!).getByRole('checkbox', { name: 'Enable subtask status changes' })).toBeDefined()
-    expect(within(sections[2]!).getByRole('checkbox', { name: 'Animate toolbar icon' })).toBeDefined()
+    expect(within(sections[1]!).getByRole('checkbox', { name: 'Animate toolbar icon' })).toBeDefined()
     expect(screen.queryByText('Subtasks')).toBeNull()
   })
 
@@ -244,8 +243,8 @@ describe('settings page', () => {
     await waitFor(() =>
       expect(storedRules(fake)).toMatchObject([
         { prefix: 'API' },
-        { prefix: 'WEB', group: 'application', color: 'neutral', icon: 'none' },
-        { prefix: 'BE', color: 'blue', icon: 'tag' },
+        { prefix: 'WEB', group: 'application', color: '#cbd5e1', icon: 'none' },
+        { prefix: 'BE', color: '#bfdbfe', icon: 'tag' },
       ])
     )
   })
@@ -302,6 +301,16 @@ describe('settings page', () => {
     setUp({ appearance: 'dark' })
 
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'))
+  })
+})
+
+describe('rule groups', () => {
+  it('explains each group in a help popover', async () => {
+    setUp()
+
+    for (const name of ['Applications', 'Areas']) {
+      expect(await screen.findByRole('button', { name: `About ${name}` })).toBeDefined()
+    }
   })
 })
 
@@ -402,11 +411,35 @@ describe('support links', () => {
 
     setUp()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Export rules' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Export' }))
 
     const text = await createObjectURL.mock.calls[0]![0].text()
 
     expect((JSON.parse(text) as { prefixes: object }).prefixes).toHaveProperty(rule.prefix)
     expect(click).toHaveBeenCalledOnce()
+  })
+
+  it('shows the rules management buttons and resets the rules only after a confirmation', async () => {
+    const fake = setUp()
+
+    expect(await screen.findByRole('button', { name: 'Import' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Defaults' }))
+    expect(await screen.findByRole('dialog', { name: 'Reset to defaults?' })).toBeDefined()
+    expect(storedRules(fake)).toStrictEqual([rule])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    await waitFor(() => expect(storedRules(fake)).toStrictEqual([]))
+  })
+
+  it('explains the reset buttons in a help popover', async () => {
+    setUp()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'About reset rules' }))
+
+    const help = await screen.findByRole('dialog', { name: 'Reset rules' })
+
+    expect(within(help).getByText(/removes all rules/)).toBeDefined()
   })
 })

@@ -28,22 +28,17 @@ your own Jira session. No server, no tracking, no telemetry.
   same column and swimlane. A subtask in a different column stays in its position and shows a link to its parent.
   "Under parent" is the default on flat lists. It puts all subtasks of a parent below it, from all columns.
 - **Subtask summary.** A parent card shows one row below its details. The row contains the number of subtasks,
-  a bar and a chevron. The bar has one segment for each status. Point to the row to see the count for each
-  status. Click the row to see all subtasks of the parent, with their status and assignee. The list includes the
+  a progress bar and a list button. The bar has one segment for each status. Point to the bar to see the count for each
+  status. Click the bar or list button to see all subtasks of the parent, with their status and assignee. The list includes the
   completed subtasks. Click a subtask to open it. To close the list, click the row again, press Escape or click outside
   the list. Jiragami does not change the Jira subtask cards on the board.
 - **Open a ticket.** Click a subtask to open the Jira issue view above the board. Ctrl or Cmd click, or a middle click,
   opens the ticket in a new tab.
-- **Status changes.** They are off by default. Set "Enable subtask status changes" to on. Then the badges and the
-  "Move here" action open a dialog. In the subtask list, "Move all" opens it for every subtask outside the column of
-  the parent.
-  Select the subtasks and a destination, then confirm. Jiragami uses the Jira
-  workflow transitions and never writes the status field. A subtask without a valid transition shows the reason.
 - **Title tags.** A prefix such as `[WEB,API:BE]` shows as badges above the summary. The text of the card does not
   change.
 - **Rule files.** In the settings, "Export rules" saves your title tag rules as a JSON file. Send it to your team.
   "Import rules" loads it and replaces the current rules. The file is short, and you can also write it by hand:
-  `{ "prefixes": { "BE": { "color": "blue", "icon": "server" }, "QA": {} } }`. A list, `{ "prefixes": ["BE", "QA"] }`,
+  `{ "prefixes": { "BE": { "color": "#bfdbfe", "icon": "server" }, "QA": {} } }`. A list, `{ "prefixes": ["BE", "QA"] }`,
   works too.
 - **Prefix formats.** Jiragami reads prefixes only at the start of a title. `[BE]` is the default. You can add `BE:`,
   `BE -` and `BE |` in the settings. Without brackets, only a prefix in your list counts.
@@ -60,7 +55,7 @@ your own Jira session. No server, no tracking, no telemetry.
   A short origami animation plays when you set it to on or off. You can set the animation to off in the settings.
 
 - **Settings.** Here you find the Jira sites where Jiragami runs, each with its own switch. You also find the icon
-  color, the title tags with a live preview, the subtask status changes and a light or dark page. Chrome asks for access
+  color, the title tags with a live preview and a light or dark page. Chrome asks for access
   to each site that you add. "Copy diagnostics" copies a short report without site addresses or ticket data.
 
 Nothing runs on a site before you allow it. Open your Jira and click the Jiragami button in the Chrome toolbar, or add
@@ -85,7 +80,7 @@ Jiragami is not in the Chrome Web Store yet. Build it from source:
 ## Privacy and security
 
 Jiragami reads Jira in your browser and sends no Jira data to other servers. It changes Jira only when you gather
-subtasks or confirm a status change. Read the [privacy policy](PRIVACY.md). To report a security problem, read [SECURITY.md](SECURITY.md).
+subtasks. Read the [privacy policy](PRIVACY.md). To report a security problem, read [SECURITY.md](SECURITY.md).
 
 ## Development
 

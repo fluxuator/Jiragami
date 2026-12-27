@@ -40,6 +40,46 @@ function download(tags: TitleTagSettings): void {
   URL.revokeObjectURL(link.href)
 }
 
+function UploadIcon(): JSX.Element {
+  return (
+    <svg
+      className="button-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </svg>
+  )
+}
+
+function DownloadIcon(): JSX.Element {
+  return (
+    <svg
+      className="button-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
+    </svg>
+  )
+}
+
 /** Loads and saves the title prefix settings as a file, so a team can share rules outside the repository. */
 export function RulesFile({ tags, ask, replace }: RulesFileProps): JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -70,7 +110,7 @@ export function RulesFile({ tags, ask, replace }: RulesFileProps): JSX.Element {
   }
 
   return (
-    <div className={styles['rule-actions']}>
+    <>
       <input
         ref={inputRef}
         type="file"
@@ -89,17 +129,19 @@ export function RulesFile({ tags, ask, replace }: RulesFileProps): JSX.Element {
           }
         }}
       />
-      <button type="button" className={styles['text-button']} onClick={() => inputRef.current?.click()}>
-        Import rules
+      <button type="button" className={`button ${styles['rules-button']}`} onClick={() => inputRef.current?.click()}>
+        <UploadIcon />
+        Import
       </button>
-      <button type="button" className={styles['text-button']} onClick={() => download(tags)}>
-        Export rules
+      <button type="button" className={`button ${styles['rules-button']}`} onClick={() => download(tags)}>
+        <DownloadIcon />
+        Export
       </button>
       {error && (
-        <p role="alert" className="hint">
+        <p role="alert" className={`hint ${styles['rules-error']}`}>
           {error}
         </p>
       )}
-    </div>
+    </>
   )
 }

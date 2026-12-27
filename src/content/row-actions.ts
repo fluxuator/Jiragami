@@ -1,8 +1,7 @@
 import { Request } from 'content/jira-request'
-import { gatherUnderParent } from 'content/ranks'
+import { gatherUnderParent, MoveResult } from 'content/ranks'
 import { subtaskCount } from 'content/render/summary-text'
 import { showToast } from 'content/render/toast'
-import { MoveResult } from 'content/transitions'
 
 /** The actions of the summary row of a parent card: gather its subtasks, then hide and show their cards. */
 export interface RowActions {

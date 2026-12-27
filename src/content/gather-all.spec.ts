@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/preact'
 import { createGatherAll, LooseGroup } from 'content/gather-all'
 import { JiraError } from 'content/jira-request'
-import { MoveResult } from 'content/transitions'
+import { MoveResult } from 'content/ranks'
 
 const GROUPS: LooseGroup[] = [
   { parent: 'P-1', column: '1', keys: ['P-2', 'P-3'], loose: ['P-3'] },

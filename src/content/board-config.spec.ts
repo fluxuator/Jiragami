@@ -1,4 +1,4 @@
-import { boardIdOf, clearBoardConfig, columnStatuses, statusColumnPlaces } from 'content/board-config'
+import { boardColumns, boardIdOf, clearBoardConfig, statusColumnPlaces } from 'content/board-config'
 
 const config = {
   columnConfig: {
@@ -22,7 +22,7 @@ describe(boardIdOf, () => {
   })
 })
 
-describe(columnStatuses, () => {
+describe(boardColumns, () => {
   it('orders filtered-out statuses using the displayed board columns', () => {
     const config = new Map([
       ['backlog', new Set(['a'])],
@@ -42,10 +42,10 @@ describe(columnStatuses, () => {
     expect(places.get('c')?.index).toBe(1)
   })
 
-  it('returns the statuses of the named column: one column can hold several statuses', async () => {
+  it('returns the statuses of each column: one column can hold several statuses', async () => {
     const request = vi.fn().mockResolvedValue(new Response(JSON.stringify(config)))
 
-    expect(await columnStatuses('268', 'in progress', request)).toEqual(new Set(['3', '10004']))
+    expect((await boardColumns('268', request))?.get('in progress')).toEqual(new Set(['3', '10004']))
     expect(String(request.mock.calls[0]?.[0])).toBe('/rest/agile/1.0/board/268/configuration')
   })
 
@@ -55,24 +55,20 @@ describe(columnStatuses, () => {
       .mockResolvedValueOnce(new Response('', { status: 500 }))
       .mockResolvedValueOnce(new Response(JSON.stringify(config)))
 
-    expect(await columnStatuses('268', 'Done', request)).toBeNull()
-    expect(await columnStatuses('268', 'Done', request)).toEqual(new Set(['9']))
+    expect(await boardColumns('268', request)).toBeNull()
+    expect((await boardColumns('268', request))?.get('done')).toEqual(new Set(['9']))
   })
 
   it('asks Jira once per board', async () => {
     const request = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(config))))
 
-    await columnStatuses('268', 'Done', request)
-    await columnStatuses('268', 'To Do', request)
+    await boardColumns('268', request)
+    await boardColumns('268', request)
 
     expect(request).toHaveBeenCalledTimes(1)
   })
 
-  it('returns null when the column or the configuration is not known', async () => {
-    expect(
-      await columnStatuses('268', 'Review', vi.fn().mockResolvedValue(new Response(JSON.stringify(config))))
-    ).toBeNull()
-    clearBoardConfig()
-    expect(await columnStatuses('268', 'Done', vi.fn().mockResolvedValue(new Response('', { status: 403 })))).toBeNull()
+  it('returns null when Jira does not say the configuration', async () => {
+    expect(await boardColumns('268', vi.fn().mockResolvedValue(new Response('', { status: 403 })))).toBeNull()
   })
 })

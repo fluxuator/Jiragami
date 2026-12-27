@@ -10,8 +10,6 @@ interface IconProps {
 
 /** Line icons on a 16 px grid, drawn with the current text color. */
 export const ICONS = {
-  chevron: ['m14.53 6.03-6 6a.75.75 0 0 1-1.004.052l-.056-.052-6-6 1.06-1.06L8 10.44l5.47-5.47z'],
-  move: ['M2.5 8h8', 'M7.5 5l3 3-3 3', 'M13.5 3v10'],
   server: [
     'M3.5 2.5h9a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z',
     'M3.5 9h9a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1z',
@@ -27,7 +25,6 @@ export const ICONS = {
   ],
   flask: ['M6 2h4', 'M6.5 2v4.2L3.1 12.6a1 1 0 0 0 .9 1.4h8a1 1 0 0 0 .9-1.4L9.5 6.2V2', 'M4.6 10h6.8'],
   tag: ['M2.5 2.5h5l6 6-5 5-6-6z', 'M5.25 5.25h.01'],
-  hierarchy: ['M4.5 2.5v6.5a2 2 0 0 0 2 2H11', 'M9 9l2 2-2 2'],
   person: ['M8 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'M3 13.5a5 5 0 0 1 10 0'],
   list: ['M5.5 4h8', 'M5.5 8h8', 'M5.5 12h8', 'M2.5 4h.01', 'M2.5 8h.01', 'M2.5 12h.01'],
   gather: ['M8 1.5V6', 'M5.75 3.75 8 6l2.25-2.25', 'M2.5 8h11', 'M8 14.5V10', 'M5.75 12.25 8 10l2.25 2.25'],
@@ -50,8 +47,8 @@ export function Icon({ name, size = 16, className = 'jiragami-icon' }: IconProps
         <path
           key={d}
           d={d}
-          fill={name === 'chevron' ? 'currentColor' : 'none'}
-          stroke={name === 'chevron' ? 'none' : 'currentColor'}
+          fill="none"
+          stroke="currentColor"
           stroke-width="1.5"
           stroke-linecap="round"
           stroke-linejoin="round"

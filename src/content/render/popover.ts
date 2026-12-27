@@ -12,8 +12,6 @@ export interface PopoverInput {
 
 export interface Popover {
   root: HTMLElement
-  /** True while a change runs: the popover then stays open, even when Jira draws its card again. */
-  busy: boolean
   close: () => void
   reposition: () => void
 }
@@ -34,7 +32,7 @@ export function closePopover(): void {
 const items = (root: HTMLElement): HTMLElement[] =>
   [...root.querySelectorAll<HTMLElement>('[data-jiragami-nav]')].filter((item) => !(item as HTMLInputElement).disabled)
 
-function navigate(root: HTMLElement, event: KeyboardEvent): void {
+export function navigate(root: HTMLElement, event: KeyboardEvent): void {
   const list = items(root)
   const index = list.indexOf(document.activeElement as HTMLElement)
   const targets: Record<string, number> = {
@@ -46,6 +44,7 @@ function navigate(root: HTMLElement, event: KeyboardEvent): void {
   const target = targets[event.key]
 
   if (target !== undefined && list.length > 0) {
+    event.stopPropagation()
     event.preventDefault()
     list[(target + list.length) % list.length]?.focus()
   }
@@ -92,7 +91,6 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
 
   const popover: Popover = {
     root,
-    busy: false,
     close: () => {
       if (current !== popover) {
         return
@@ -115,9 +113,7 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
         const next = anchorId ? document.querySelector<HTMLElement>(`[data-jiragami-anchor="${anchorId}"]`) : null
 
         if (!next) {
-          if (!popover.busy) {
-            popover.close()
-          }
+          popover.close()
 
           return
         }
@@ -157,14 +153,14 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
   function outside(event: Event): void {
     const node = event.target as Node
 
-    if (!popover.busy && !root.contains(node) && !triggers().some((trigger) => trigger.contains(node))) {
+    if (!root.contains(node) && !triggers().some((trigger) => trigger.contains(node))) {
       popover.close()
     }
   }
 
   root.addEventListener('keydown', (event) => {
     event.stopPropagation()
-    if (event.key === 'Escape' && !popover.busy) {
+    if (event.key === 'Escape') {
       event.preventDefault()
       popover.close()
       target.focus()

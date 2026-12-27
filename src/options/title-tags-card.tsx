@@ -1,14 +1,13 @@
 import { PrefItem, Segmented, SettingsCard, Toggle } from '@fluxuator/plugwright/settings'
 import { Ask } from '@fluxuator/plugwright/ui'
 import { DetectionSection } from 'options/detection-section'
-import { DevProfileAction } from 'options/dev-profile'
 import { PrefixRules } from 'options/prefix-rules'
-import { RulesFile } from 'options/rules-file'
+import { RulesManagement } from 'options/rules-management'
 import { TitlePreview } from 'options/title-preview'
 import { UpdateTags, useTitleTags } from 'options/use-title-tags'
 import { JSX } from 'preact'
 import { BadgeSize } from 'shared/title-prefix-types'
-import { DEFAULT_TITLE_TAGS, TitleTagSettings } from 'shared/title-prefixes'
+import { TitleTagSettings } from 'shared/title-prefixes'
 
 import styles from 'options/options.module.scss'
 
@@ -47,17 +46,6 @@ const sizeOf = ({ size, display }: TitleTagSettings): BadgeSize | undefined =>
 
 export function TitleTagsCard({ stored, ask }: { stored: TitleTagSettings; ask: Ask }): JSX.Element {
   const { tags, update, replace } = useTitleTags(stored)
-  const reset = async (): Promise<void> => {
-    const sure = await ask({
-      title: 'Reset title prefixes?',
-      message: 'This sets the default detection and appearance again. It removes the rules.',
-      action: 'Reset',
-    })
-
-    if (sure) {
-      update(() => ({ ...DEFAULT_TITLE_TAGS, rules: [] }))
-    }
-  }
 
   return (
     <SettingsCard title="Title prefixes" icon="tag" iconTone="inspect">
@@ -79,14 +67,7 @@ export function TitleTagsCard({ stored, ask }: { stored: TitleTagSettings; ask: 
               <fieldset disabled={!tags.enabled}>
                 <legend className={styles.sr}>Prefix rules</legend>
                 <PrefixRules tags={tags} update={update} />
-                <div className={styles['rule-actions']}>
-                  <button type="button" className={styles['text-button']} onClick={() => void reset()}>
-                    Reset title prefixes
-                  </button>
-                  <DevProfileAction ask={ask} reset={(next) => update(() => next)} />
-                </div>
               </fieldset>
-              <RulesFile tags={tags} ask={ask} replace={replace} />
               <PrefItem
                 title="Badge appearance"
                 hint="Automatic selects the best layout for the card width."
@@ -137,6 +118,7 @@ export function TitleTagsCard({ stored, ask }: { stored: TitleTagSettings; ask: 
                 title="Hide prefixes in titles"
                 hint="Hide the prefix text on the screen only. The page keeps the exact Jira summary."
               />
+              <RulesManagement tags={tags} update={update} replace={replace} ask={ask} />
             </div>
             <TitlePreview tags={tags} />
           </div>

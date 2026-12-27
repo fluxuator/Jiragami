@@ -4,7 +4,7 @@ import { DEFAULT_TITLE_TAGS, parseTitleTagSettings } from 'shared/title-prefixes
 const tags = {
   ...DEFAULT_TITLE_TAGS,
   enabled: true,
-  rules: [{ id: 'api', prefix: 'API', label: 'API', icon: 'server', color: 'blue' } as const],
+  rules: [{ id: 'api', prefix: 'API', label: 'API', icon: 'server', color: '#bfdbfe' } as const],
 }
 
 describe('title prefix rule file', () => {

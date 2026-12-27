@@ -2,6 +2,7 @@ import { PrefixGlyph } from 'content/render/icons'
 import { attachTitleDensity, DensityOptions, detachTitleDensity } from 'content/render/title-density'
 import { JSX, render } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
+import { badgeColorStyle } from 'shared/badge-colors'
 import { compiledTitleTags, TitlePrefixMatch, TitleTags, TitleTagSettings } from 'shared/title-prefixes'
 
 import tagStyles from 'content/render/title-tags.module.scss'
@@ -40,7 +41,8 @@ export function TitleBadgesView({ tags, settings, rootRef }: BadgeProps): JSX.El
         {tags.badges.map((badge: TitlePrefixMatch) => (
           <span
             key={badge.id}
-            className={`${tagStyles.badge} ${tagStyles[`color-${badge.color}`]}`}
+            className={tagStyles.badge}
+            style={badgeColorStyle(badge.color)}
             data-jiragami-text={badge.label}
             data-jiragami-own=""
           >

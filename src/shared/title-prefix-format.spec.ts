@@ -1,7 +1,8 @@
 import { parseTitleTagFile, titleTagFile } from 'shared/title-prefix-file'
+import { compileRegex } from 'shared/title-prefix-regex'
 import { compileTitleTags, DEFAULT_TITLE_TAGS, parseTitleTagSettings, TitleTagSettings } from 'shared/title-prefixes'
 
-const rule = (id: string, prefix: string) => ({ id, prefix, label: '', icon: 'none', color: 'neutral' }) as const
+const rule = (id: string, prefix: string) => ({ id, prefix, label: '', icon: 'none', color: '#cbd5e1' }) as const
 
 const tags = (patch: Partial<TitleTagSettings> = {}): TitleTagSettings => ({
   ...DEFAULT_TITLE_TAGS,
@@ -72,12 +73,12 @@ describe('short rule file', () => {
     const settings = tags({
       format: ['[]', ':'],
       showIcons: false,
-      rules: [{ ...rule('a', 'BE'), color: 'blue', icon: 'server' }, rule('b', 'QA')],
+      rules: [{ ...rule('a', 'BE'), color: '#bfdbfe', icon: 'server' }, rule('b', 'QA')],
     })
     const file = JSON.parse(titleTagFile(settings)) as unknown
 
     expect(file).toEqual({
-      prefixes: { BE: { icon: 'server', color: 'blue' }, QA: {} },
+      prefixes: { BE: { icon: 'server', color: '#bfdbfe' }, QA: {} },
       showIcons: false,
       format: ['[]', ':'],
     })
@@ -155,5 +156,11 @@ describe('badge groups', () => {
     expect(read.rules).toStrictEqual([rule('a', 'BE')])
     expect(read.groupNames).toEqual(['Applications', 'Areas'])
     expect(parseTitleTagSettings({ rules: [], groupNames: [' ', 4] }).groupNames).toEqual(['Applications', 'Areas'])
+  })
+})
+
+describe(compileRegex, () => {
+  it('ignores the case of a title', () => {
+    expect(compileRegex('([A-Z]+) - ').matcher('web - Fix').lookingAt()).toBe(true)
   })
 })

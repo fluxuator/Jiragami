@@ -1,4 +1,4 @@
-import { RemoveButton } from '@fluxuator/plugwright/ui'
+import { HelpIcon, HelpPopover, RemoveButton } from '@fluxuator/plugwright/ui'
 import { TitleBadgesView } from 'content/render/title'
 import { DraftField } from 'options/draft-field'
 import { ColorPicker, IconPicker } from 'options/prefix-picker'
@@ -7,6 +7,8 @@ import { JSX } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_RULE_PREFIX } from 'shared/title-prefix-types'
 import {
+  DEFAULT_AREA_COLOR,
+  NEUTRAL_COLOR,
   newPrefixRuleId,
   normalizePrefix,
   PrefixRule,
@@ -146,8 +148,30 @@ const newRule = (rules: readonly PrefixRule[], prefix: string, group: PrefixRule
   id: newPrefixRuleId(rules),
   prefix,
   label: '',
-  ...(group === 'application' ? { icon: 'none', color: 'neutral', group } : { icon: 'tag', color: 'blue' }),
+  ...(group === 'application'
+    ? { icon: 'none', color: NEUTRAL_COLOR, group }
+    : { icon: 'tag', color: DEFAULT_AREA_COLOR }),
 })
+
+const PlusIcon = (): JSX.Element => (
+  <svg
+    className="button-icon"
+    viewBox="0 0 12 12"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <path d="M6 2v8M2 6h8" />
+  </svg>
+)
+
+const APPLICATION_HELP =
+  'The product or app of a ticket, such as WEB or API. In [WEB,API:BE] these stand before the colon. A new rule here ' +
+  'gets a quiet gray badge without an icon.'
+const AREA_HELP =
+  'The part of the work, such as BE, FE or QA. In [WEB,API:BE] this stands after the colon. A new rule here gets a ' +
+  'blue badge with an icon, so it stands out.'
 
 const COLUMNS = ['Prefix', 'Label', 'Icon', 'Color', 'Preview', 'Delete']
 
@@ -171,14 +195,28 @@ function RuleGroup({ tags, update, group }: GroupProps): JSX.Element {
   return (
     <div className={styles['rule-group']}>
       <div className={styles['group-head']}>
-        <h4>{name}</h4>
+        <span className={styles['group-title']}>
+          <h4>{name}</h4>
+          <HelpPopover
+            id={`group-${group ?? 'area'}-help`}
+            dialogLabel={name}
+            heading={name}
+            triggerClassName="help-trigger"
+            triggerLabel={`About ${name}`}
+            triggerContent={<HelpIcon size="inline" />}
+          >
+            <p>{group === 'application' ? APPLICATION_HELP : AREA_HELP}</p>
+            <p>The rule of a prefix sets its group. You can change the group name under Advanced detection.</p>
+          </HelpPopover>
+        </span>
         <button
           ref={addRef}
           type="button"
-          className="button"
+          className="button compact"
           aria-label={`Add rule to ${name}`}
           onClick={() => setAdding(true)}
         >
+          <PlusIcon />
           Add rule
         </button>
       </div>

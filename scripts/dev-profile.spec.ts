@@ -16,7 +16,7 @@ const profile = {
     regex: '^\\[([^\\[\\]]+)\\]',
     unknown: 'neutral',
     removePrefixes: true,
-    rules: [{ id: 'profile-be', prefix: 'BE', label: 'Backend', icon: 'server', color: 'blue' }],
+    rules: [{ id: 'profile-be', prefix: 'BE', label: 'Backend', icon: 'server', color: '#bfdbfe' }],
   },
 }
 
@@ -60,7 +60,7 @@ describe('development profile', () => {
     ],
     [
       'bad rule color',
-      { titlePrefixes: { ...profile.titlePrefixes, rules: [{ ...profile.titlePrefixes.rules[0], color: 'gray' }] } },
+      { titlePrefixes: { ...profile.titlePrefixes, rules: [{ ...profile.titlePrefixes.rules[0], color: 'crimson' }] } },
     ],
     [
       'duplicate rule prefix',

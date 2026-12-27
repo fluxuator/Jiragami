@@ -6,15 +6,14 @@ import { loadSettings } from 'shared/settings'
 /**
  * What Jiragami stores and sends. Check it against the code when that changes: settings in `chrome.storage.sync`, the
  * state of the tabs in `chrome.storage.session`, Jira REST calls to the open Jira site only. Writes: rank changes of a
- * gather, and confirmed status changes.
+ * gather.
  */
 export const PRIVACY = [
   'Jiragami keeps its settings in Chrome storage. When Chrome sync is on, Chrome copies them to your other devices.',
   'On the Jira sites that you add, Jiragami reads the board and asks the Jira API of that site for ticket data. It ' +
     'uses your Jira session in this browser. Ticket data stays in the tab.',
-  'Jiragami changes Jira in two ways. Gathering subtasks changes their order for the whole team: after you confirm ' +
-    'it, or by itself when you turn on Auto-gather. A status changes only when you turn on status changes and confirm ' +
-    'a move.',
+  'Jiragami changes Jira in one way. Gathering subtasks changes their order for the whole team: after you confirm ' +
+    'it, or by itself when you turn on Auto-gather. It never changes a status.',
   'Jiragami sends no data to other servers. It has no analytics and no tracking. Links open only when you click them.',
 ].join('\n\n')
 

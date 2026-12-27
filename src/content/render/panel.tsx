@@ -27,7 +27,7 @@ export interface PanelInput {
    * Moves keys to the column of the parent. The popover calls it after it closes. Absent: the popovers only inform,
    * with no "Move" actions.
    */
-  onMove?: (anchor: HTMLElement, keys: string[]) => void
+  statusColumns?: SubtaskListInput['statusColumns']
   /** Moves the subtasks of the parent's column right under the parent (Jira rank). Changes the order only. */
   onGather?: (keys: string[]) => void
   /** True while Jira ranks the subtasks: the button says so and is disabled. */
@@ -44,25 +44,23 @@ export interface PanelInput {
 }
 
 /** The popover content of a summary: every direct subtask, completed ones included. */
-function overviewInput(input: PanelInput, row: HTMLElement): SubtaskListInput {
+function overviewInput(input: PanelInput): SubtaskListInput {
   const { group } = input
   const keys = directKeys(group)
-  const statuses = statusGroups(keys, input.info)
+  const statuses = statusGroups(keys, input.info, input.statusColumns)
   const overview = overviewGroups(keys, input.columnOf, input.parentColumn)
   const done = statuses
     .filter((status) => status.category === 'done')
     .reduce((sum, { keys: ids }) => sum + ids.length, 0)
-  const move = input.onMove
 
   return {
     title: 'All subtasks',
     groups: overview.groups,
-    currentId: overview.currentId,
     completed: `${done} of ${group.total} completed`,
     parentKey: group.key,
     info: input.info,
     titleTags: input.titleTags,
-    onMove: move ? (moved) => move(row, moved) : undefined,
+    statusColumns: input.statusColumns,
     offBoard: new Set(group.offBoardKeys),
     close: () => closePopover(),
   }
@@ -92,7 +90,7 @@ function toggleList(input: PanelInput, event: MouseEvent): void {
 
     return
   }
-  openSubtaskList(trigger, 'All subtasks', subtaskList(overviewInput(input, trigger)), event.detail === 0)
+  openSubtaskList(trigger, 'All subtasks', subtaskList(overviewInput(input)), event.detail === 0)
 }
 
 /** The visible sign that the summary opens a list. It opens the same popover as the summary row. */
@@ -134,7 +132,7 @@ const tipOf = (group: ParentGroup): string => `jiragami-breakdown-${group.key}`
 
 /** The number of subtasks in each status, with the colors of the bar. It shows on hover and on focus of the row. */
 function Breakdown({ input }: { input: PanelInput }): JSX.Element {
-  const statuses = statusGroups(directKeys(input.group), input.info)
+  const statuses = statusGroups(directKeys(input.group), input.info, input.statusColumns)
 
   return (
     <span role="tooltip" id={tipOf(input.group)} className={styles.breakdown} data-jiragami-own="">
@@ -154,7 +152,7 @@ function Breakdown({ input }: { input: PanelInput }): JSX.Element {
  */
 function Summary({ input }: { input: PanelInput }): JSX.Element {
   const { group } = input
-  const statuses = statusGroups(directKeys(group), input.info)
+  const statuses = statusGroups(directKeys(group), input.info, input.statusColumns)
   const anchor = anchorOf(group)
 
   return (
@@ -223,7 +221,7 @@ export function makePanel(input: PanelInput): HTMLElement {
 
   // A popover that is open on this summary follows the new subtasks.
   if (row && anchor && openAnchorId() === anchor) {
-    updatePopover(anchor, subtaskList(overviewInput(input, row)))
+    updatePopover(anchor, subtaskList(overviewInput(input)))
   }
 
   return panel

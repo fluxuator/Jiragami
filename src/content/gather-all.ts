@@ -1,7 +1,7 @@
 import { JiraError, jiraIsAway } from 'content/jira-request'
+import { MoveResult } from 'content/ranks'
 import { subtaskCount } from 'content/render/summary-text'
 import { showToast } from 'content/render/toast'
-import { MoveResult } from 'content/transitions'
 
 /** A parent, and its subtasks in the same column. */
 export interface LooseGroup {

@@ -1,3 +1,4 @@
+import { normalizeColor } from './badge-colors.ts'
 // The build config loads this file through Node, so the imports are relative with extensions.
 import { PREFIX_ICON_IDS } from './prefix-icon-ids.ts'
 import { regexError } from './title-prefix-regex.ts'
@@ -8,10 +9,9 @@ import {
   MAX_RULE_LABEL,
   MAX_RULE_PREFIX,
   MAX_RULES,
-  PREFIX_COLORS,
+  NEUTRAL_COLOR,
   PREFIX_DETECTIONS,
   PREFIX_SEPARATORS,
-  PrefixColor,
   PrefixDetection,
   PrefixIconId,
   PrefixRule,
@@ -38,6 +38,9 @@ const oneOf = <T extends string>(values: readonly T[], value: unknown, field: st
 const bool = (value: unknown, field: string): boolean =>
   typeof value === 'boolean' ? value : fail(`${field} must be true or false`)
 
+const parseColor = (value: unknown, at: string): string =>
+  normalizeColor(value) ?? fail(`${at}.color must be a hex code of the badge palette`)
+
 function parseRule(value: unknown, at: string, ids: Set<string>, prefixes: Set<string>): PrefixRule {
   if (!isRecord(value)) {
     return fail(`${at} must be an object`)
@@ -47,7 +50,7 @@ function parseRule(value: unknown, at: string, ids: Set<string>, prefixes: Set<s
   const prefix = value.prefix
   const label = value.label ?? ''
   const icon = oneOf<PrefixIconId>(PREFIX_ICON_IDS, value.icon, `${at}.icon`)
-  const color = oneOf<PrefixColor>(PREFIX_COLORS, value.color, `${at}.color`)
+  const color = parseColor(value.color, at)
 
   if (typeof id !== 'string' || id.trim() === '') {
     return fail(`${at}.id must be a non-empty string`)
@@ -140,7 +143,12 @@ function shortRules(value: unknown): PrefixRule[] {
 
     onlyKeys(fields, RULE_FIELDS, `${at}.`)
 
-    return parseRule({ icon: 'none', color: 'neutral', ...fields, id: `rule-${index + 1}`, prefix }, at, ids, prefixes)
+    return parseRule(
+      { icon: 'none', color: NEUTRAL_COLOR, ...fields, id: `rule-${index + 1}`, prefix },
+      at,
+      ids,
+      prefixes
+    )
   })
 }
 
@@ -153,7 +161,7 @@ export function titleTagFile(tags: TitleTagSettings): string {
         ...(group === undefined ? {} : { group }),
         ...(label === '' ? {} : { label }),
         ...(icon === 'none' ? {} : { icon }),
-        ...(color === 'neutral' ? {} : { color }),
+        ...(color === NEUTRAL_COLOR ? {} : { color }),
       },
     ])
   )

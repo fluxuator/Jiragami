@@ -25,15 +25,15 @@ describe(formatTitle, () => {
     const element = summary('[API][Backend] Replace the date picker')
     const settings = enabled({
       rules: [
-        { id: 'r-api', prefix: 'API', label: '', icon: 'none', color: 'blue' },
-        { id: 'r-backend', prefix: 'Backend', label: 'Service', icon: 'none', color: 'green' },
+        { id: 'r-api', prefix: 'API', label: '', icon: 'none', color: '#bfdbfe' },
+        { id: 'r-backend', prefix: 'Backend', label: 'Service', icon: 'none', color: '#86efac' },
       ],
     })
 
     expect(formatTitle(element, settings)).toBe(true)
     expect(visibleTags(element)).toEqual(['API', 'Service'])
-    expect(element.querySelectorAll('.badge')[0]?.classList).toContain('color-blue')
-    expect(element.querySelectorAll('.badge')[1]?.classList).toContain('color-green')
+    expect(element.querySelectorAll('.badge')[0]?.getAttribute('style')).toContain('--badge-light-bg: #bfdbfe')
+    expect(element.querySelectorAll('.badge')[1]?.getAttribute('style')).toContain('--badge-light-bg: #86efac')
     expect(element.querySelector('.tags')?.getAttribute('aria-hidden')).toBe('true')
     expect(element.textContent).toBe('[API][Backend] Replace the date picker')
   })
@@ -101,7 +101,7 @@ describe(formatTitle, () => {
   it('shows rule icons on badges and hides them when asked', () => {
     const withIcon = summary('[API] Train')
     const settings = enabled({
-      rules: [{ id: 'r-api', prefix: 'API', label: '', icon: 'server', color: 'blue' }],
+      rules: [{ id: 'r-api', prefix: 'API', label: '', icon: 'server', color: '#bfdbfe' }],
     })
 
     formatTitle(withIcon, settings)
@@ -117,7 +117,7 @@ describe(formatTitle, () => {
     const element = summary('[API][Mystery] Train')
     const settings = enabled({
       unknown: 'keep',
-      rules: [{ id: 'r-api', prefix: 'API', label: '', icon: 'none', color: 'blue' }],
+      rules: [{ id: 'r-api', prefix: 'API', label: '', icon: 'none', color: '#bfdbfe' }],
     })
 
     expect(formatTitle(element, settings)).toBe(true)

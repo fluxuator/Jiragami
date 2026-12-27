@@ -9,7 +9,7 @@ const settings: Settings = {
   titleTags: {
     ...DEFAULT_SETTINGS.titleTags,
     enabled: true,
-    rules: [{ id: 'rule-1', prefix: 'PAYROLL', label: 'Secret label', icon: 'server', color: 'blue' }],
+    rules: [{ id: 'rule-1', prefix: 'PAYROLL', label: 'Secret label', icon: 'server', color: '#bfdbfe' }],
   },
 }
 
@@ -34,7 +34,6 @@ describe(diagnostics, () => {
       settings: {
         iconTheme: 'berry',
         animateIcon: true,
-        statusChanges: false,
         appearance: 'system',
       },
       titlePrefixes: {

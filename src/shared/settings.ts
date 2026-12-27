@@ -15,8 +15,6 @@ export interface Settings {
   domains: string[]
   iconTheme: IconTheme
   animateIcon: boolean
-  /** Lets the user change subtask statuses from parent cards. Off: Jiragami never writes to Jira. */
-  statusChanges: boolean
   /** Per board ("host/board id"): the names of the columns that hide gathered subtasks. No entry: the last column. */
   hiddenColumns: Record<string, string[]>
   /** The boards ("host/board id") where Jiragami gathers subtasks by itself. This changes the order in Jira. */
@@ -31,7 +29,6 @@ export const DEFAULT_SETTINGS: Settings = {
   domains: ['*.atlassian.net'],
   iconTheme: DEFAULT_ICON_THEME,
   animateIcon: true,
-  statusChanges: false,
   hiddenColumns: {},
   autoGatherBoards: [],
   titleTags: parseTitleTagSettings(undefined),
@@ -60,7 +57,6 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     domains,
     iconTheme: isIconTheme(raw.iconTheme) ? raw.iconTheme : DEFAULT_SETTINGS.iconTheme,
     animateIcon: flag(raw.animateIcon, DEFAULT_SETTINGS.animateIcon),
-    statusChanges: flag(raw.statusChanges, DEFAULT_SETTINGS.statusChanges),
     hiddenColumns: parseHiddenColumns(raw.hiddenColumns),
     autoGatherBoards: isTextList(raw.autoGatherBoards) ? raw.autoGatherBoards : DEFAULT_SETTINGS.autoGatherBoards,
     titleTags: parseTitleTagSettings(raw.titleTags),

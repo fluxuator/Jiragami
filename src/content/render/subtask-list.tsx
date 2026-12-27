@@ -4,7 +4,7 @@ import { mount } from 'content/render/mount'
 import { openPopover } from 'content/render/popover'
 import { accessibleName } from 'content/render/rows'
 import { TitleBadges, TitleRest, titleTagsOf } from 'content/render/title'
-import { StatusGroup, toneOf } from 'content/status-groups'
+import { StatusColumns, StatusGroup, toneOf } from 'content/status-groups'
 import { JSX } from 'preact'
 import { TitleTagSettings } from 'shared/title-prefixes'
 
@@ -15,13 +15,11 @@ type Release = NonNullable<IssueInfo['release']>
 export interface SubtaskListInput {
   title: string
   groups: StatusGroup[]
-  currentId?: string
   completed: string
   parentKey: string
   info: (key: string) => IssueInfo | undefined
   titleTags: TitleTagSettings
-  /** Moves keys to the current column. Absent: the list only informs, and no row gets a move button. */
-  onMove?: (keys: string[]) => void
+  statusColumns?: StatusColumns
   /** The subtasks that have no card on the board. Those with a released version get a note and a dimmed row. */
   offBoard?: ReadonlySet<string>
   close: () => void
@@ -32,95 +30,56 @@ function releasedAt(key: string, input: SubtaskListInput, info: IssueInfo | unde
   return input.offBoard?.has(key) && info?.release?.released ? info.release : null
 }
 
-function OverviewStatus({ info }: { info: IssueInfo | undefined }): JSX.Element | null {
-  if (!info?.status) {
-    return null
-  }
-
-  const tone = info.category === 'done' ? 'success' : toneOf(info)
-
-  return (
-    <span
-      className={`${styles.lozenge} ${styles[`lozenge-${info.category ?? 'todo'}`]} ${styles['overview-status']} ${styles[`tone-${tone}`]}`}
-      title={info.status}
-      data-jiragami-own=""
-    >
-      {info.status}
-    </span>
-  )
-}
-
-function OverviewRow({ issueKey, input }: { issueKey: string; input: SubtaskListInput }): JSX.Element {
+function SubtaskItem({ issueKey, input }: { issueKey: string; input: SubtaskListInput }): JSX.Element {
   const info = input.info(issueKey)
+  const tone = info?.category === 'done' ? 'success' : toneOf(info, input.statusColumns)
+  const badge = `${styles.lozenge} ${styles['overview-status']} ${styles[`tone-${tone}`]}`
+
   const release = releasedAt(issueKey, input, info)
   const summary = info?.summary ?? issueKey
   const tags = titleTagsOf(summary, input.titleTags)
   const done = info?.category === 'done' ? ` ${styles['seg-done']}` : ''
 
   return (
-    <IssueLink
-      issueKey={issueKey}
-      className={`${styles.row} ${styles['overview-row']}${release ? ` ${styles.released}` : ''}`}
-      nav
-      ariaLabel={accessibleName(issueKey, info)}
-      onActivate={input.close}
-    >
-      <span
-        className={`${styles['row-indicator']} ${styles[`tone-${toneOf(info)}`]}${done}`}
-        aria-hidden="true"
-        data-jiragami-own=""
-      />
-      <span className={styles['overview-meta']} data-jiragami-overview-meta="" data-jiragami-own="">
-        <span className={styles['overview-key']} data-jiragami-own="">
-          {issueKey}
-        </span>
-        {tags ? <TitleBadges tags={tags} settings={input.titleTags} /> : null}
-      </span>
-      <span className={styles['overview-end']} data-jiragami-own="">
-        <OverviewStatus info={info} />
-        <Avatar person={info?.assignee ?? null} />
-      </span>
-      {release ? (
-        <span className={styles['release-note']} data-jiragami-own="">
-          {`Released in ${release.name}`}
-        </span>
-      ) : null}
-      <span className={styles['overview-summary']} title={summary} data-jiragami-own="">
-        {tags ? <TitleRest tags={tags} removePrefixes={input.titleTags.removePrefixes} /> : summary}
-      </span>
-    </IssueLink>
-  )
-}
-
-function SubtaskItem({
-  issueKey,
-  input,
-  target,
-  onMove,
-}: {
-  issueKey: string
-  input: SubtaskListInput
-  target: StatusGroup | undefined
-  onMove: ((keys: string[]) => void) | undefined
-}): JSX.Element {
-  return (
     <li className={styles['row-item']} data-jiragami-own="">
-      <OverviewRow issueKey={issueKey} input={input} />
-      {target && onMove ? (
-        <button
-          type="button"
-          className={styles['list-move']}
-          data-jiragami-nav=""
-          data-jiragami-own=""
-          onClick={(event) => {
-            event.preventDefault()
-            input.close()
-            onMove([issueKey])
-          }}
+      <div className={styles['overview-grid']} data-jiragami-own="">
+        <IssueLink
+          issueKey={issueKey}
+          className={`${styles.row} ${styles['overview-row']}${release ? ` ${styles.released}` : ''}`}
+          nav
+          ariaLabel={accessibleName(issueKey, info)}
+          onActivate={input.close}
         >
-          {`Move to ${target.name}`}
-        </button>
-      ) : null}
+          <span
+            className={`${styles['row-indicator']} ${styles[`tone-${tone}`]}${done}`}
+            aria-hidden="true"
+            data-jiragami-own=""
+          />
+          <span className={styles['overview-meta']} data-jiragami-overview-meta="" data-jiragami-own="">
+            <span className={styles['overview-key']} data-jiragami-own="">
+              {issueKey}
+            </span>
+            {tags ? <TitleBadges tags={tags} settings={input.titleTags} /> : null}
+          </span>
+          {release ? (
+            <span className={styles['release-note']} data-jiragami-own="">
+              {`Released in ${release.name}`}
+            </span>
+          ) : null}
+          <span className={styles['overview-summary']} title={summary} data-jiragami-own="">
+            {tags ? <TitleRest tags={tags} removePrefixes={input.titleTags.removePrefixes} /> : summary}
+          </span>
+        </IssueLink>
+
+        <span className={styles['overview-end']} data-jiragami-own="">
+          {info?.status && (
+            <span className={badge} title={info.status} data-jiragami-own="">
+              {info.status}
+            </span>
+          )}
+          <Avatar person={info?.assignee ?? null} />
+        </span>
+      </div>
     </li>
   )
 }
@@ -128,10 +87,7 @@ function SubtaskItem({
 /** A flat list ordered by board column, with unknown columns last. */
 export function SubtaskList({ input }: { input: SubtaskListInput }): JSX.Element {
   const seen = new Set<string>()
-  const current = input.groups.find((group) => group.id === input.currentId)
   const items: JSX.Element[] = []
-  /** The subtasks that a move to the current column would change. */
-  const elsewhere: string[] = []
 
   for (const group of input.groups) {
     for (const key of group.keys) {
@@ -140,13 +96,7 @@ export function SubtaskList({ input }: { input: SubtaskListInput }): JSX.Element
       }
       seen.add(key)
 
-      const target = input.onMove && current && group !== current ? current : undefined
-
-      if (target) {
-        elsewhere.push(key)
-      }
-
-      items.push(<SubtaskItem key={key} issueKey={key} input={input} target={target} onMove={input.onMove} />)
+      items.push(<SubtaskItem key={key} issueKey={key} input={input} />)
     }
   }
 
@@ -160,21 +110,6 @@ export function SubtaskList({ input }: { input: SubtaskListInput }): JSX.Element
           {input.completed}
         </span>
       </div>
-      {current && elsewhere.length > 1 ? (
-        <button
-          type="button"
-          className={styles['list-move-all']}
-          data-jiragami-nav=""
-          data-jiragami-own=""
-          onClick={(event) => {
-            event.preventDefault()
-            input.close()
-            input.onMove?.(elsewhere)
-          }}
-        >
-          {`Move all to ${current.name}`}
-        </button>
-      ) : null}
       <ul className={`${styles.rows} ${styles['overview-items']}`} data-jiragami-own="">
         {items}
       </ul>

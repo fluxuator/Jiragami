@@ -1,4 +1,4 @@
-/* The subtask list, the move popover and the board menu: fixed header and footer, the list scrolls. */
+/* The subtask list and the board menu: fixed header and footer, the list scrolls. */
 .popover {
   position: fixed;
   z-index: 700;
@@ -31,82 +31,9 @@
   font-weight: 600;
   color: var(--ds-text-subtle, #44546f);
 }
-.popover-header {
-  border-bottom: 1px solid var(--ds-border, #091e4224);
-}
-.select-all {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 12px 6px;
-  color: var(--ds-text-subtle, #44546f);
-}
-.popover-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin: 0;
-  padding: 4px 8px;
-  overflow: auto;
-  list-style: none;
-}
-.move-row {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-items: center;
-}
-.move-row + .move-row {
-  border-top: 1px solid var(--ds-border, #091e4224);
-}
-.pick {
-  display: flex;
-  justify-content: center;
-}
 .check {
   margin: 0;
   accent-color: var(--ds-background-brand-bold, #0c66e4);
-}
-.reason {
-  grid-column: 2;
-  padding: 0 4px 6px;
-  font-size: 11px;
-  color: var(--ds-text-subtlest, #626f86);
-}
-.failed .reason {
-  color: var(--ds-text-danger, #ae2e24);
-}
-.destination-label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--ds-border, #091e4224);
-  font-weight: 600;
-  color: var(--ds-text-subtle, #44546f);
-}
-.destination {
-  height: 28px;
-  padding: 0 6px;
-  border: 1px solid var(--ds-border-input, #8590a2);
-  border-radius: 3px;
-  background: var(--ds-background-input, #fff);
-  color: var(--ds-text, #172b4d);
-  font: inherit;
-  font-weight: 400;
-}
-.move-note {
-  margin: 0 12px 8px;
-  color: var(--ds-text-subtlest, #626f86);
-}
-.popover-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--ds-border, #091e4224);
-}
-.selected {
-  flex: 1;
-  color: var(--ds-text-subtlest, #626f86);
 }
 .button {
   all: unset;

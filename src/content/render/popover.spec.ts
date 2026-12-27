@@ -130,18 +130,6 @@ describe(openPopover, () => {
     popover.reposition()
     expect(popover.root.isConnected).toBe(false)
   })
-
-  it('stays open while it is busy, also when its anchor is gone', () => {
-    const anchor = anchorAt({})
-    const popover = openPopover({ anchor, label: 'x', content: content() })
-
-    popover.busy = true
-    anchor.remove()
-    popover.reposition()
-    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
-
-    expect(popover.root.isConnected).toBe(true)
-  })
 })
 
 describe(showToast, () => {

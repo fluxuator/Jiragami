@@ -2,7 +2,6 @@ import { toInfo } from 'content/issue-info'
 import {
   childList,
   clearIssueData,
-  invalidate,
   issueInfo,
   loadChildren,
   loadIssues,
@@ -124,17 +123,6 @@ describe(loadIssues, () => {
     time += 2
     await loadIssues(['AB-1'], [only])
 
-    expect(only.calls).toBe(2)
-  })
-
-  it('asks again after a ticket is invalidated (its card moved)', async () => {
-    const only = works('only')
-
-    await loadIssues(['AB-2'], [only])
-    invalidate(['AB-2'])
-
-    expect(issueInfo('AB-2')).toBeUndefined()
-    await loadIssues(['AB-2'], [only])
     expect(only.calls).toBe(2)
   })
 
@@ -300,16 +288,6 @@ describe(loadChildren, () => {
     vi.stubGlobal('fetch', fetchMock)
     await Promise.all([loadChildren(['AB-1']), loadChildren(['AB-1'])])
     expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('asks again for the list of a parent whose subtask was invalidated', async () => {
-    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(page([issue('AB-2', 'AB-1')])))
-
-    vi.stubGlobal('fetch', fetchMock)
-    await loadChildren(['AB-1'])
-    invalidate(['AB-2'])
-
-    expect(childList('AB-1')).toBeUndefined()
   })
 
   it('asks again for the subtask lists after markStale, and keeps the old list until then', async () => {
