@@ -15,7 +15,7 @@ afterEach(() => vi.useRealTimers())
 
 describe(useLogoPreview, () => {
   it('folds the logo to gray and unfolds it again, 100 ms for each frame', async () => {
-    const { result } = renderHook(() => useLogoPreview('blue', true))
+    const { result, unmount } = renderHook(() => useLogoPreview('blue', true))
     const seen: string[] = []
 
     await act(() => result.current.play())
@@ -28,5 +28,8 @@ describe(useLogoPreview, () => {
 
     expect(seen).toEqual([...unfold.toReversed(), ...unfold.slice(1)])
     expect(shown(result.current.logo)).toBe('still')
+
+    // Preact runs effect cleanups after paint. Without act they can run after jsdom is gone.
+    await act(() => unmount())
   })
 })

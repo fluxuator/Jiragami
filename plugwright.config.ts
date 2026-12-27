@@ -5,7 +5,6 @@ import { loadDevProfile } from './scripts/dev-profile.ts'
 import { manifest } from './src/manifest.ts'
 
 const root = import.meta.dirname
-const src = (dir: string): string => resolve(root, 'src', dir)
 
 export default defineExtension({
   manifest,
@@ -20,8 +19,14 @@ export default defineExtension({
       const stubs = dev
         ? []
         : [
-            { find: /^shared\/dev-profile$/, replacement: resolve(root, 'src/shared/dev-profile.stub.ts') },
-            { find: /^options\/dev-profile$/, replacement: resolve(root, 'src/options/dev-profile.stub.ts') },
+            {
+              find: /^shared\/dev-profile$/,
+              replacement: resolve(root, 'src/shared/dev-profile.stub.ts'),
+            },
+            {
+              find: /^options\/dev-profile$/,
+              replacement: resolve(root, 'src/options/dev-profile.stub.ts'),
+            },
           ]
 
       return {
@@ -39,18 +44,19 @@ export default defineExtension({
             },
           },
         ],
-        define: { JIRAGAMI_DEV_PROFILE: JSON.stringify(dev ? loadDevProfile(root) : null) },
+        define: {
+          JIRAGAMI_DEV_PROFILE: JSON.stringify(dev ? loadDevProfile(root) : null),
+        },
         resolve: {
+          // The aliases live in tsconfig.json. The ones here come first and win.
+          tsconfigPaths: true,
           alias: [
             ...stubs,
-            { find: 'shared', replacement: src('shared') },
-            { find: 'background', replacement: src('background') },
-            { find: 'options', replacement: src('options') },
-            { find: 'popup', replacement: src('popup') },
             // The color frames of the logo. With the slash: Vite's own output folder has the same name.
-            { find: /^assets\/(?=frames\/)/, replacement: `${resolve(root, 'assets')}/` },
-            // The settings page shows the title prefix badges with the renderer of the board.
-            { find: 'content', replacement: src('content') },
+            {
+              find: /^assets\/(?=frames\/)/,
+              replacement: `${resolve(root, 'assets')}/`,
+            },
           ],
         },
       }
