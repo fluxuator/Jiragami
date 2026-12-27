@@ -14,7 +14,7 @@ const settings = (display: TitleTagSettings['display']): TitleTagSettings => ({
   display,
 })
 
-describe('densityFor', () => {
+describe(densityFor, () => {
   const widths = { full: 200, compact: 120 }
 
   it('keeps individual badges full at every width', () => {
@@ -79,7 +79,7 @@ function badgeRoot(): HTMLElement {
   return root
 }
 
-describe('attachTitleDensity', () => {
+describe(attachTitleDensity, () => {
   beforeEach(() => {
     clearTitleDensityCache()
     FakeResizeObserver.instances = []
@@ -171,7 +171,7 @@ describe('attachTitleDensity', () => {
   })
 })
 
-describe('showSegments', () => {
+describe(showSegments, () => {
   const root = (): HTMLElement => {
     const element = document.createElement('span')
 
@@ -202,6 +202,25 @@ describe('showSegments', () => {
     showSegments(element, [30, 30, 30, 30], 200)
     expect(shown(element)).toEqual(['WEB', 'API', 'IOS', 'BE'])
     expect(more.hidden).toBe(true)
+  })
+
+  it('cuts long labels before it hides one behind "+N"', () => {
+    const element = root()
+    const badges = [...element.querySelectorAll<HTMLElement>('[data-jiragami-text]')]
+    const cuts = (): string[] => badges.map((badge) => badge.style.maxWidth)
+
+    showSegments(element, [30, 100, 30, 30], 170)
+    expect(shown(element)).toEqual(['WEB', 'API', 'IOS', 'BE'])
+    expect(cuts()).toEqual(['', '80px', '', ''])
+    expect(badges[1]!.title).toBe('API')
+
+    showSegments(element, [100, 100, 100, 100], 150)
+    expect(shown(element)).toEqual(['WEB', 'API'])
+    expect(cuts()).toEqual(['61px', '61px', '', ''])
+
+    showSegments(element, [30, 100, 30, 30], 300)
+    expect(cuts()).toEqual(['', '', '', ''])
+    expect(badges[1]!.title).toBe('')
   })
 
   it('shows only the count when not even one segment fits beside it', () => {

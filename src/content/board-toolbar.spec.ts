@@ -2,7 +2,7 @@ import { findToolbar } from 'content/board-toolbar'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-describe('findToolbar', () => {
+describe(findToolbar, () => {
   beforeEach(() => {
     document.body.innerHTML = readFileSync(join(import.meta.dirname, '__fixtures__/toolbar-2026-12.html'), 'utf8')
   })

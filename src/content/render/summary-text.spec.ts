@@ -18,7 +18,7 @@ const group = (patch: Partial<ParentGroup> = {}): ParentGroup => ({
   ...patch,
 })
 
-describe('countText', () => {
+describe(countText, () => {
   it('names the total, with the singular for one', () => {
     expect(countText(group())).toBe('5 subtasks')
     expect(countText(group({ total: 1 }))).toBe('1 subtask')
@@ -30,7 +30,7 @@ describe('countText', () => {
   })
 })
 
-describe('shortKey', () => {
+describe(shortKey, () => {
   it('drops the project of the parent and keeps other projects', () => {
     expect(shortKey('DEMO-3981', 'DEMO-3978')).toBe('3981')
     expect(shortKey('OPS-12', 'DEMO-3978')).toBe('OPS-12')

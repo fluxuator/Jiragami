@@ -18,7 +18,7 @@ const keys = (cards: BoardCard[]): string[] => cards.map((card) => card.key)
 const orders = (): string[] =>
   [...document.querySelectorAll<HTMLElement>('[role="listitem"]')].map((item) => item.style.order)
 
-describe('createBoardOrder', () => {
+describe(createBoardOrder, () => {
   it('shows the gathered cards right after their parent, without moving any node', () => {
     const cards = draw(['A', 'P', 'B', 'S1', 'S2', '+'])
     const order = createBoardOrder()

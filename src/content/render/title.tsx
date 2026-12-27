@@ -33,6 +33,7 @@ export function TitleBadgesView({ tags, settings, rootRef }: BadgeProps): JSX.El
       aria-hidden="true"
       data-jiragami-own=""
       data-density={initial}
+      data-size={settings.size}
       ref={rootRef}
     >
       <span className={tagStyles['tag-track']} data-jiragami-own="">

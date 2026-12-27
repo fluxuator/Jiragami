@@ -3,6 +3,7 @@
 /* Dark page. The Jira tokens give the title tag badges their dark colors, as on a dark Jira board. */
 :root:global(.dark) {
   --ds-background-neutral: #a1bdd914;
+  --ds-background-neutral-hovered: #a6c5e229;
   --ds-surface-sunken: #161a1d;
   --ds-text-subtle: #9fadbc;
   --ds-border: #a6c5e229;
@@ -98,34 +99,13 @@ fieldset:disabled {
   cursor: pointer;
 }
 
-.privacy {
-  display: block;
-  margin: 12px auto 0;
-}
-
 .picker-head,
-.rule-actions,
-.dialog-actions {
+.rule-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-top: 12px;
-}
-
-.dialog-actions {
-  justify-content: flex-end;
-}
-
-dialog {
-  max-width: min(420px, 95vw);
-  color: inherit;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-dialog::backdrop {
-  background: #12192866;
 }
 
 /* Allowed websites */
@@ -463,7 +443,7 @@ dialog::backdrop {
   position: sticky;
   top: 16px;
   align-self: start;
-  margin-top: 0;
+  margin-top: 16px;
   padding: 0 12px 12px;
   border: 0;
   border-radius: 12px;
@@ -479,6 +459,8 @@ dialog::backdrop {
   }
   .split > .preview {
     position: static;
+    /* Stacked, the grid gap already keeps it apart from the settings. */
+    margin-top: 0;
   }
 }
 .formats {
@@ -638,4 +620,49 @@ dialog::backdrop {
 }
 .rule-table td {
   font-size: 13px;
+}
+
+/* The prefix settings fold to nothing while the feature is off. */
+.collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.2s ease;
+}
+.collapse > div {
+  min-height: 0;
+  transition: overflow 0s 0.2s allow-discrete;
+}
+.collapse.closed {
+  grid-template-rows: 0fr;
+}
+/* Nothing follows the switch then, so its divider goes too. */
+:global(.pref-item):has(+ .closed) {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* Clip only while folding or folded: open, the pickers and the sticky preview reach outside. */
+.collapse.closed > div {
+  overflow: clip;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .collapse,
+  .collapse > div {
+    transition: none;
+  }
+}
+
+/* The sections of the Preferences card: a divider and one spacing between them, no borders of their own. */
+.section + .section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.section h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.section > h3 {
+  margin-bottom: 8px;
 }

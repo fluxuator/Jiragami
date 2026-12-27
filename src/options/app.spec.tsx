@@ -49,6 +49,16 @@ describe('settings page', () => {
     vi.unstubAllGlobals()
   })
 
+  it('opens the privacy statement from the shared footer while no policy page exists', async () => {
+    setUp()
+
+    const footer = await screen.findByRole('navigation', { name: 'Project links' })
+
+    expect(within(footer).getByRole('link', { name: 'Website' }).getAttribute('href')).toBe('https://shkodiak.com')
+    fireEvent.click(within(footer).getByRole('button', { name: 'Privacy policy' }))
+    expect(await screen.findByRole('dialog', { name: 'Privacy' })).toBeDefined()
+  })
+
   it('shows a short empty state, not an empty table, for a group without rules', async () => {
     setUp()
 
@@ -58,6 +68,57 @@ describe('settings page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add rule to Applications' }))
     expect(await screen.findByRole('table', { name: 'Applications' })).toBeDefined()
+  })
+
+  it('keeps the size that a layout shows when the layout changes', async () => {
+    const fake = setUp({ titleTags: { enabled: true, rules: [rule], display: 'compact' } })
+    const radio = (group: string, name: string): HTMLInputElement =>
+      within(screen.getByRole('radiogroup', { name: group })).getByRole<HTMLInputElement>('radio', { name })
+
+    await screen.findByRole('radiogroup', { name: 'Badge size' })
+    expect(radio('Badge size', 'Small').checked).toBe(true)
+
+    fireEvent.click(radio('Badge appearance', 'Individual'))
+    await waitFor(() => expect((fake.sync.titleTags as { size: string }).size).toBe('small'))
+
+    fireEvent.click(radio('Badge size', 'Normal'))
+    await waitFor(() => expect((fake.sync.titleTags as { size: string }).size).toBe('normal'))
+  })
+
+  it('selects no size while the automatic layout uses both', async () => {
+    setUp()
+
+    const sizes = within(await screen.findByRole('radiogroup', { name: 'Badge size' })).getAllByRole<HTMLInputElement>(
+      'radio'
+    )
+
+    expect(sizes.map((size) => size.checked)).toEqual([false, false])
+  })
+
+  it('collapses the prefix settings while off, and keeps every rule', async () => {
+    const fake = setUp({ titleTags: { enabled: false, rules: [rule] } })
+    const toggle = await screen.findByRole('checkbox', { name: 'Enable title prefixes' })
+    const collapsed = (): boolean => screen.getByText('2. Badge rules').matches('[inert] *')
+
+    expect(collapsed()).toBe(true)
+
+    fireEvent.click(toggle)
+    await waitFor(() => expect((fake.sync.titleTags as { enabled: boolean }).enabled).toBe(true))
+    expect(collapsed()).toBe(false)
+    expect(storedRules(fake)).toHaveLength(1)
+  })
+
+  it('keeps appearance, status changes and the toolbar icon as sections of one card', async () => {
+    setUp()
+
+    const sections = await Promise.all(
+      ['Appearance', 'Subtask status changes', 'Toolbar icon'].map((name) => screen.findByRole('region', { name }))
+    )
+
+    expect(within(sections[0]!).getByText('System follows the theme of your operating system.')).toBeDefined()
+    expect(within(sections[1]!).getByRole('checkbox', { name: 'Enable subtask status changes' })).toBeDefined()
+    expect(within(sections[2]!).getByRole('checkbox', { name: 'Animate toolbar icon' })).toBeDefined()
+    expect(screen.queryByText('Subtasks')).toBeNull()
   })
 
   it('turns a site off and keeps it in the list', async () => {

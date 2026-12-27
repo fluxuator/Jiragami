@@ -2,6 +2,8 @@
 import { PREFIX_ICON_IDS } from './prefix-icon-ids.ts'
 import { regexError } from './title-prefix-regex.ts'
 import {
+  BADGE_SIZES,
+  BadgeSize,
   DEFAULT_TITLE_TAGS,
   MAX_RULE_LABEL,
   MAX_RULE_PREFIX,
@@ -85,6 +87,7 @@ const OPTIONS = [
   'enabled',
   'showIcons',
   'display',
+  'size',
   'detection',
   'format',
   'groupNames',
@@ -213,6 +216,7 @@ function parseLongFile(raw: unknown): TitleTagSettings {
     enabled: bool(value.enabled, 'titlePrefixes.enabled'),
     showIcons: bool(value.showIcons, 'titlePrefixes.showIcons'),
     display: oneOf<TitleTagDisplay>(TITLE_TAG_DISPLAYS, value.display, 'titlePrefixes.display'),
+    ...(value.size === undefined ? {} : { size: oneOf<BadgeSize>(BADGE_SIZES, value.size, 'titlePrefixes.size') }),
     detection: oneOf<PrefixDetection>(PREFIX_DETECTIONS, value.detection, 'titlePrefixes.detection'),
     format: value.format === undefined ? DEFAULT_TITLE_TAGS.format : parseFormat(value.format),
     groupNames: value.groupNames === undefined ? DEFAULT_TITLE_TAGS.groupNames : parseGroupNames(value.groupNames),

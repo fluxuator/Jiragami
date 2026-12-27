@@ -33,6 +33,8 @@ runs the full CI-style gate in order. Quality limits live in `eslint.config.mjs`
   see the names unscoped (`vitest.config.ts`).
 - Use path aliases (`shared/`, `content/`, ...), not relative imports. Specs are `*.spec.ts` next to the code.
 - Write the test first. Do not test plain config rules.
+- In `describe`, pass the function or class itself (`describe(useTheme, ...)`), not its name as text. Lint fixes this.
+  After a change of titles, check that no test name is empty or `undefined`.
 - No em dashes or en dashes anywhere. Use a hyphen.
 - The Git host is GitHub. Use `gh`.
 - Commit, push and merge only when the user asks.

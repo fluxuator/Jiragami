@@ -6,7 +6,7 @@ afterEach(() => {
   delete document.documentElement.dataset.jiragamiApi
 })
 
-describe('jiraFacts', () => {
+describe(jiraFacts, () => {
   it('names the Jira build and what Jiragami uses, and never the site', () => {
     document.head.innerHTML = '<meta name="ajs-build-number" content="100300">'
     document.documentElement.dataset.jiragamiAdapter = 'board-2026-12'

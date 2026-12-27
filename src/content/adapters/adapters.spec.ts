@@ -105,7 +105,7 @@ describe('board-2026-12', () => {
   })
 })
 
-describe('detectAdapter', () => {
+describe(detectAdapter, () => {
   // A markup where Jira no longer marks the column: the board adapter finds nothing, the list items remain.
   const renamed = (): string => fixture(WRAPPER).replaceAll('data-board-column-index', 'data-column-slot')
 

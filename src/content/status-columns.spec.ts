@@ -20,7 +20,7 @@ function setup(load: (id: string) => Promise<Map<string, Set<string>> | null>) {
   }
 }
 
-describe('createStatusColumns', () => {
+describe(createStatusColumns, () => {
   it('asks once per board, and draws again when the answer comes', async () => {
     const load = vi.fn(() => Promise.resolve(CONFIG))
     const { read, redraw } = setup(load)

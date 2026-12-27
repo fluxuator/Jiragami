@@ -1,5 +1,5 @@
 import { parseTitleTagFile, titleTagFile } from 'shared/title-prefix-file'
-import { DEFAULT_TITLE_TAGS } from 'shared/title-prefixes'
+import { DEFAULT_TITLE_TAGS, parseTitleTagSettings } from 'shared/title-prefixes'
 
 const tags = {
   ...DEFAULT_TITLE_TAGS,
@@ -12,6 +12,16 @@ describe('title prefix rule file', () => {
     const read = parseTitleTagFile(JSON.parse(titleTagFile(tags)))
 
     expect(read).toStrictEqual({ ...tags, rules: [{ ...tags.rules[0], id: 'rule-1' }] })
+  })
+
+  it('keeps the chosen badge size, and no size while none is chosen', () => {
+    const read = (value: object): unknown => parseTitleTagFile(JSON.parse(titleTagFile({ ...tags, ...value }))).size
+
+    expect(read({ size: 'small' })).toBe('small')
+    expect(read({})).toBeUndefined()
+    expect(parseTitleTagSettings({ ...tags, size: 'normal' }).size).toBe('normal')
+    expect(parseTitleTagSettings({ ...tags, size: 'huge' })).not.toHaveProperty('size')
+    expect(parseTitleTagSettings(tags)).not.toHaveProperty('size')
   })
 
   it.each([

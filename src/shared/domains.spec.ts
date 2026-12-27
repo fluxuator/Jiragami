@@ -1,6 +1,6 @@
 import { isListed, matchesSite, parseSite, readSite, storedEntry, toMatchPattern } from 'shared/domains'
 
-describe('parseSite', () => {
+describe(parseSite, () => {
   it.each([
     ['team.atlassian.net', 'team.atlassian.net', false],
     [' HTTPS://Team.Atlassian.net/browse/ABC-1?x=1 ', 'team.atlassian.net', false],
@@ -31,7 +31,7 @@ describe('parseSite', () => {
   })
 })
 
-describe('readSite', () => {
+describe(readSite, () => {
   it('rejects an exact host that a listed wildcard already covers', () => {
     expect(readSite('team.atlassian.net', ['*.atlassian.net'])).toEqual({
       error: '*.atlassian.net already includes this site.',
@@ -53,7 +53,7 @@ describe('readSite', () => {
   })
 })
 
-describe('matchesSite', () => {
+describe(matchesSite, () => {
   it('covers the hosts under a wildcard, but not the parent itself or a look-alike', () => {
     expect(matchesSite('*.atlassian.net', 'team.atlassian.net')).toBe(true)
     expect(matchesSite('*.atlassian.net', 'a.b.atlassian.net')).toBe(true)
@@ -70,14 +70,14 @@ describe('matchesSite', () => {
   })
 })
 
-describe('isListed', () => {
+describe(isListed, () => {
   it('lists a host when one entry covers it', () => {
     expect(isListed(['*.atlassian.net'], 'team.atlassian.net')).toBe(true)
     expect(isListed(['x.example.com'], 'team.atlassian.net')).toBe(false)
   })
 })
 
-describe('storedEntry', () => {
+describe(storedEntry, () => {
   it('keeps old values that still parse, in canonical form', () => {
     expect(storedEntry('Team.Atlassian.net')).toBe('team.atlassian.net')
     expect(storedEntry('https://*.atlassian.net/*')).toBe('*.atlassian.net')

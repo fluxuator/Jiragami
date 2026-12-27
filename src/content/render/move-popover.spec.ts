@@ -77,7 +77,7 @@ const settle = (): Promise<void> =>
     setTimeout(resolve, 0)
   })
 
-describe('makeMoveContent', () => {
+describe(makeMoveContent, () => {
   it('says that it loads, and allows nothing before the transitions are known', () => {
     const { element } = setup({ load: () => new Promise<never>(() => {}) })
 

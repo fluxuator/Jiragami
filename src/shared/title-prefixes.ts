@@ -1,4 +1,6 @@
 import {
+  BADGE_SIZES,
+  BadgeSize,
   DEFAULT_TITLE_TAGS,
   PREFIX_DETECTIONS,
   PREFIX_SEPARATORS,
@@ -125,6 +127,10 @@ function groupNamesFrom(raw: unknown): TitleTagSettings['groupNames'] {
   return [name(0), name(1)]
 }
 
+/** No entry while the user has not chosen a size. */
+const sizeFrom = (raw: unknown): Pick<TitleTagSettings, 'size'> =>
+  BADGE_SIZES.includes(raw as BadgeSize) ? { size: raw as BadgeSize } : {}
+
 /** Reads old title tag settings without bringing old organization defaults into production. */
 function migrateLegacy(old: Record<string, unknown>): TitleTagSettings {
   return {
@@ -152,6 +158,7 @@ export function parseTitleTagSettings(raw: unknown): TitleTagSettings {
     display: TITLE_TAG_DISPLAYS.includes(value.display as TitleTagDisplay)
       ? (value.display as TitleTagDisplay)
       : DEFAULT_TITLE_TAGS.display,
+    ...sizeFrom(value.size),
     detection: PREFIX_DETECTIONS.includes(value.detection as PrefixDetection)
       ? (value.detection as PrefixDetection)
       : DEFAULT_TITLE_TAGS.detection,

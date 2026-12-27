@@ -29,7 +29,7 @@ function input(cards: CardPlace[], patch: Partial<GroupInput> = {}): GroupInput 
   return { cards, info: () => info('todo'), children: () => undefined, ...patch }
 }
 
-describe('groupCards', () => {
+describe(groupCards, () => {
   it('groups subtasks in the column and swimlane of the parent, in Jira order', () => {
     const result = groupCards(input([card('A-1', null), card('A-3', 'A-1'), card('A-2', 'A-1')]))
 

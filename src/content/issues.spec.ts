@@ -61,7 +61,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('toInfo', () => {
+describe(toInfo, () => {
   it('takes the category from the status category, not from the status name', () => {
     expect(toInfo('AB-1', issue('AB-1', undefined, 'done').fields)).toMatchObject({
       status: 'Localized status',
@@ -105,7 +105,7 @@ describe('toInfo', () => {
   })
 })
 
-describe('loadIssues', () => {
+describe(loadIssues, () => {
   it('stores the data and asks only for unknown keys', async () => {
     const only = works('only')
 
@@ -248,7 +248,7 @@ describe('loadIssues', () => {
   })
 })
 
-describe('loadChildren', () => {
+describe(loadChildren, () => {
   it('stores the subtasks of each parent as a complete list', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(page([issue('AB-2', 'AB-1'), issue('AB-3', 'AB-1')])))
 

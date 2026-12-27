@@ -43,7 +43,7 @@ async function run(call: Promise<void>, ms = 20 * FRAME_DELAY_MS): Promise<void>
   await call
 }
 
-describe('createAnimator', () => {
+describe(createAnimator, () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })

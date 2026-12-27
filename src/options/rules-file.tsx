@@ -1,4 +1,4 @@
-import { Ask } from 'options/confirm-dialog'
+import { Ask } from '@fluxuator/plugwright/ui'
 import { JSX } from 'preact'
 import { useRef, useState } from 'preact/hooks'
 import { parseTitleTagFile, titleTagFile } from 'shared/title-prefix-file'

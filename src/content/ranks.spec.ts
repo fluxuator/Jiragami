@@ -12,7 +12,7 @@ const bodyAt = (request: Mock, index: number): unknown => {
 const reply = (status: number, body?: unknown): Response =>
   new Response(body === undefined ? null : JSON.stringify(body), { status })
 
-describe('rankAfter', () => {
+describe(rankAfter, () => {
   it('puts one issue after the anchor with the Jira Agile rank endpoint', async () => {
     const request = vi.fn().mockResolvedValue(reply(204))
 
@@ -34,7 +34,7 @@ describe('rankAfter', () => {
   })
 })
 
-describe('gatherUnderParent', () => {
+describe(gatherUnderParent, () => {
   it('moves each subtask after the previous one, starting at the parent', async () => {
     const request = vi.fn().mockResolvedValue(reply(204))
 

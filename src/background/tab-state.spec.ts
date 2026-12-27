@@ -7,7 +7,7 @@ const settings = (patch: Partial<Settings> = {}): Settings => ({
   ...patch,
 })
 
-describe('iconState', () => {
+describe(iconState, () => {
   it('is active on a configured site with a board', () => {
     expect(iconState(settings(), { host: 'a.atlassian.net', found: true, reducedMotion: false })).toBe('active')
   })
@@ -50,7 +50,7 @@ describe('iconState', () => {
   })
 })
 
-describe('parseTabRecords', () => {
+describe(parseTabRecords, () => {
   it('keeps valid records and drops garbage', () => {
     expect(
       parseTabRecords({

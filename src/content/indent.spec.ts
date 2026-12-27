@@ -31,7 +31,7 @@ const stacked = (rows: Row[]): string[] => {
   return rows.map(([key]) => key).filter((key) => stackedKey(key, read))
 }
 
-describe('indentAdjacentCards', () => {
+describe(indentAdjacentCards, () => {
   beforeEach(clearIndents)
 
   it('marks the whole block under the parent, not only its first subtask', () => {

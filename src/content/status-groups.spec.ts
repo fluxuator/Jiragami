@@ -13,7 +13,7 @@ const info = (statusId: string | null, status: string, category: IssueInfo['cate
     assignee: null,
   }) satisfies IssueInfo
 
-describe('statusGroups', () => {
+describe(statusGroups, () => {
   it('groups by the real status, with its name and count, done last', () => {
     const data = new Map([
       ['A-1', info('3', 'Done', 'done')],
@@ -50,7 +50,7 @@ describe('statusGroups', () => {
   })
 })
 
-describe('toneOf', () => {
+describe(toneOf, () => {
   it('uses the native Jira status color first', () => {
     expect(toneOf(info('1', 'Blocked', 'progress', 'green'))).toBe('success')
     expect(toneOf(info('1', 'Doing', 'todo', 'yellow'))).toBe('information')

@@ -14,7 +14,7 @@ beforeEach(() => {
   clearBoardConfig()
 })
 
-describe('boardIdOf', () => {
+describe(boardIdOf, () => {
   it('reads the board id from the path', () => {
     expect(boardIdOf('/jira/software/c/projects/DEMO/boards/268')).toBe('268')
     expect(boardIdOf('/jira/software/projects/DEMO/boards/268/backlog')).toBe('268')
@@ -22,7 +22,7 @@ describe('boardIdOf', () => {
   })
 })
 
-describe('columnStatuses', () => {
+describe(columnStatuses, () => {
   it('orders filtered-out statuses using the displayed board columns', () => {
     const config = new Map([
       ['backlog', new Set(['a'])],

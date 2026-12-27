@@ -38,7 +38,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'innerHeight', { value: 300, configurable: true })
 })
 
-describe('openPopover', () => {
+describe(openPopover, () => {
   it('opens under its anchor as a labeled dialog and focuses the first item', () => {
     const anchor = anchorAt({ left: 20, bottom: 40, top: 20 })
     const popover = openPopover({ anchor, label: '2 subtasks in To Do', content: content() })
@@ -144,7 +144,7 @@ describe('openPopover', () => {
   })
 })
 
-describe('showToast', () => {
+describe(showToast, () => {
   it('shows one polite status message, and removes it after some seconds', () => {
     vi.useFakeTimers()
     showToast('4 subtasks moved to In Progress.')
