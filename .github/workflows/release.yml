@@ -20,6 +20,8 @@ jobs:
     name: Publish release
     needs: [ci]
     environment: release
+    outputs:
+      tag: ${{ steps.released.outputs.tag }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -43,3 +45,37 @@ jobs:
       - run: npx --no-install semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Empty when this commit has no release. A repeated run signs the existing release again.
+      - id: released
+        run: echo "tag=$(git tag --points-at HEAD)" >> "$GITHUB_OUTPUT"
+
+  # Apart from the publishing job, so that the signing rights never meet the installed dependencies.
+  attest:
+    name: Sign the release file
+    needs: [release]
+    # Attestations need a public repository.
+    if: needs.release.outputs.tag != '' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      # The file as users download it, not a second build of it.
+      - run: gh release download "$TAG" --pattern 'jiragami-*.zip'
+
+      - id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: jiragami-*.zip
+
+      - run: |
+          cp "$BUNDLE" "jiragami-$TAG.intoto.jsonl"
+          gh release upload "$TAG" "jiragami-$TAG.intoto.jsonl" --clobber
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
