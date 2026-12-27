@@ -8,6 +8,7 @@ import {
   MAX_RULE_LABEL,
   MAX_RULE_PREFIX,
   MAX_RULES,
+  NEUTRAL_COLOR,
   PREFIX_COLORS,
   PREFIX_DETECTIONS,
   PREFIX_SEPARATORS,
@@ -140,7 +141,12 @@ function shortRules(value: unknown): PrefixRule[] {
 
     onlyKeys(fields, RULE_FIELDS, `${at}.`)
 
-    return parseRule({ icon: 'none', color: 'neutral', ...fields, id: `rule-${index + 1}`, prefix }, at, ids, prefixes)
+    return parseRule(
+      { icon: 'none', color: NEUTRAL_COLOR, ...fields, id: `rule-${index + 1}`, prefix },
+      at,
+      ids,
+      prefixes
+    )
   })
 }
 
@@ -153,7 +159,7 @@ export function titleTagFile(tags: TitleTagSettings): string {
         ...(group === undefined ? {} : { group }),
         ...(label === '' ? {} : { label }),
         ...(icon === 'none' ? {} : { icon }),
-        ...(color === 'neutral' ? {} : { color }),
+        ...(color === NEUTRAL_COLOR ? {} : { color }),
       },
     ])
   )

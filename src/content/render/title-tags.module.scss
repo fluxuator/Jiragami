@@ -11,50 +11,6 @@
   user-select: none;
   container-name: jiragami-title-badges;
   container-type: inline-size;
-  --jiragami-prefix-orange-bg: #ffebe6;
-  --jiragami-prefix-orange-fg: #b5481f;
-  --jiragami-prefix-orange-border: #ff9c66;
-  --jiragami-prefix-amber-bg: #fff2db;
-  --jiragami-prefix-amber-fg: #8a5a00;
-  --jiragami-prefix-amber-border: #f5c26b;
-  --jiragami-prefix-cyan-bg: #e0f7fb;
-  --jiragami-prefix-cyan-fg: #0e6479;
-  --jiragami-prefix-cyan-border: #6ed3e6;
-  --jiragami-prefix-pink-bg: #ffe9f3;
-  --jiragami-prefix-pink-fg: #9d2d64;
-  --jiragami-prefix-pink-border: #f39bc3;
-}
-:global(.dark) .tags,
-[data-color-mode='dark'] .tags,
-[data-theme='dark'] .tags {
-  --jiragami-prefix-orange-bg: #5c2416;
-  --jiragami-prefix-orange-fg: #ffb38a;
-  --jiragami-prefix-orange-border: #e57a3c;
-  --jiragami-prefix-amber-bg: #5a3b00;
-  --jiragami-prefix-amber-fg: #ffd27a;
-  --jiragami-prefix-amber-border: #c9911f;
-  --jiragami-prefix-cyan-bg: #0f3d47;
-  --jiragami-prefix-cyan-fg: #8fe3f3;
-  --jiragami-prefix-cyan-border: #4cb9cc;
-  --jiragami-prefix-pink-bg: #521c36;
-  --jiragami-prefix-pink-fg: #f6a9cb;
-  --jiragami-prefix-pink-border: #db6ea0;
-}
-@media (prefers-color-scheme: dark) {
-  .tags {
-    --jiragami-prefix-orange-bg: #5c2416;
-    --jiragami-prefix-orange-fg: #ffb38a;
-    --jiragami-prefix-orange-border: #e57a3c;
-    --jiragami-prefix-amber-bg: #5a3b00;
-    --jiragami-prefix-amber-fg: #ffd27a;
-    --jiragami-prefix-amber-border: #c9911f;
-    --jiragami-prefix-cyan-bg: #0f3d47;
-    --jiragami-prefix-cyan-fg: #8fe3f3;
-    --jiragami-prefix-cyan-border: #4cb9cc;
-    --jiragami-prefix-pink-bg: #521c36;
-    --jiragami-prefix-pink-fg: #f6a9cb;
-    --jiragami-prefix-pink-border: #db6ea0;
-  }
 }
 .tag-track {
   display: flex;
@@ -110,66 +66,125 @@
   --jiragami-badge-icon: 12px;
 }
 
-/* The twelve semantic colors of a prefix badge. */
-.color-neutral {
-  --jiragami-badge-bg: var(--ds-background-neutral-hovered, #091e4224);
-  --jiragami-badge-fg: var(--ds-text-subtle, #44546f);
-  --jiragami-badge-border: var(--ds-border, #091e4224);
-}
-.color-slate {
-  --jiragami-badge-bg: var(--ds-background-accent-gray-subtlest, #f1f2f4);
-  --jiragami-badge-fg: var(--ds-text-accent-gray, #44546f);
-  --jiragami-badge-border: var(--ds-border-accent-gray, #8590a2);
-}
-.color-red {
-  --jiragami-badge-bg: var(--ds-background-accent-red-subtlest, #ffeceb);
-  --jiragami-badge-fg: var(--ds-text-accent-red, #ae2e24);
-  --jiragami-badge-border: var(--ds-border-accent-red, #f87168);
-}
-.color-orange {
-  --jiragami-badge-bg: var(--jiragami-prefix-orange-bg);
-  --jiragami-badge-fg: var(--jiragami-prefix-orange-fg);
-  --jiragami-badge-border: var(--jiragami-prefix-orange-border);
-}
-.color-amber {
-  --jiragami-badge-bg: var(--jiragami-prefix-amber-bg);
-  --jiragami-badge-fg: var(--jiragami-prefix-amber-fg);
-  --jiragami-badge-border: var(--jiragami-prefix-amber-border);
-}
-.color-yellow {
-  --jiragami-badge-bg: var(--ds-background-accent-yellow-subtlest, #fff7d6);
-  --jiragami-badge-fg: var(--ds-text-accent-yellow, #7f5f01);
-  --jiragami-badge-border: var(--ds-border-accent-yellow, #e2b203);
-}
-.color-green {
-  --jiragami-badge-bg: var(--ds-background-accent-green-subtlest, #dcfff1);
-  --jiragami-badge-fg: var(--ds-text-accent-green, #216e4e);
-  --jiragami-badge-border: var(--ds-border-accent-green, #4bce97);
-}
-.color-teal {
-  --jiragami-badge-bg: var(--ds-background-accent-teal-subtlest, #e7f9ff);
-  --jiragami-badge-fg: var(--ds-text-accent-teal, #206a83);
-  --jiragami-badge-border: var(--ds-border-accent-teal, #6cc3e0);
-}
-.color-cyan {
-  --jiragami-badge-bg: var(--jiragami-prefix-cyan-bg);
-  --jiragami-badge-fg: var(--jiragami-prefix-cyan-fg);
-  --jiragami-badge-border: var(--jiragami-prefix-cyan-border);
-}
-.color-blue {
-  --jiragami-badge-bg: var(--ds-background-accent-blue-subtlest, #e9f2ff);
-  --jiragami-badge-fg: var(--ds-text-accent-blue, #0055cc);
-  --jiragami-badge-border: var(--ds-border-accent-blue, #85b8ff);
-}
-.color-purple {
-  --jiragami-badge-bg: var(--ds-background-accent-purple-subtlest, #f3f0ff);
-  --jiragami-badge-fg: var(--ds-text-accent-purple, #5e4db2);
-  --jiragami-badge-border: var(--ds-border-accent-purple, #b8acf6);
-}
-.color-pink {
-  --jiragami-badge-bg: var(--jiragami-prefix-pink-bg);
-  --jiragami-badge-fg: var(--jiragami-prefix-pink-fg);
-  --jiragami-badge-border: var(--jiragami-prefix-pink-border);
+/* The 60 colors of a prefix badge: ten Jira hues in six steps. The text is the hue itself, the background and the
+   border are tints of it. The dark values follow the Jira theme of the board and the .dark class of the settings page. */
+$hues: (
+  blue: (
+    #1558bc,
+    #123263,
+    #8fb8f6,
+    #cfe1fd,
+  ),
+  green: (
+    #216e4e,
+    #164b35,
+    #7ee2b8,
+    #baf3db,
+  ),
+  lime: (
+    #4c6b1f,
+    #37471f,
+    #b3df72,
+    #d3f1a7,
+  ),
+  teal: (
+    #206a83,
+    #164555,
+    #9dd9ee,
+    #c6edfb,
+  ),
+  yellow: (
+    #7f5f01,
+    #533f04,
+    #eed12b,
+    #f5e989,
+  ),
+  orange: (
+    #9e4c00,
+    #693200,
+    #fbc828,
+    #fce4a6,
+  ),
+  red: (
+    #ae2e24,
+    #5d1f1a,
+    #fd9891,
+    #ffd5d2,
+  ),
+  magenta: (
+    #943d73,
+    #50253f,
+    #f797d2,
+    #fdd0ec,
+  ),
+  purple: (
+    #803fa5,
+    #48245d,
+    #d8a0f7,
+    #eed7fc,
+  ),
+  gray: (
+    #505258,
+    #1e1f21,
+    #a9abaf,
+    #e2e3e4,
+  ),
+);
+/* Per step: the tint of the background, the strength of the border, and whether the text is the bolder Jira shade. */
+$steps: (
+  1: (
+    5%,
+    30%,
+    base,
+  ),
+  2: (
+    8%,
+    40%,
+    base,
+  ),
+  3: (
+    12%,
+    50%,
+    base,
+  ),
+  4: (
+    16%,
+    60%,
+    bolder,
+  ),
+  5: (
+    20%,
+    70%,
+    bolder,
+  ),
+  6: (
+    24%,
+    80%,
+    bolder,
+  ),
+);
+
+@each $hue, $tones in $hues {
+  @each $step, $values in $steps {
+    $background: nth($values, 1);
+    $border: nth($values, 2);
+    $light: if(nth($values, 3) == base, nth($tones, 1), nth($tones, 2));
+    $dark: if(nth($values, 3) == base, nth($tones, 3), nth($tones, 4));
+
+    .color-#{$hue}-#{$step} {
+      --jiragami-badge-bg: color-mix(in srgb, #{$light} #{$background}, transparent);
+      --jiragami-badge-fg: #{$light};
+      --jiragami-badge-border: color-mix(in srgb, #{$light} #{$border}, transparent);
+    }
+
+    :global(.dark) .color-#{$hue}-#{$step},
+    [data-color-mode='dark'] .color-#{$hue}-#{$step},
+    [data-theme='dark'] .color-#{$hue}-#{$step} {
+      --jiragami-badge-bg: color-mix(in srgb, #{$dark} #{$background}, transparent);
+      --jiragami-badge-fg: #{$dark};
+      --jiragami-badge-border: color-mix(in srgb, #{$dark} #{$border}, transparent);
+    }
+  }
 }
 
 /*

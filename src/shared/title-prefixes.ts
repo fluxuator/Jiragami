@@ -2,6 +2,7 @@ import {
   BADGE_SIZES,
   BadgeSize,
   DEFAULT_TITLE_TAGS,
+  NEUTRAL_COLOR,
   PREFIX_DETECTIONS,
   PREFIX_SEPARATORS,
   PrefixDetection,
@@ -27,6 +28,8 @@ import {
 export type {
   PrefixSeparator,
   PrefixColor,
+  PrefixHue,
+  PrefixShade,
   PrefixRule,
   RuleIconId,
   TitlePrefixMatch,
@@ -37,11 +40,15 @@ export type {
   UnknownPrefixMode,
 } from 'shared/title-prefix-types'
 export {
+  NEUTRAL_COLOR,
+  DEFAULT_AREA_COLOR,
   DEFAULT_PREFIX_REGEX,
   DEFAULT_TITLE_TAGS,
   PREFIX_COLORS,
   PREFIX_COLOR_LABELS,
   PREFIX_DETECTIONS,
+  PREFIX_HUES,
+  PREFIX_SHADES,
   PREFIX_SEPARATORS,
   SHORT_PREFIX,
   TITLE_PREFIX_VERSION,
@@ -73,7 +80,7 @@ function ruleFrom(value: unknown): PrefixRule | null {
     prefix,
     label,
     icon: isIcon(rule.icon) ? rule.icon : 'none',
-    color: isColor(rule.color) ? rule.color : 'neutral',
+    color: isColor(rule.color) ? rule.color : NEUTRAL_COLOR,
     ...(rule.group === 'application' ? { group: rule.group } : {}),
   }
 }

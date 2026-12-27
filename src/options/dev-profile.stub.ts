@@ -6,3 +6,8 @@ export function DevProfileAction(_props: DevProfileProps): null {
 
   return null
 }
+
+/** Production builds have no development profile help. */
+export function DevProfileHelp(): null {
+  return null
+}

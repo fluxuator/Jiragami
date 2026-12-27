@@ -129,7 +129,7 @@ describe('loadSettings dev profile seeds', () => {
     titlePrefixes: {
       ...DEFAULT_TITLE_TAGS,
       enabled: true,
-      rules: [{ id: 'profile-be', prefix: 'BE', label: '', icon: 'server', color: 'blue' }],
+      rules: [{ id: 'profile-be', prefix: 'BE', label: '', icon: 'server', color: 'blue-3' }],
     },
   }
 

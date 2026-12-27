@@ -7,36 +7,57 @@ export const MAX_RULE_PREFIX = 48
 export const MAX_RULE_LABEL = 48
 export const MAX_RULES = 200
 
-export const PREFIX_COLORS = [
-  'neutral',
-  'slate',
-  'red',
-  'orange',
-  'amber',
-  'yellow',
-  'green',
-  'teal',
-  'cyan',
+/** The ten hues of the Jira palette. Gray is the neutral one. */
+export const PREFIX_HUES = [
   'blue',
+  'green',
+  'lime',
+  'teal',
+  'yellow',
+  'orange',
+  'red',
+  'magenta',
   'purple',
-  'pink',
+  'gray',
 ] as const
-export type PrefixColor = (typeof PREFIX_COLORS)[number]
+export type PrefixHue = (typeof PREFIX_HUES)[number]
 
-export const PREFIX_COLOR_LABELS: Record<PrefixColor, string> = {
-  neutral: 'Neutral',
-  slate: 'Slate',
-  red: 'Red',
-  orange: 'Orange',
-  amber: 'Amber',
-  yellow: 'Yellow',
-  green: 'Green',
-  teal: 'Teal',
-  cyan: 'Cyan',
+/** Six steps per hue: 1 is the faintest, 6 the strongest. */
+export const PREFIX_SHADES = [1, 2, 3, 4, 5, 6] as const
+export type PrefixShade = (typeof PREFIX_SHADES)[number]
+
+export type PrefixColor = `${PrefixHue}-${PrefixShade}`
+
+const HUE_LABELS: Record<PrefixHue, string> = {
   blue: 'Blue',
+  green: 'Green',
+  lime: 'Lime',
+  teal: 'Teal',
+  yellow: 'Yellow',
+  orange: 'Orange',
+  red: 'Red',
+  magenta: 'Magenta',
   purple: 'Purple',
-  pink: 'Pink',
+  gray: 'Gray',
 }
+
+/** One row per step, one column per hue, so the picker reads like a color chart. */
+export const PREFIX_COLORS: readonly PrefixColor[] = PREFIX_SHADES.flatMap((shade) =>
+  PREFIX_HUES.map((hue): PrefixColor => `${hue}-${shade}`)
+)
+
+export const PREFIX_COLOR_LABELS: Record<PrefixColor, string> = Object.fromEntries(
+  PREFIX_COLORS.map((color) => {
+    const [hue, shade] = color.split('-') as [PrefixHue, string]
+
+    return [color, `${HUE_LABELS[hue]} ${shade}`]
+  })
+) as Record<PrefixColor, string>
+
+/** The quiet gray: a new Applications rule, a rule without a color, and a prefix without a rule. */
+export const NEUTRAL_COLOR: PrefixColor = 'gray-2'
+/** The color of a new Areas rule. */
+export const DEFAULT_AREA_COLOR: PrefixColor = 'blue-3'
 
 export const TITLE_TAG_DISPLAYS = ['auto', 'individual', 'compact'] as const
 export type TitleTagDisplay = (typeof TITLE_TAG_DISPLAYS)[number]

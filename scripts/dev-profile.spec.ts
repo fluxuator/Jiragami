@@ -16,7 +16,7 @@ const profile = {
     regex: '^\\[([^\\[\\]]+)\\]',
     unknown: 'neutral',
     removePrefixes: true,
-    rules: [{ id: 'profile-be', prefix: 'BE', label: 'Backend', icon: 'server', color: 'blue' }],
+    rules: [{ id: 'profile-be', prefix: 'BE', label: 'Backend', icon: 'server', color: 'blue-3' }],
   },
 }
 

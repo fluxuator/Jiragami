@@ -175,12 +175,7 @@ export function ColorPicker(props: { value: PrefixColor; onChange: (value: Prefi
       kind="Color"
       values={PREFIX_COLORS}
       labels={PREFIX_COLOR_LABELS}
-      option={(color) => (
-        <span className={styles['prefix-picker-color']}>
-          {swatch(color)}
-          <span>{PREFIX_COLOR_LABELS[color]}</span>
-        </span>
-      )}
+      option={swatch}
       button={
         <>
           {swatch(props.value)}

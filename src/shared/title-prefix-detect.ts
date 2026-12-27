@@ -1,6 +1,13 @@
 import { RE2JS } from 're2js'
 import { compileRegex } from 'shared/title-prefix-regex'
-import { PrefixRule, PrefixSeparator, TitlePrefixMatch, TitleTags, TitleTagSettings } from 'shared/title-prefix-types'
+import {
+  NEUTRAL_COLOR,
+  PrefixRule,
+  PrefixSeparator,
+  TitlePrefixMatch,
+  TitleTags,
+  TitleTagSettings,
+} from 'shared/title-prefix-types'
 import { MAX_PREFIXES, MAX_SCAN_LENGTH, normalizePrefix, regexError } from 'shared/title-prefix-validation'
 
 interface Candidate {
@@ -166,7 +173,7 @@ const badgeOf = (value: string, index: number, rules: ReadonlyMap<string, Prefix
     prefix: value,
     label: rule && rule.label !== '' ? rule.label : value,
     icon: rule?.icon ?? 'none',
-    color: rule?.color ?? 'neutral',
+    color: rule?.color ?? NEUTRAL_COLOR,
   }
 }
 

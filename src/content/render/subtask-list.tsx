@@ -2,10 +2,10 @@ import { IssueInfo } from 'content/issue-info'
 import { Avatar, IssueLink } from 'content/render/dom'
 import { Icon } from 'content/render/icons'
 import { mount } from 'content/render/mount'
-import { openPopover } from 'content/render/popover'
+import { closePopover, openAnchorId, openPopover } from 'content/render/popover'
 import { accessibleName } from 'content/render/rows'
 import { TitleBadges, TitleRest, titleTagsOf } from 'content/render/title'
-import { TransitionMenu } from 'content/render/transition-menu'
+import { openStatusPopover } from 'content/render/transition-menu'
 import { StatusActions } from 'content/status-actions'
 import { StatusColumns, StatusGroup, toneOf } from 'content/status-groups'
 import { Transition } from 'content/transitions'
@@ -55,13 +55,6 @@ function SubtaskItem({ issueKey, input }: { issueKey: string; input: SubtaskList
   const tone = info?.category === 'done' ? 'success' : toneOf(info, input.statusColumns)
   const badge = `${styles.lozenge} ${styles['overview-status']} ${styles[`tone-${tone}`]}`
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
-
-  function close() {
-    setOpen(false)
-    triggerRef.current?.focus()
-  }
 
   const release = releasedAt(issueKey, input, info)
   const summary = info?.summary ?? issueKey
@@ -69,15 +62,7 @@ function SubtaskItem({ issueKey, input }: { issueKey: string; input: SubtaskList
   const done = info?.category === 'done' ? ` ${styles['seg-done']}` : ''
 
   return (
-    <li
-      className={styles['row-item']}
-      data-jiragami-own=""
-      onFocusOut={(event) => {
-        if (!saving && event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
-          setOpen(false)
-        }
-      }}
-    >
+    <li className={styles['row-item']} data-jiragami-own="">
       <div className={styles['overview-grid']} data-jiragami-own="">
         <IssueLink
           issueKey={issueKey}
@@ -116,22 +101,21 @@ function SubtaskItem({ issueKey, input }: { issueKey: string; input: SubtaskList
                 className={badge}
                 title={info.status}
                 aria-label={`Change status for ${issueKey}, current status ${info.status}`}
-                aria-expanded={open}
+                aria-haspopup="dialog"
                 data-jiragami-nav=""
                 data-jiragami-own=""
-                onKeyDown={(event) => {
-                  if (open && event.key === 'Escape') {
-                    event.stopPropagation()
-                    event.preventDefault()
-                    if (!saving) {
-                      close()
-                    }
-                  }
-                }}
-                aria-disabled={saving}
+                data-jiragami-anchor={`status|${issueKey}`}
                 onClick={() => {
-                  if (!saving) {
-                    setOpen(!open)
+                  const trigger = triggerRef.current
+                  const actions = input.transitions
+
+                  if (!trigger || !actions) {
+                    return
+                  }
+                  if (openAnchorId() === trigger.dataset.jiragamiAnchor) {
+                    closePopover()
+                  } else {
+                    openStatusPopover({ anchor: trigger, issueKey, actions, onSuccess: setDestination })
                   }
                 }}
               >
@@ -146,17 +130,6 @@ function SubtaskItem({ issueKey, input }: { issueKey: string; input: SubtaskList
           <Avatar person={info?.assignee ?? null} />
         </span>
       </div>
-      {open && input.transitions ? (
-        <TransitionMenu
-          issueKey={issueKey}
-          actions={input.transitions}
-          saving={saving}
-          setSaving={setSaving}
-          close={close}
-          onFailure={() => triggerRef.current?.focus()}
-          onSuccess={setDestination}
-        />
-      ) : null}
     </li>
   )
 }

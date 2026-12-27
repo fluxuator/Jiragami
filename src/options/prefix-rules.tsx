@@ -7,6 +7,8 @@ import { JSX } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_RULE_PREFIX } from 'shared/title-prefix-types'
 import {
+  DEFAULT_AREA_COLOR,
+  NEUTRAL_COLOR,
   newPrefixRuleId,
   normalizePrefix,
   PrefixRule,
@@ -146,7 +148,9 @@ const newRule = (rules: readonly PrefixRule[], prefix: string, group: PrefixRule
   id: newPrefixRuleId(rules),
   prefix,
   label: '',
-  ...(group === 'application' ? { icon: 'none', color: 'neutral', group } : { icon: 'tag', color: 'blue' }),
+  ...(group === 'application'
+    ? { icon: 'none', color: NEUTRAL_COLOR, group }
+    : { icon: 'tag', color: DEFAULT_AREA_COLOR }),
 })
 
 const COLUMNS = ['Prefix', 'Label', 'Icon', 'Color', 'Preview', 'Delete']
