@@ -74,8 +74,8 @@ Jiragami is not in the Chrome Web Store yet. Build it from source:
 
 ## Privacy and security
 
-Jiragami reads Jira in your browser and sends no data to other servers. It changes Jira only when you gather subtasks
-or confirm a status change. To report a security problem, read [SECURITY.md](SECURITY.md).
+Jiragami reads Jira in your browser and sends no Jira data to other servers. It changes Jira only when you gather
+subtasks or confirm a status change. Read the [privacy policy](PRIVACY.md). To report a security problem, read [SECURITY.md](SECURITY.md).
 
 ## Development
 
