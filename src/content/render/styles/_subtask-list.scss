@@ -19,7 +19,8 @@
 .list-completed {
   color: var(--ds-text-subtle, #44546f);
 }
-.list-move {
+.list-move,
+.list-move-all {
   all: unset;
   flex: none;
   margin-inline-start: auto;
@@ -30,17 +31,26 @@
   color: var(--ds-text-information, #0055cc);
   font-size: 12px;
   cursor: pointer;
+}
+.list-move {
   opacity: 0;
+}
+/* Always visible: it is about the whole list, not about the row under the pointer. */
+.list-move-all {
+  align-self: flex-end;
+  margin-bottom: var(--ds-space-050, 4px);
 }
 .row-item:hover .list-move,
 .row-item:focus-within .list-move,
 .list-move:focus-visible {
   opacity: 1;
 }
-.list-move:hover {
+.list-move:hover,
+.list-move-all:hover {
   background: var(--ds-background-information, #e9f2ff);
 }
-.list-move:focus-visible {
+.list-move:focus-visible,
+.list-move-all:focus-visible {
   outline: 2px solid var(--ds-border-focused, #388bff);
   outline-offset: 1px;
 }
