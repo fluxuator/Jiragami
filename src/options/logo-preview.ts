@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import {
   ACTIVE_FRAME,
-  FRAME_DELAY_MS,
   framePath,
   hasFrames,
   IconTheme,
-  INACTIVE_FRAME,
+  PREVIEW_FRAME_DELAY_MS,
   PREVIEW_FRAME_SIZE,
   previewPath,
 } from 'shared/icon-themes'
 
 /**
- * Plays the origami frames of the chosen color in the logo, from gray to color. Only this page shows it: the toolbar
- * plays it when Jiragami turns on. With reduced motion, the logo shows the last frame at once. A new color plays the
+ * Plays the origami frames of the chosen color in the logo: to gray and back, slow enough to see each fold. Only this
+ * page shows it this way: the toolbar plays it fast. With reduced motion, the logo stays in color. A new color plays the
  * preview. Opening the page does not.
  */
 export function useLogoPreview(theme: IconTheme | null, animate: boolean): { logo: string; play: () => void } {
@@ -36,20 +35,22 @@ export function useLogoPreview(theme: IconTheme | null, animate: boolean): { log
     }
 
     const frames = Array.from(
-      { length: ACTIVE_FRAME },
+      { length: ACTIVE_FRAME + 1 },
       (_unused, index) => `/${framePath(index, PREVIEW_FRAME_SIZE, theme)}`
     )
-    let index = INACTIVE_FRAME
+    // Folds from the color to gray, and unfolds back.
+    const sequence = [...frames.toReversed(), ...frames.slice(1)]
+    let index = 0
     let timer = 0
     const step = (): void => {
-      if (index >= ACTIVE_FRAME) {
+      if (index === sequence.length) {
         setFrame(null)
 
         return
       }
-      setFrame(frames[index] ?? null)
+      setFrame(sequence[index] ?? null)
       index += 1
-      timer = window.setTimeout(step, FRAME_DELAY_MS)
+      timer = window.setTimeout(step, PREVIEW_FRAME_DELAY_MS)
     }
 
     // Loads all frames first, so that the first preview does not stall on a frame that is not loaded yet.

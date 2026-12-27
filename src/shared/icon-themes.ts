@@ -48,8 +48,10 @@ export const FRAME_SIZES = [16, 20, 24, 32, 40, 48] as const
 /** Frame 00 is the gray Ribbon (inactive), the same for all colors. Frame 15 is the Ribbon in the chosen color. */
 export const INACTIVE_FRAME = 0
 export const ACTIVE_FRAME = 15
-/** The time of one frame, on the toolbar and in the preview of the settings page. */
+/** The time of one frame on the toolbar. */
 export const FRAME_DELAY_MS = 15
+/** The settings page plays slower, so that the folds can be seen. */
+export const PREVIEW_FRAME_DELAY_MS = 200
 
 export function isIconTheme(value: unknown): value is IconTheme {
   return ICON_THEMES.some((theme) => theme === value)
