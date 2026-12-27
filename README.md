@@ -6,15 +6,13 @@
 [![Coverage](https://codecov.io/gh/fluxuator/Jiragami/branch/main/graph/badge.svg)](https://codecov.io/gh/fluxuator/Jiragami)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/fluxuator/Jiragami/badge)](https://securityscorecards.dev/viewer/?uri=github.com/fluxuator/Jiragami)
 [![Latest release](https://img.shields.io/github/v/release/fluxuator/Jiragami)](https://github.com/fluxuator/Jiragami/releases/latest)
-
+[![Stand With Ukraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/badges/StandWithUkraine.svg)](https://stand-with-ukraine.pp.ua)\
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)
 ![Node.js 26](https://img.shields.io/badge/Node.js-26-5FA04E?logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Preact](https://img.shields.io/badge/Preact-11-673AB8?logo=preact&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/fluxuator)
-
-[![Stand With Ukraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/badges/StandWithUkraine.svg)](https://stand-with-ukraine.pp.ua)
 
 **Jiragami. Fold the chaos.**
 
