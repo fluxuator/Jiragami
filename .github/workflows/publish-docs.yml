@@ -1,6 +1,6 @@
 name: Publish docs
 
-# Publishes PRIVACY.md and docs/website/support.md to the website repository, which builds and deploys on push.
+# Publishes PRIVACY.md, docs/website/support.md and the changelog of the live store version to the website repository, which builds and deploys on push.
 # Edit the documents here, not there. The steps live in fluxuator/plugwright, shared with the other extensions.
 # Needs the secret WEBSITE_DEPLOY_KEY and the variable CWS_EXTENSION_ID.
 on:
@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - PRIVACY.md
+      - CHANGELOG.md
       - docs/website/support.md
       - .github/workflows/publish-docs.yml
   # Check for immediate availability after Release. Scheduled runs pick up later store approvals.
@@ -43,5 +44,6 @@ jobs:
           documents: |
             PRIVACY.md:privacy.md
             docs/website/support.md:support.md
+          changelog: CHANGELOG.md
           extension-id: ${{ vars.CWS_EXTENSION_ID }}
           deploy-key: ${{ secrets.WEBSITE_DEPLOY_KEY }}

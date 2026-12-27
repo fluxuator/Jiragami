@@ -1,6 +1,6 @@
 // Zips dist/ into release/jiragami-<version>.zip, the file attached to the GitHub release.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 
 const argument: string | undefined = process.argv[2]
 
@@ -8,24 +8,12 @@ if (!argument) {
   throw new Error('package-extension: a version argument is required')
 }
 
-// Chrome accepts up to four integers and no prerelease suffix, so "1.2.3-beta.1" becomes "1.2.3". "local" keeps the
-// manifest version.
-const version = argument.split('-')[0] ?? argument
-
 // A content script is a classic script. A module statement in it would break it without any error here.
 if (/^\s*(import|export)\b/m.test(readFileSync('dist/jira.js', 'utf8'))) {
   throw new Error('package-extension: dist/jira.js must be a classic script without import or export')
 }
 
-if (version !== 'local') {
-  const manifestPath = 'dist/manifest.json'
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { version: string }
-
-  manifest.version = version
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
-}
-
-const archive = `release/jiragami-${version}.zip`
+const archive = `release/jiragami-${argument}.zip`
 
 mkdirSync('release', { recursive: true })
 rmSync(archive, { force: true })

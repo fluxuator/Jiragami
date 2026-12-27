@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to Jiragami are listed here, grouped by release series. New releases are added at the top
+automatically.
+
+## [1.2.0](https://github.com/fluxuator/Jiragami/compare/1.1.0...1.2.0) (2026-12-27)
+
+### Features
+
+* remove status changes and add a new badge color palette ([#12](https://github.com/fluxuator/Jiragami/issues/12)) ([010467c](https://github.com/fluxuator/Jiragami/commit/010467c8929bf549f88b413f0e4378b36df20c175ec01131c2d9d8f2d961cd25))
+
+## [1.1.0](https://github.com/fluxuator/Jiragami/compare/1.0.0...1.1.0) (2026-12-27)
+
+### Features
+
+* move all subtasks to the column of the parent ([#10](https://github.com/fluxuator/Jiragami/issues/10)) ([bec90f4](https://github.com/fluxuator/Jiragami/commit/bec90f46a051ef3dfbdde38d6c22de1a7bff5d06b69e6734713ed4e375463ceb))
+
+## 1.0.0 (2026-12-27)
+
+### Features
+
+* add gathering, the subtask popover and title tags ([f698473](https://github.com/fluxuator/Jiragami/commit/f698473182efce60989dbd8cc2c8d3c4327416a152bb85b75bd154febbf7d599))
+* add rule files, the site popup and compact prefix tables ([af8942f](https://github.com/fluxuator/Jiragami/commit/af8942f9faed9c1c442af6648b01f8a8b22a745a2e167505155e15f3fe85c270))
+* add the Jiragami extension skeleton and icon ([7e4a512](https://github.com/fluxuator/Jiragami/commit/7e4a512e5cf85a7b0c4cf5028e663863e7b8b46aa23e264b97f6cfcc5bc07dfb))
+* polish the settings page and badges, move to Plugwright 1.3.0 ([#1](https://github.com/fluxuator/Jiragami/issues/1)) ([fee9f8a](https://github.com/fluxuator/Jiragami/commit/fee9f8ac82d6db947c096968e32f88007922d8d6f80228fb57e202beae52d244))
+* show subtasks under their parent on the Kanban board ([7db79a6](https://github.com/fluxuator/Jiragami/commit/7db79a6b75d0662465d4bc686ad1ffdaec72798d17f65e50f5b9b5b5982ccf13))
+
+### Bug Fixes
+
+* keep the compact badge divider between two segments ([#6](https://github.com/fluxuator/Jiragami/issues/6)) ([4ef9a9d](https://github.com/fluxuator/Jiragami/commit/4ef9a9da03a6a4652958ae2aa2539d895c57ff03e218be50438358f337b87661))
+* keep the compact badge visible on a highlighted card ([#8](https://github.com/fluxuator/Jiragami/issues/8)) ([d5d8cd2](https://github.com/fluxuator/Jiragami/commit/d5d8cd2a5efe703a535cc00e3a1bb7b8fd5a86686755b77d2d0a3ab71b9de276))
+* make the site switch the primary text of the popup ([#5](https://github.com/fluxuator/Jiragami/issues/5)) ([76a6654](https://github.com/fluxuator/Jiragami/commit/76a6654109986fa0788b35ab280d6731c156e7bbf2edd861bbeeba269ad867df))
