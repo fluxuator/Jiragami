@@ -28,6 +28,8 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.spec.{ts,tsx}', 'src/testing/**', 'src/**/*.d.ts'],
       reporter: ['text-summary', 'lcov'],
+      // A little under the measured coverage, so that a real drop fails the build.
+      thresholds: { statements: 87, branches: 81, functions: 85, lines: 87 },
     },
   },
 })
