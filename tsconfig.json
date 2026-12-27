@@ -19,7 +19,7 @@
     "noUncheckedIndexedAccess": true,
     "noUncheckedSideEffectImports": true,
     "useDefineForClassFields": true,
-    "types": ["chrome", "node", "vitest/globals"],
+    "types": ["chrome", "node", "vite/client", "vitest/globals"],
     "paths": {
       "shared/*": ["./src/shared/*"],
       "background/*": ["./src/background/*"],
