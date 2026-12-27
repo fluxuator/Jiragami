@@ -20,7 +20,7 @@ function summary(text: string): HTMLElement {
 const visibleTags = (element: HTMLElement): string[] =>
   [...element.querySelectorAll<HTMLElement>('.badge')].map((badge) => badge.dataset.jiragamiText ?? '')
 
-describe('formatTitle', () => {
+describe(formatTitle, () => {
   it('shows rule labels and colors as badges and keeps the exact text', () => {
     const element = summary('[API][Backend] Replace the date picker')
     const settings = enabled({
@@ -36,6 +36,15 @@ describe('formatTitle', () => {
     expect(element.querySelectorAll('.badge')[1]?.classList).toContain('color-green')
     expect(element.querySelector('.tags')?.getAttribute('aria-hidden')).toBe('true')
     expect(element.textContent).toBe('[API][Backend] Replace the date picker')
+  })
+
+  it.each([undefined, 'small', 'normal'] as const)('marks the badges with the size %s, for any layout', (size) => {
+    for (const display of ['individual', 'compact'] as const) {
+      const element = summary('[API] Fix')
+
+      formatTitle(element, enabled({ display, size }))
+      expect(element.querySelector<HTMLElement>('.tags')?.dataset.size).toBe(size)
+    }
   })
 
   it('hides the extracted prefix visually unless the settings keep it', () => {

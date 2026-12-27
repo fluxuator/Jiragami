@@ -40,7 +40,7 @@ const open = (): HTMLElement => {
   return screen.getByRole('dialog')
 }
 
-describe('createBoardMenu', () => {
+describe(createBoardMenu, () => {
   it('puts one button before the first item of the toolbar and changes nothing on a second run', () => {
     const { bar, menu } = setup()
     const before = bar.innerHTML

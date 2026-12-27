@@ -85,7 +85,7 @@ beforeEach(() => {
   clearBoardConfig()
 })
 
-describe('createStatusActions', () => {
+describe(createStatusActions, () => {
   it('closes the popover on a second click on the same control', () => {
     const { actions, anchor } = setup(true)
 

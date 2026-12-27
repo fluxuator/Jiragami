@@ -16,7 +16,7 @@ const lane = (epic: string, sticky = true): string =>
 const texts = (attribute: string): string[] =>
   [...document.querySelectorAll(`[${attribute}]`)].map((element) => element.textContent)
 
-describe('stickLaneHeaders', () => {
+describe(stickLaneHeaders, () => {
   afterEach(() => {
     unstickLaneHeaders()
     document.body.replaceChildren()

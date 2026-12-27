@@ -1,10 +1,9 @@
 import { Toggle } from '@fluxuator/plugwright/settings'
-import { Footer, SettingsButton } from '@fluxuator/plugwright/ui'
+import { Footer, PopupHeader, useTheme } from '@fluxuator/plugwright/ui'
 import { LINKS } from 'options/links'
 import { PopupState, useSite } from 'popup/use-site'
 import { JSX } from 'preact'
 import { previewPath } from 'shared/icon-themes'
-import { useTheme } from 'shared/use-theme'
 
 import styles from 'popup/popup.module.scss'
 
@@ -38,19 +37,20 @@ export function App(): JSX.Element | null {
 
   return (
     <main className={styles.content}>
-      {/* The shared brand row of the popups, as in the other extensions of the family. */}
-      <header className={`row ${styles.header}`}>
-        <div className={styles.brand}>
-          <img
-            src={`/${previewPath(settings.iconTheme)}`}
-            width={28}
-            height={28}
-            alt=""
-            className={enabled ? '' : styles.off}
-          />
-          <h1 className={`title ${styles.title}`}>Jiragami</h1>
-        </div>
-        <SettingsButton label="Jiragami settings" onOpen={openSettings} />
+      <header className={styles.header}>
+        <PopupHeader
+          title="Jiragami"
+          logo={
+            <img
+              src={`/${previewPath(settings.iconTheme)}`}
+              width={28}
+              height={28}
+              alt=""
+              className={enabled ? '' : styles.off}
+            />
+          }
+          onOpenSettings={openSettings}
+        />
       </header>
       {site ? (
         <div className={styles.site}>

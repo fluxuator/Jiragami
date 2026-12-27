@@ -1,6 +1,5 @@
 import { SettingsCard, Toggle } from '@fluxuator/plugwright/settings'
-import { FieldError, RemoveButton } from '@fluxuator/plugwright/ui'
-import { Ask } from 'options/confirm-dialog'
+import { Ask, FieldError, RemoveButton } from '@fluxuator/plugwright/ui'
 import { keptEntries, SiteRowState } from 'options/site-rows'
 import { JSX } from 'preact'
 import { useState } from 'preact/hooks'

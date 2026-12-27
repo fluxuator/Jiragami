@@ -9,7 +9,7 @@ const usedTokens = (file: string): string[] =>
 
 const parts = readdirSync(resolve(import.meta.dirname, 'styles'))
 
-describe('JIRA_TOKENS', () => {
+describe('Jira token list', () => {
   it('lists every Jira token the stylesheets use, once', () => {
     const used = [
       ...new Set([
@@ -22,7 +22,7 @@ describe('JIRA_TOKENS', () => {
   })
 })
 
-describe('missingTokens', () => {
+describe(missingTokens, () => {
   it('returns the tokens that have no value', () => {
     const values: Record<string, string> = { '--ds-text': '#172b4d', '--ds-border': ' ' }
 

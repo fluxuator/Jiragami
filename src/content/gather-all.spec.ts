@@ -12,7 +12,7 @@ const ok = (_parent: string, keys: string[]): Promise<MoveResult[]> =>
 
 beforeEach(() => document.body.replaceChildren())
 
-describe('createGatherAll', () => {
+describe(createGatherAll, () => {
   it('gathers one parent after the other and counts only the loose subtasks', async () => {
     const seen: unknown[] = []
     const gather = vi.fn(ok)

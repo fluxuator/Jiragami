@@ -12,7 +12,7 @@ const apiTransition = (id: string, to: string, extra: Record<string, unknown> = 
   ...extra,
 })
 
-describe('loadTransitions', () => {
+describe(loadTransitions, () => {
   it('asks for the transitions of one ticket, with fields and unavailable ones, and reads them', async () => {
     const request = vi.fn().mockResolvedValue(
       reply(200, {
@@ -58,7 +58,7 @@ describe('loadTransitions', () => {
   })
 })
 
-describe('moveIssue', () => {
+describe(moveIssue, () => {
   it('posts the transition id and nothing else: it never writes the status field', async () => {
     const request = vi.fn().mockResolvedValue(reply(204))
 
@@ -124,7 +124,7 @@ describe('moveIssue', () => {
   })
 })
 
-describe('moveAll', () => {
+describe(moveAll, () => {
   it('moves each ticket and reports each result, also after a partial failure', async () => {
     const request = vi
       .fn()

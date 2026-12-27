@@ -1,6 +1,6 @@
 import { planGather } from 'content/rank-plan'
 
-describe('planGather', () => {
+describe(planGather, () => {
   it('places each subtask right after the one before it, starting at the parent, and keeps their order', () => {
     expect(planGather('AB-6', ['AB-1', 'AB-12', 'AB-9'])).toEqual([
       { key: 'AB-1', after: 'AB-6' },

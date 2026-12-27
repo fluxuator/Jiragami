@@ -24,7 +24,7 @@ const report = (): string =>
     jira: [{ build: '100300', adapter: 'board-2026-12', api: 'search-jql', hosting: 'atlassian.net', language: 'en' }],
   })
 
-describe('diagnostics', () => {
+describe(diagnostics, () => {
   it('reports the version, the browser and the settings that help to find a fault', () => {
     expect(JSON.parse(report())).toEqual({
       extension: 'Jiragami',

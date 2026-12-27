@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS, isSiteEnabled, loadSettings, parseSettings, withSite } from 'shared/settings'
 import { DEFAULT_TITLE_TAGS } from 'shared/title-prefixes'
 
-describe('parseSettings', () => {
+describe(parseSettings, () => {
   it('returns the defaults for empty storage', () => {
     expect(parseSettings({})).toEqual(DEFAULT_SETTINGS)
   })

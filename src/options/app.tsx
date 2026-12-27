@@ -1,23 +1,20 @@
 import {
   KofiLine,
-  SettingsColumn,
   SettingsFooter,
   SettingsHeader,
   SettingsPage,
   SupportCard,
   TrustBlock,
 } from '@fluxuator/plugwright/settings'
-import { useConfirm } from 'options/confirm-dialog'
+import { useConfirm, useTheme } from '@fluxuator/plugwright/ui'
 import { LINKS } from 'options/links'
 import { useLogoPreview } from 'options/logo-preview'
-import { PreferencesCard, SubtasksCard } from 'options/preferences-card'
+import { PreferencesCard } from 'options/preferences-card'
 import { SitesCard } from 'options/sites-card'
 import { diagnosticsReport, PRIVACY } from 'options/support'
 import { TitleTagsCard } from 'options/title-tags-card'
-import { ToolbarIconCard } from 'options/toolbar-icon-card'
 import { useSettings } from 'options/use-settings'
 import { JSX } from 'preact'
-import { useTheme } from 'shared/use-theme'
 
 import styles from 'options/options.module.scss'
 
@@ -43,14 +40,8 @@ export function App(): JSX.Element | null {
         logo={<img src={logo} width={48} height={48} alt="" />}
       />
       <div className="cards">
-        <SettingsColumn>
-          <SitesCard settings={settings} sites={state.sites} ask={ask} refresh={refresh} />
-          <SubtasksCard settings={settings} />
-        </SettingsColumn>
-        <SettingsColumn>
-          <PreferencesCard settings={settings} />
-          <ToolbarIconCard settings={settings} play={play} />
-        </SettingsColumn>
+        <SitesCard settings={settings} sites={state.sites} ask={ask} refresh={refresh} />
+        <PreferencesCard settings={settings} play={play} />
       </div>
       <div className={styles.wide}>
         <TitleTagsCard stored={settings.titleTags} ask={ask} />
@@ -64,25 +55,20 @@ export function App(): JSX.Element | null {
       </div>
       <TrustBlock
         title="Your Jira data stays private."
-        text="Jiragami reads Jira in your browser, with your own Jira session. It sends no data to other servers."
+        text="Jiragami runs in your browser and uses your existing Jira session. Your Jira data is not sent to any other servers."
         checks={['Settings in Chrome', 'No tracking', 'No telemetry']}
       />
       {LINKS.kofi !== null && <KofiLine appName="Jiragami" href={LINKS.kofi} />}
       <SettingsFooter
         links={[
           { href: LINKS.website, text: 'Website' },
-          { href: LINKS.privacy, text: 'Privacy policy' },
+          {
+            href: LINKS.privacy,
+            text: 'Privacy policy',
+            onSelect: () => void ask({ title: 'Privacy', message: PRIVACY }),
+          },
         ]}
       />
-      {LINKS.privacy === null && (
-        <button
-          type="button"
-          className={`${styles['text-button']} ${styles.privacy}`}
-          onClick={() => void ask({ title: 'Privacy', message: PRIVACY })}
-        >
-          Privacy policy
-        </button>
-      )}
       {dialog}
     </SettingsPage>
   )

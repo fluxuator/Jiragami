@@ -2,6 +2,9 @@
 .tags {
   position: relative;
   display: flex;
+  /* The badges stand on the middle line of the Jira buttons at the top right of a card, at both sizes. */
+  align-items: center;
+  min-height: 20px;
   max-width: 100%;
   min-width: 0;
   margin-bottom: 4px;
@@ -66,31 +69,50 @@
   align-items: center;
   box-sizing: border-box;
   max-width: 100%;
-  min-height: 18px;
-  gap: 4px;
-  padding: 0 6px;
+  min-height: var(--jiragami-badge-height, 18px);
+  gap: var(--jiragami-badge-gap, 4px);
+  padding: 0 var(--jiragami-badge-inline, 6px);
   border: 1px solid var(--jiragami-badge-border);
   border-radius: 4px;
   background: var(--jiragami-badge-bg);
   color: var(--jiragami-badge-fg);
-  font-size: 11px;
+  font-size: var(--jiragami-badge-font, 11px);
   font-weight: 500;
-  line-height: 16px;
+  line-height: calc(var(--jiragami-badge-height, 18px) - 2px);
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .badge::after {
   content: attr(data-jiragami-text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .badge svg {
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: var(--jiragami-badge-icon, 12px);
+  height: var(--jiragami-badge-icon, 12px);
+}
+
+/* The chosen size, for both layouts. Without a choice, the fallbacks of each layout apply. */
+.tags[data-size='small'] {
+  --jiragami-badge-height: 15px;
+  --jiragami-badge-gap: 2px;
+  --jiragami-badge-inline: 5px;
+  --jiragami-badge-font: 10px;
+  --jiragami-badge-icon: 9px;
+}
+.tags[data-size='normal'] {
+  --jiragami-badge-height: 18px;
+  --jiragami-badge-gap: 4px;
+  --jiragami-badge-inline: 6px;
+  --jiragami-badge-font: 11px;
+  --jiragami-badge-icon: 12px;
 }
 
 /* The twelve semantic colors of a prefix badge. */
 .color-neutral {
-  --jiragami-badge-bg: var(--ds-background-neutral, #091e420f);
+  --jiragami-badge-bg: var(--ds-background-neutral-hovered, #091e4224);
   --jiragami-badge-fg: var(--ds-text-subtle, #44546f);
   --jiragami-badge-border: var(--ds-border, #091e4224);
 }
@@ -169,14 +191,14 @@
   #{$tags} .more {
     position: relative;
     flex: none;
-    min-height: 15px;
-    gap: 2px;
-    padding: 0 5px;
+    min-height: var(--jiragami-badge-height, 15px);
+    gap: var(--jiragami-badge-gap, 2px);
+    padding: 0 var(--jiragami-badge-inline, 5px);
     border: 0;
     border-radius: 0;
     background: none;
-    font-size: 10px;
-    line-height: 15px;
+    font-size: var(--jiragami-badge-font, 10px);
+    line-height: var(--jiragami-badge-height, 15px);
     white-space: nowrap;
   }
   #{$tags} .badge::before,
@@ -196,14 +218,14 @@
   }
   #{$tags} .badge ~ .badge::before,
   #{$tags} .badge ~ .more::before {
-    border-inline-start: 1px solid var(--ds-border, #091e4224);
+    border-inline-start: 1px solid color-mix(in srgb, var(--ds-text-subtle, #44546f) 40%, transparent);
   }
   #{$tags} [hidden] {
     display: none;
   }
   #{$tags} .badge svg {
-    width: 9px;
-    height: 9px;
+    width: var(--jiragami-badge-icon, 9px);
+    height: var(--jiragami-badge-icon, 9px);
   }
 }
 
@@ -251,6 +273,7 @@
 
 /* The subtask table of the issue page: smaller badges, so a row keeps its height. */
 table .tags {
+  min-height: 0;
   margin-bottom: 2px;
   container-type: normal;
 }
@@ -281,6 +304,7 @@ table .tags[data-density='overflow'] .badge {
 }
 
 [data-jiragami-summary] .tags {
+  min-height: 0;
   display: inline-flex;
   margin: 0 4px 0 0;
   vertical-align: 1px;
@@ -304,6 +328,7 @@ table .tags[data-density='overflow'] .badge {
   height: 10px;
 }
 [data-jiragami-overview-meta] .tags {
+  min-height: 0;
   min-width: 0;
   margin: 0;
   overflow: hidden;

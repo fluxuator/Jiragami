@@ -6,7 +6,7 @@ import { buildTokensCss, tokensCssFromPackage } from './jira-tokens.ts'
 
 const root = resolve(import.meta.dirname, '..')
 
-describe('buildTokensCss', () => {
+describe(buildTokensCss, () => {
   it('writes each token with the first value that a source gives, in lower case', () => {
     const sources = ['--ds-text: #172B4D;', '--ds-text: #000; --ds-surface: #FFFFFF;']
 
@@ -28,7 +28,7 @@ describe('buildTokensCss', () => {
   })
 })
 
-describe('tokensCssFromPackage', () => {
+describe(tokensCssFromPackage, () => {
   it('gives a value for every Jira token from the installed @atlaskit/tokens', () => {
     const css = tokensCssFromPackage(root)
 

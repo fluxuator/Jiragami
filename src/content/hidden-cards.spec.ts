@@ -28,7 +28,7 @@ function hiddenIn(rows: [key: string, parent: string | null][], hidden = true): 
   return [...list.querySelectorAll('[data-jiragami-hidden]')].map((card) => card.id)
 }
 
-describe('hideCards', () => {
+describe(hideCards, () => {
   beforeEach(() => {
     clearIndents()
     showCards()

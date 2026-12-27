@@ -28,7 +28,7 @@ function setup(error?: JiraError) {
   }
 }
 
-describe('createAutoGather', () => {
+describe(createAutoGather, () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 

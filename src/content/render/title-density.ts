@@ -70,6 +70,7 @@ function styleKey(root: HTMLElement): string {
 
   return [
     contextKey(root),
+    root.dataset.size ?? '',
     badges.some((badge) => badge.querySelector('svg')) ? 'icon' : 'plain',
     style?.fontFamily ?? '',
     style?.fontSize ?? '',
@@ -95,6 +96,11 @@ function cloneForMeasure(root: HTMLElement): { clone: HTMLElement; track: HTMLEl
     return null
   }
 
+  // A cut or hidden segment of an earlier draw must not change the measured widths.
+  for (const badge of clone.querySelectorAll<HTMLElement>('[data-jiragami-text]')) {
+    badge.hidden = false
+    badge.style.maxWidth = ''
+  }
   clone.dataset.jiragamiOwn = ''
   clone.removeAttribute('data-density')
   clone.style.cssText =

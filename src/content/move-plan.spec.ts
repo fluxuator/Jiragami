@@ -22,7 +22,7 @@ const to = (id: string, extra: Partial<Transition> = {}): Transition => ({
   ...extra,
 })
 
-describe('destinations', () => {
+describe(destinations, () => {
   it('lists every target status once, the statuses of the parent column first', () => {
     const list = destinations(
       new Map([
@@ -66,7 +66,7 @@ describe('destinations', () => {
   })
 })
 
-describe('defaultDestination', () => {
+describe(defaultDestination, () => {
   const list = destinations(
     new Map([
       ['A-1', [to('3'), to('4')]],
@@ -88,7 +88,7 @@ describe('defaultDestination', () => {
   })
 })
 
-describe('planFor', () => {
+describe(planFor, () => {
   it('uses the transition of this ticket to the destination', () => {
     expect(planFor(info('1', 'To Do', 'todo'), [to('3', { id: 'w5' })], '3')).toEqual({ transitionId: 'w5' })
   })
@@ -111,7 +111,7 @@ describe('planFor', () => {
   })
 })
 
-describe('initialSelection', () => {
+describe(initialSelection, () => {
   const data = new Map([
     ['A-1', info('1', 'To Do', 'todo')],
     ['A-2', info('9', 'Done', 'done')],

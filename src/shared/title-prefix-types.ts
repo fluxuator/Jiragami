@@ -41,6 +41,9 @@ export const PREFIX_COLOR_LABELS: Record<PrefixColor, string> = {
 export const TITLE_TAG_DISPLAYS = ['auto', 'individual', 'compact'] as const
 export type TitleTagDisplay = (typeof TITLE_TAG_DISPLAYS)[number]
 
+export const BADGE_SIZES = ['small', 'normal'] as const
+export type BadgeSize = (typeof BADGE_SIZES)[number]
+
 export const PREFIX_DETECTIONS = ['brackets', 'regex'] as const
 export type PrefixDetection = (typeof PREFIX_DETECTIONS)[number]
 
@@ -77,6 +80,8 @@ export interface TitleTagSettings {
   enabled: boolean
   showIcons: boolean
   display: TitleTagDisplay
+  /** Not set until the user chooses: then separate badges are normal and the pill is small. */
+  size?: BadgeSize
   detection: PrefixDetection
   /** The marks that the standard detection reads at the start of a summary. */
   format: PrefixSeparator[]

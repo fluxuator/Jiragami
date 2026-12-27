@@ -34,7 +34,7 @@ function setup(): { animator: ReturnType<typeof createAnimator>; painted: number
   return { animator, painted }
 }
 
-describe('syncTabs', () => {
+describe(syncTabs, () => {
   it('repaints only the active tabs for a new color, and keeps every state', async () => {
     const { animator, painted } = setup()
 

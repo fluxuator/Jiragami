@@ -16,18 +16,6 @@
   padding: 8px 0;
   border-block-end: 1px solid var(--border);
 }
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.25;
-}
 .off {
   filter: grayscale(1);
   opacity: 0.6;

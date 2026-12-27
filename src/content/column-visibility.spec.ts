@@ -12,7 +12,7 @@ function setup(stored?: string[]) {
   return { visibility, save }
 }
 
-describe('createColumnVisibility', () => {
+describe(createColumnVisibility, () => {
   beforeEach(() => {
     // Two swimlanes repeat the columns.
     const lane = `<section>${column(0, 'To Do')}${column(1, 'Doing')}${column(2, 'Done')}</section>`

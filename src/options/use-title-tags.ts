@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { loadSettings, saveSettings } from 'shared/settings'
-import { TitleTagSettings } from 'shared/title-prefixes'
+import { parseTitleTagSettings, TitleTagSettings } from 'shared/title-prefixes'
 
 const SAVE_DELAY_MS = 400
+
+/** Equal settings give equal text, also when an optional value was added last and the storage answers in its order. */
+const textOf = (tags: TitleTagSettings): string => JSON.stringify(parseTitleTagSettings(tags))
 
 export type UpdateTags = (change: (tags: TitleTagSettings) => TitleTagSettings) => void
 
@@ -17,13 +20,13 @@ export function useTitleTags(stored: TitleTagSettings): {
 } {
   const [tags, setTags] = useState(stored)
   const latestRef = useRef(stored)
-  const savedRef = useRef(JSON.stringify(stored))
+  const savedRef = useRef(textOf(stored))
   const timerRef = useRef(0)
 
   useEffect(() => {
-    const text = JSON.stringify(stored)
+    const text = textOf(stored)
 
-    if (text !== savedRef.current && text !== JSON.stringify(latestRef.current)) {
+    if (text !== savedRef.current && text !== textOf(latestRef.current)) {
       latestRef.current = stored
       savedRef.current = text
       setTags(stored)
@@ -36,7 +39,7 @@ export function useTitleTags(stored: TitleTagSettings): {
       const titleTags = latestRef.current
 
       timerRef.current = 0
-      savedRef.current = JSON.stringify(titleTags)
+      savedRef.current = textOf(titleTags)
       void loadSettings().then((fresh) => saveSettings({ titleTags: { ...fresh.titleTags, ...titleTags } }))
     }, SAVE_DELAY_MS)
   }
@@ -62,7 +65,7 @@ export function useTitleTags(stored: TitleTagSettings): {
       throw error
     }
     latestRef.current = next
-    savedRef.current = JSON.stringify(next)
+    savedRef.current = textOf(next)
     setTags(next)
   }
 

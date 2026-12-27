@@ -1,6 +1,6 @@
 import { isPageStateMessage } from 'shared/page-state'
 
-describe('isPageStateMessage', () => {
+describe(isPageStateMessage, () => {
   it('accepts a page state message', () => {
     expect(isPageStateMessage({ type: 'jiragami:page-state', found: true, reducedMotion: false })).toBe(true)
   })

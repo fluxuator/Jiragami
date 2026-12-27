@@ -9,7 +9,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', BOARD)
 })
 
-describe('openIssue', () => {
+describe(openIssue, () => {
   it('opens the Jira issue view: it adds selectedIssue to the address and tells the Jira router', () => {
     const popstate = vi.fn()
 
@@ -23,7 +23,7 @@ describe('openIssue', () => {
   })
 })
 
-describe('onIssueClick', () => {
+describe(onIssueClick, () => {
   it('opens the issue view on a plain click on a board, instead of the ticket page', () => {
     const event = click()
 

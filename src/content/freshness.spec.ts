@@ -12,7 +12,7 @@ const setup = (): {
   return { stale, freshness, tick: (ms) => (time += ms) }
 }
 
-describe('createFreshness', () => {
+describe(createFreshness, () => {
   it('asks again when the Jira issue view closes', () => {
     const { stale, freshness } = setup()
 
