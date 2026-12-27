@@ -187,6 +187,15 @@
     border-radius: 4px;
     isolation: isolate;
   }
+  /* One edge around the whole pill, above the segments, so that it stands out from every card color. */
+  #{$tags} .tag-track::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid color-mix(in srgb, var(--ds-text-subtle, #44546f) 30%, transparent);
+    border-radius: inherit;
+    pointer-events: none;
+  }
   #{$tags} .badge,
   #{$tags} .more {
     position: relative;
@@ -197,6 +206,8 @@
     border: 0;
     border-radius: 0;
     background: none;
+    /* Nearer to the body text, so that it keeps its contrast on the stronger back. */
+    color: color-mix(in srgb, var(--jiragami-badge-fg, var(--ds-text-subtle, #44546f)) 80%, var(--ds-text, #172b4d));
     font-size: var(--jiragami-badge-font, 10px);
     line-height: var(--jiragami-badge-height, 15px);
     white-space: nowrap;
@@ -208,13 +219,16 @@
     z-index: -1;
     /* The cut stands on the line between two segments, so both texts keep the same space to it. */
     inset: 0 -3px 0 0;
-    /* Opaque underneath: two see-through backs on top of each other would leave a darker wedge. */
-    background:
-      linear-gradient(
-        var(--jiragami-badge-bg, var(--ds-background-neutral, #091e420f)),
-        var(--jiragami-badge-bg, var(--ds-background-neutral, #091e420f))
-      ),
-      var(--ds-surface-raised, #fff);
+    /*
+     * Some of the text color, because a selected card has the same light blue as a blue badge. Opaque underneath: two
+     * see-through backs on top of each other would leave a darker wedge.
+     */
+    $back: color-mix(
+      in srgb,
+      var(--jiragami-badge-fg, var(--ds-text-subtle, #44546f)) 8%,
+      var(--jiragami-badge-bg, var(--ds-background-neutral, #091e420f))
+    );
+    background: linear-gradient($back, $back), var(--ds-surface-raised, #fff);
     transform: skewX(-18deg);
   }
   /* No segment before the first one covers the corner that the slant leaves open. */
