@@ -19,8 +19,14 @@ export default defineExtension({
       const stubs = dev
         ? []
         : [
-            { find: /^shared\/dev-profile$/, replacement: resolve(root, 'src/shared/dev-profile.stub.ts') },
-            { find: /^options\/dev-profile$/, replacement: resolve(root, 'src/options/dev-profile.stub.ts') },
+            {
+              find: /^shared\/dev-profile$/,
+              replacement: resolve(root, 'src/shared/dev-profile.stub.ts'),
+            },
+            {
+              find: /^options\/dev-profile$/,
+              replacement: resolve(root, 'src/options/dev-profile.stub.ts'),
+            },
           ]
 
       return {
@@ -38,14 +44,19 @@ export default defineExtension({
             },
           },
         ],
-        define: { JIRAGAMI_DEV_PROFILE: JSON.stringify(dev ? loadDevProfile(root) : null) },
+        define: {
+          JIRAGAMI_DEV_PROFILE: JSON.stringify(dev ? loadDevProfile(root) : null),
+        },
         resolve: {
           // The aliases live in tsconfig.json. The ones here come first and win.
           tsconfigPaths: true,
           alias: [
             ...stubs,
             // The color frames of the logo. With the slash: Vite's own output folder has the same name.
-            { find: /^assets\/(?=frames\/)/, replacement: `${resolve(root, 'assets')}/` },
+            {
+              find: /^assets\/(?=frames\/)/,
+              replacement: `${resolve(root, 'assets')}/`,
+            },
           ],
         },
       }
