@@ -38,16 +38,35 @@ describe(loadTransitions, () => {
     expect(transitions).toEqual([
       {
         id: '21',
+        name: 'To 3',
         to: { id: '3', name: 'Status 3', category: 'progress', color: 'yellow' },
         available: true,
         requiredFields: [],
       },
       {
         id: '31',
+        name: 'To 5',
         to: { id: '5', name: 'Status 5', category: 'progress', color: 'yellow' },
         available: false,
         requiredFields: ['Resolution'],
       },
+    ])
+  })
+
+  it('keeps named actions without a destination and drops actions without an id', async () => {
+    const request = vi.fn().mockResolvedValue(
+      reply(200, {
+        transitions: [
+          { id: '4', name: 'Request review' },
+          { name: 'Invalid' },
+          { id: '5', name: 'Finish', to: { name: 'Done' } },
+        ],
+      })
+    )
+
+    expect(await loadTransitions('AB-1', request)).toMatchObject([
+      { id: '4', name: 'Request review', to: null },
+      { id: '5', name: 'Finish', to: { name: 'Done', id: null } },
     ])
   })
 

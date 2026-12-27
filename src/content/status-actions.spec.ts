@@ -86,6 +86,24 @@ beforeEach(() => {
 })
 
 describe(createStatusActions, () => {
+  it('rejects badge reads and writes when disabled without calling Jira', async () => {
+    const { actions, request } = setup(false)
+
+    await expect(actions.transitions!.load('P-2')).rejects.toThrow(/disabled/)
+    await expect(actions.transitions!.apply('P-2', '7')).rejects.toThrow(/disabled/)
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it('prevents a second submission while Jira is applying a transition', async () => {
+    const { actions, request, refresh } = setup(true)
+    const first = actions.transitions!.apply('P-2', '7')
+
+    await expect(actions.transitions!.apply('P-2', '7')).rejects.toThrow(/already/)
+    await first
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(refresh).toHaveBeenCalledWith(['P-2'])
+  })
+
   it('closes the popover on a second click on the same control', () => {
     const { actions, anchor } = setup(true)
 

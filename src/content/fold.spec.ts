@@ -279,6 +279,23 @@ describe('fold within the column', () => {
 })
 
 describe('reconcile and undo', () => {
+  it('updates visible progress colors when Jira supplies the board configuration', () => {
+    board([
+      ['AB-1', 0],
+      ['AB-2', 0],
+    ])
+    children.set('AB-1', { keys: ['AB-2'], complete: true })
+
+    const ctx = context()
+    const issue = { ...info('AB-1', 'Review', 'progress'), statusId: '42' }
+
+    issues.set('AB-2', issue)
+    fold(ctx)
+    expect(panel('AB-1')?.querySelector('.tone-information')).toBeTruthy()
+    fold({ ...ctx, statusColumns: new Map([['42', { index: 2, name: 'Review' }]]) })
+    expect(panel('AB-1')?.querySelector('.seg.tone-discovery')).toBeTruthy()
+  })
+
   it('refreshes an open overview when a subtask status changes', () => {
     board([
       ['AB-1', 0],

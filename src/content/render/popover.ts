@@ -34,7 +34,7 @@ export function closePopover(): void {
 const items = (root: HTMLElement): HTMLElement[] =>
   [...root.querySelectorAll<HTMLElement>('[data-jiragami-nav]')].filter((item) => !(item as HTMLInputElement).disabled)
 
-function navigate(root: HTMLElement, event: KeyboardEvent): void {
+export function navigate(root: HTMLElement, event: KeyboardEvent): void {
   const list = items(root)
   const index = list.indexOf(document.activeElement as HTMLElement)
   const targets: Record<string, number> = {
@@ -46,6 +46,7 @@ function navigate(root: HTMLElement, event: KeyboardEvent): void {
   const target = targets[event.key]
 
   if (target !== undefined && list.length > 0) {
+    event.stopPropagation()
     event.preventDefault()
     list[(target + list.length) % list.length]?.focus()
   }

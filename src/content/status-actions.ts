@@ -8,7 +8,7 @@ import { closePopover, openAnchorId, openPopover, Popover } from 'content/render
 import { subtaskCount } from 'content/render/summary-text'
 import { showToast } from 'content/render/toast'
 import { createRowActions, RowActionDeps, RowActions } from 'content/row-actions'
-import { loadTransitions, moveAll, MoveResult } from 'content/transitions'
+import { loadTransitions, moveAll, moveIssue, MoveResult, Transition } from 'content/transitions'
 
 /** What the actions need to know about the parent card. */
 export interface ParentContext {
@@ -23,6 +23,7 @@ export interface ParentContext {
 }
 
 export interface StatusActions extends RowActions {
+  transitions?: { load: (key: string) => Promise<Transition[]>; apply: (key: string, id: string) => Promise<void> }
   onMove: (anchor: HTMLElement, parent: ParentContext, keys: string[]) => void
 }
 
@@ -81,11 +82,9 @@ function report(results: MoveResult[], destination: Destination): boolean {
   return false
 }
 
-/**
- * The "Move here" action of the subtask list and the actions of the summary row. The move popover asks Jira for the
- * transitions when it opens, never before.
- */
+/** Both badge and bulk actions fetch Jira transitions only after a user opens the control. */
 export function createStatusActions(deps: ActionDeps): StatusActions {
+  const applying = new Set<string>()
   const isOpen = (anchor: HTMLElement): boolean => {
     const open = openAnchorId() !== undefined && openAnchorId() === anchor.dataset.jiragamiAnchor
 
@@ -155,6 +154,30 @@ export function createStatusActions(deps: ActionDeps): StatusActions {
   }
 
   return {
+    transitions: {
+      load: async (key) => {
+        if (!deps.statusChanges()) {
+          throw new Error('Status changes are disabled.')
+        }
+
+        return loadTransitions(key, deps.request)
+      },
+      apply: async (key, id) => {
+        if (!deps.statusChanges()) {
+          throw new Error('Status changes are disabled.')
+        }
+        if (applying.has(key)) {
+          throw new Error('A status change is already in progress.')
+        }
+        applying.add(key)
+        try {
+          await moveIssue(key, id, deps.request)
+          deps.refresh([key])
+        } finally {
+          applying.delete(key)
+        }
+      },
+    },
     onMove(anchor, parent, keys) {
       if (!isOpen(anchor) && deps.statusChanges()) {
         openMove({ anchor, parent, keys, title: moveTitle(keys.length) })

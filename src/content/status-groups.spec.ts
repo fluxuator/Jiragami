@@ -65,3 +65,36 @@ describe(toneOf, () => {
     expect(toneOf(undefined)).toBe('neutral')
   })
 })
+
+describe(toneOf, () => {
+  const progress = (statusId: string) => info(statusId, 'x', 'progress', 'yellow')
+
+  it('gives the in-progress statuses of each board column its own color', () => {
+    const columns = new Map(['10', '11', '12', '13', '14'].map((id, index) => [id, { index: index + 1, name: id }]))
+
+    expect(['10', '11', '12', '13', '14'].map((id) => toneOf(progress(id), columns))).toEqual([
+      'information',
+      'discovery',
+      'teal',
+      'warning',
+      'information',
+    ])
+  })
+
+  it('gives statuses of one column the same color', () => {
+    const columns = new Map([
+      ['10', { index: 2, name: 'review' }],
+      ['11', { index: 2, name: 'review' }],
+    ])
+
+    expect([toneOf(progress('10'), columns), toneOf(progress('11'), columns)]).toEqual(['discovery', 'discovery'])
+  })
+
+  it('leaves to do, done and unplaced statuses in their Jira color', () => {
+    const columns = new Map([['1', { index: 2, name: 'review' }]])
+
+    expect(toneOf(info('1', 'Open', 'todo', 'blue-gray'), columns)).toBe('neutral')
+    expect(toneOf(info('1', 'Done', 'done', 'green'), columns)).toBe('success')
+    expect(toneOf(progress('99'), columns)).toBe('information')
+  })
+})

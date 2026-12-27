@@ -28,7 +28,14 @@ export function destinations(all: Map<string, TransitionsOf>, columnStatuses: Se
     if (!Array.isArray(transitions)) {
       continue
     }
+
+    const counted = new Set<string>()
+
     for (const transition of transitions) {
+      if (!transition.to?.id) {
+        continue
+      }
+
       const { id, name, category } = transition.to
       const destination = found.get(id) ?? {
         id,
@@ -38,7 +45,10 @@ export function destinations(all: Map<string, TransitionsOf>, columnStatuses: Se
         reachable: 0,
       }
 
-      destination.reachable += usable(transition) ? 1 : 0
+      if (usable(transition) && !counted.has(id)) {
+        destination.reachable++
+        counted.add(id)
+      }
       found.set(id, destination)
     }
   }
@@ -76,7 +86,8 @@ export function planFor(
     return { reason: transitions.message }
   }
 
-  const transition = transitions.find((candidate) => candidate.to.id === destinationId)
+  const routes = transitions.filter((candidate) => candidate.to?.id === destinationId)
+  const transition = routes.find(usable) ?? routes[0]
 
   if (!transition) {
     return { reason: `The workflow of this ticket has no move from ${info?.status ?? 'its status'} to this status.` }
@@ -93,9 +104,9 @@ export function planFor(
 
 function categoryOf(all: Map<string, TransitionsOf>, destinationId: string): Category | null {
   for (const transitions of all.values()) {
-    const match = Array.isArray(transitions) ? transitions.find((item) => item.to.id === destinationId) : undefined
+    const match = Array.isArray(transitions) ? transitions.find((item) => item.to?.id === destinationId) : undefined
 
-    if (match) {
+    if (match?.to) {
       return match.to.category
     }
   }

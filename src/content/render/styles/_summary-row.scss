@@ -71,10 +71,6 @@
   color: var(--ds-text-subtle, #44546f);
   cursor: pointer;
 }
-.list-button:last-child,
-.gather {
-  margin-inline-end: var(--ds-space-150, 12px);
-}
 .list-button:hover,
 .gather:hover,
 .list-button[aria-expanded='true'] {
@@ -90,6 +86,8 @@
   display: flex;
   align-items: center;
   min-width: 0;
+  /* Room after the last button. The hidden tooltip is the last element of the line, so no button can own it. */
+  padding-inline-end: var(--ds-space-150, 12px);
 }
 /* Before the gather button, the track keeps the same 8px distance as the other parts of the row. */
 .panel-line > .bar:not(:last-child) {
@@ -186,6 +184,18 @@
 .dot.tone-success {
   background: var(--ds-background-success-hovered, #baf3db);
 }
+.seg.tone-discovery,
+.dot.tone-discovery {
+  background: var(--ds-background-discovery-hovered, #dfd8fd);
+}
+.seg.tone-teal,
+.dot.tone-teal {
+  background: var(--ds-background-accent-teal-subtler, #c6edf9);
+}
+.seg.tone-warning,
+.dot.tone-warning {
+  background: var(--ds-background-warning-hovered, #f8e6a0);
+}
 .seg.seg-done,
 .dot.seg-done {
   background: var(--ds-background-success-bold, #1f845a);
@@ -227,6 +237,10 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+}
+/* The rows of the list share the class name and push their dot down to the first text line. The tooltip centers it. */
+.breakdown-line > .dot {
+  margin-top: 0;
 }
 .bar:hover ~ .breakdown,
 .bar:focus-visible ~ .breakdown {

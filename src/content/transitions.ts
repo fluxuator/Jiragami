@@ -18,7 +18,8 @@ import {
  */
 export interface Transition {
   id: string
-  to: { id: string; name: string; category: Category | null; color: string | null }
+  name?: string
+  to: { id: string | null; name: string; category: Category | null; color: string | null } | null
   /** False when a workflow condition blocks it for this user now. */
   available: boolean
   /** Fields that the transition screen requires and that have no default value. The extension cannot fill them. */
@@ -27,13 +28,31 @@ export interface Transition {
 
 interface ApiTransition {
   id?: string
+  name?: string
   isAvailable?: boolean
   to?: { id?: string; name?: string; statusCategory?: { key?: string; colorName?: string } }
   fields?: Record<string, { required?: boolean; hasDefaultValue?: boolean; name?: string }>
 }
 
+function destinationOf(to: ApiTransition['to']): Transition['to'] {
+  const name = to?.name ?? to?.id
+
+  if (!name || !to) {
+    return null
+  }
+
+  return {
+    id: to.id ?? null,
+    name,
+    category: CATEGORY[to.statusCategory?.key ?? ''] ?? null,
+    color: to.statusCategory?.colorName ?? null,
+  }
+}
+
 function toTransition(raw: ApiTransition): Transition | null {
-  if (!raw.id || !raw.to?.id) {
+  const to = destinationOf(raw.to)
+
+  if (!raw.id || (!raw.name && !to)) {
     return null
   }
 
@@ -43,12 +62,8 @@ function toTransition(raw: ApiTransition): Transition | null {
 
   return {
     id: raw.id,
-    to: {
-      id: raw.to.id,
-      name: raw.to.name ?? raw.to.id,
-      category: CATEGORY[raw.to.statusCategory?.key ?? ''] ?? null,
-      color: raw.to.statusCategory?.colorName ?? null,
-    },
+    ...(raw.name ? { name: raw.name } : {}),
+    to,
     available: raw.isAvailable !== false,
     requiredFields: required,
   }

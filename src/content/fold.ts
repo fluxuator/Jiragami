@@ -122,7 +122,11 @@ function reconcile(
 
 function panelSignature(group: ParentGroup, ctx: FoldContext, board: Board): string {
   const keys = [...group.grouped.map(({ key }) => key), ...group.others]
-  const data = keys.map((key) => [ctx.info(key) ?? null, columnPlace(key, ctx, board)?.index ?? null])
+  const data = keys.map((key) => {
+    const info = ctx.info(key)
+
+    return [info, columnPlace(key, ctx, board)?.index, info?.statusId && ctx.statusColumns?.get(info.statusId)?.index]
+  })
 
   const stacked = keys.map((key) => stackedKey(key, board))
 
@@ -186,6 +190,7 @@ function renderParent(card: BoardCard, group: ParentGroup | undefined, ctx: Fold
       group,
       info: ctx.info,
       titleTags: ctx.settings.titleTags,
+      statusColumns: ctx.statusColumns,
       columnOf: (child) => columnPlace(child, ctx, board),
       parentColumn: card.column === null ? null : Number(card.column),
       stacked: (child) => stackedKey(child, board),
@@ -196,6 +201,7 @@ function renderParent(card: BoardCard, group: ParentGroup | undefined, ctx: Fold
       onMove: ctx.settings.statusChanges
         ? (anchor, keys) => actions?.onMove(anchor, parentContext(card, group, ctx), keys)
         : undefined,
+      transitions: ctx.settings.statusChanges ? actions?.transitions : undefined,
       onGather: (keys) => actions?.onGather(parentContext(card, group, ctx), keys),
     })
 

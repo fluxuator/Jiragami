@@ -28,17 +28,17 @@ your own Jira session. No server, no tracking, no telemetry.
   same column and swimlane. A subtask in a different column stays in its position and shows a link to its parent.
   "Under parent" is the default on flat lists. It puts all subtasks of a parent below it, from all columns.
 - **Subtask summary.** A parent card shows one row below its details. The row contains the number of subtasks,
-  a bar and a chevron. The bar has one segment for each status. Point to the row to see the count for each
-  status. Click the row to see all subtasks of the parent, with their status and assignee. The list includes the
+  a progress bar and a list button. The bar has one segment for each status. Point to the bar to see the count for each
+  status. Click the bar or list button to see all subtasks of the parent, with their status and assignee. The list includes the
   completed subtasks. Click a subtask to open it. To close the list, click the row again, press Escape or click outside
   the list. Jiragami does not change the Jira subtask cards on the board.
 - **Open a ticket.** Click a subtask to open the Jira issue view above the board. Ctrl or Cmd click, or a middle click,
   opens the ticket in a new tab.
-- **Status changes.** They are off by default. Set "Enable subtask status changes" to on. Then the badges and the
-  "Move here" action open a dialog. In the subtask list, "Move all" opens it for every subtask outside the column of
-  the parent.
-  Select the subtasks and a destination, then confirm. Jiragami uses the Jira
-  workflow transitions and never writes the status field. A subtask without a valid transition shows the reason.
+- **Status changes.** Turn on "Enable subtask status changes" in settings (off by default). Open the subtask list,
+  click a status badge, choose a Jira workflow action and confirm. The list shows the destination status when Jira
+  supplies it. Actions that need more information show which fields to fill in Jira. Press Escape to cancel.
+  When several subtasks are outside the parent's column, "Move all" lets you review the subtasks and destination
+  before confirming. Both controls use Jira transitions and never write the status field directly.
 - **Title tags.** A prefix such as `[WEB,API:BE]` shows as badges above the summary. The text of the card does not
   change.
 - **Rule files.** In the settings, "Export rules" saves your title tag rules as a JSON file. Send it to your team.

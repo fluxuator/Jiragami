@@ -23,6 +23,13 @@ const to = (id: string, extra: Partial<Transition> = {}): Transition => ({
 })
 
 describe(destinations, () => {
+  it('counts each ticket once and picks a usable route to the same status', () => {
+    const routes = [to('3', { available: false }), to('3', { id: 'a' }), to('3', { id: 'b' })]
+
+    expect(destinations(new Map([['A-1', routes]]), null)).toMatchObject([{ reachable: 1 }])
+    expect(planFor(undefined, routes, '3')).toEqual({ transitionId: 'a' })
+  })
+
   it('lists every target status once, the statuses of the parent column first', () => {
     const list = destinations(
       new Map([
