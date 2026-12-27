@@ -130,6 +130,8 @@ export function SubtaskList({ input }: { input: SubtaskListInput }): JSX.Element
   const seen = new Set<string>()
   const current = input.groups.find((group) => group.id === input.currentId)
   const items: JSX.Element[] = []
+  /** The subtasks that a move to the current column would change. */
+  const elsewhere: string[] = []
 
   for (const group of input.groups) {
     for (const key of group.keys) {
@@ -139,6 +141,10 @@ export function SubtaskList({ input }: { input: SubtaskListInput }): JSX.Element
       seen.add(key)
 
       const target = input.onMove && current && group !== current ? current : undefined
+
+      if (target) {
+        elsewhere.push(key)
+      }
 
       items.push(<SubtaskItem key={key} issueKey={key} input={input} target={target} onMove={input.onMove} />)
     }
@@ -154,6 +160,21 @@ export function SubtaskList({ input }: { input: SubtaskListInput }): JSX.Element
           {input.completed}
         </span>
       </div>
+      {current && elsewhere.length > 1 ? (
+        <button
+          type="button"
+          className={styles['list-move-all']}
+          data-jiragami-nav=""
+          data-jiragami-own=""
+          onClick={(event) => {
+            event.preventDefault()
+            input.close()
+            input.onMove?.(elsewhere)
+          }}
+        >
+          {`Move all to ${current.name}`}
+        </button>
+      ) : null}
       <ul className={`${styles.rows} ${styles['overview-items']}`} data-jiragami-own="">
         {items}
       </ul>

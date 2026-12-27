@@ -35,7 +35,9 @@ your own Jira session. No server, no tracking, no telemetry.
 - **Open a ticket.** Click a subtask to open the Jira issue view above the board. Ctrl or Cmd click, or a middle click,
   opens the ticket in a new tab.
 - **Status changes.** They are off by default. Set "Enable subtask status changes" to on. Then the badges and the
-  "Move here" action open a dialog. Select the subtasks and a destination, then confirm. Jiragami uses the Jira
+  "Move here" action open a dialog. In the subtask list, "Move all" opens it for every subtask outside the column of
+  the parent.
+  Select the subtasks and a destination, then confirm. Jiragami uses the Jira
   workflow transitions and never writes the status field. A subtask without a valid transition shows the reason.
 - **Title tags.** A prefix such as `[WEB,API:BE]` shows as badges above the summary. The text of the card does not
   change.
