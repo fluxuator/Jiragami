@@ -66,6 +66,14 @@ your own Jira session. No server, no tracking, no telemetry.
 Nothing runs on a site before you allow it. Open your Jira and click the Jiragami button in the Chrome toolbar, or add
 the site in the settings. Jira Cloud sites (`*.atlassian.net`) work with one click; add other Jira sites in the settings.
 
+## Jira versions
+
+Jiragami is checked on Jira Cloud, build 100300 (December 2026). Other builds and Jira Server or Data Center are not
+checked. Jira changes its pages without notice, so something can stop working.
+
+If that happens, [open a bug report](https://github.com/fluxuator/Jiragami/issues/new?template=bug_report.yml) and add
+your Jira version. "Copy diagnostics" in the settings, with a Jira tab open, includes the build number.
+
 ## Get started
 
 Jiragami is not in the Chrome Web Store yet. Build it from source:

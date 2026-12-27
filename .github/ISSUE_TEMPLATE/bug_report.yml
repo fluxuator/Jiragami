@@ -21,6 +21,14 @@ body:
       label: Steps to reproduce
       description: Describe the board without real ticket data.
   - type: input
+    id: jira
+    attributes:
+      label: Jira version
+      description: Cloud, Server or Data Center, and the build number. "Copy diagnostics" shows it.
+      placeholder: "Cloud, build 100300"
+    validations:
+      required: true
+  - type: input
     id: versions
     attributes:
       label: Jiragami and Chrome versions
