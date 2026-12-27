@@ -36,4 +36,4 @@ Links to other sites open only when you click them.
 ## Contact
 
 Ask a question in [GitHub issues](https://github.com/fluxuator/Jiragami/issues). To report a security problem, read
-[SECURITY.md](SECURITY.md).
+[SECURITY.md](https://github.com/fluxuator/Jiragami/blob/main/SECURITY.md).
