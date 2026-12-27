@@ -1,0 +1,47 @@
+name: Publish docs
+
+# Publishes PRIVACY.md and docs/website/support.md to the website repository, which builds and deploys on push.
+# Edit the documents here, not there. The steps live in fluxuator/plugwright, shared with the other extensions.
+# Needs the secret WEBSITE_DEPLOY_KEY and the variable CWS_EXTENSION_ID.
+on:
+  workflow_dispatch:
+  schedule:
+    # Store review and rollout can finish after the GitHub release. Check again twice an hour.
+    - cron: "17,47 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - PRIVACY.md
+      - docs/website/support.md
+      - .github/workflows/publish-docs.yml
+  # Check for immediate availability after Release. Scheduled runs pick up later store approvals.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: publish-docs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to the website repository
+    runs-on: ubuntu-latest
+    # After a Release run, publish only when it succeeded.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: fluxuator/plugwright/actions/publish-docs@07890cb0bd1e2c9056b82fe24946c2024f02ab7a5e56d7bdb983335bb35298df
+        with:
+          product: Jiragami
+          slug: jiragami
+          website-repository: fluxuator/fluxuator.github.io-source
+          website-dir: src/jiragami/docs
+          documents: |
+            PRIVACY.md:privacy.md
+            docs/website/support.md:support.md
+          extension-id: ${{ vars.CWS_EXTENSION_ID }}
+          deploy-key: ${{ secrets.WEBSITE_DEPLOY_KEY }}
