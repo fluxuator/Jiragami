@@ -23,7 +23,7 @@ To remove all of it, remove the extension.
 
 - Gathering subtasks changes their order for the whole team. It happens after you confirm it, or by itself when you turn on
   Auto-gather.
-- A status changes only when you turn on status changes and confirm a move.
+- It never changes the status of a ticket.
 
 ## What Jiragami does not do
 

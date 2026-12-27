@@ -11,14 +11,13 @@ import { createFreshness } from 'content/freshness'
 import { createGatherAll } from 'content/gather-all'
 import { showCards } from 'content/hidden-cards'
 import { foldIssuePage, unfoldIssuePage } from 'content/issue-page'
-import { childList, invalidate, issueInfo, loadChildren, loadIssues, markIssuesStale, markStale } from 'content/issues'
+import { childList, issueInfo, loadChildren, loadIssues, markIssuesStale, markStale } from 'content/issues'
 import { jiraFacts } from 'content/jira-facts'
-import { createPendingMoves } from 'content/pending-moves'
 import { createBoardMenu } from 'content/render/board-menu'
-import { closePopover, repositionPopover } from 'content/render/popover'
+import { repositionPopover } from 'content/render/popover'
 import { showToast } from 'content/render/toast'
 import { warnMissingTokens } from 'content/render/tokens'
-import { createStatusActions } from 'content/status-actions'
+import { createRowActions } from 'content/row-actions'
 import { createStatusColumns } from 'content/status-columns'
 import { DEFAULT_ICON_THEME } from 'shared/icon-themes'
 import { isFactsRequest } from 'shared/jira-facts'
@@ -53,7 +52,6 @@ const columns = createColumnVisibility({
 })
 
 const statusColumns = createStatusColumns({ redraw: () => schedule() })
-const pending = createPendingMoves()
 // Jira works out a drop place from the order of its nodes, so a drag shows that order again.
 const order = createBoardOrder()
 const drag = createDragGuard(
@@ -63,15 +61,7 @@ const drag = createDragGuard(
     showCards()
   }
 )
-const actions = createStatusActions({
-  info: issueInfo,
-  statusChanges: () => settings?.statusChanges === true,
-  pending,
-  refresh: (keys) => {
-    invalidate(keys)
-    schedule()
-  },
-  boardId: () => boardIdOf(window.location.pathname),
+const actions = createRowActions({
   redraw: () => schedule(),
   gathered: (parent, keys) => {
     order.gathered(parent, keys)
@@ -221,7 +211,6 @@ function draw(settings: Settings): void {
       info: issueInfo,
       children: childList,
       actions,
-      placeOf: pending.placeOf,
       order,
       columnName: columns.nameOf,
       statusColumns: statusColumns(boardIdOf(window.location.pathname), columns.columns()),
@@ -272,14 +261,10 @@ function schedule(): void {
   }
 }
 
-chrome.storage.onChanged.addListener((changes, area) => {
+chrome.storage.onChanged.addListener((_changes, area) => {
   if (area === 'sync') {
     void chrome.storage.sync.get(null).then((raw) => {
       settings = parseSettings(raw)
-      if ('statusChanges' in changes) {
-        // A popover with move controls must not stay open when the user turns status changes off.
-        closePopover()
-      }
       schedule()
     })
   }

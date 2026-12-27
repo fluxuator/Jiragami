@@ -8,13 +8,12 @@ import { clearIndents, hideParentFields, indentAdjacentCards, stackedKey } from 
 import { IssueInfo } from 'content/issue-info'
 import { ChildList } from 'content/issues'
 import { Board, BoardCard, readBoard } from 'content/jira-adapter'
-import { Place } from 'content/pending-moves'
 import { ColumnPlace } from 'content/render/overview'
 import { animateBar, makePanel } from 'content/render/panel'
 import { closePopover } from 'content/render/popover'
 import { ensureStyle, removeStyle } from 'content/render/stylesheet'
 import { formatTitle, restoreTitle } from 'content/render/title'
-import { ParentContext, StatusActions } from 'content/status-actions'
+import { RowActions } from 'content/row-actions'
 import { stickLaneHeaders, unstickLaneHeaders } from 'content/sticky-lanes'
 import { Settings } from 'shared/settings'
 
@@ -26,10 +25,8 @@ export interface FoldContext {
   settings: Settings
   info: (key: string) => IssueInfo | undefined
   children: (parent: string) => ChildList | undefined
-  /** The gather, hide and move actions. Without them, the controls do nothing (tests). */
-  actions?: StatusActions
-  /** The place of a card after a move, while Jira still draws it in its old column. */
-  placeOf?: (key: string, drawn: Place) => Place
+  /** The gather and hide actions. Without them, the controls do nothing (tests). */
+  actions?: RowActions
   /** The name of a column as the board shows it. */
   columnName?: (column: string | null) => string | null
   statusColumns?: ReadonlyMap<string, ColumnPlace>
@@ -137,7 +134,7 @@ function panelSignature(group: ParentGroup, ctx: FoldContext, board: Board): str
     ctx.actions?.hidden(group.key, column),
   ]
 
-  return JSON.stringify([group, data, stacked, gather, ctx.settings.statusChanges, ctx.settings.titleTags])
+  return JSON.stringify([group, data, stacked, gather, ctx.settings.titleTags])
 }
 
 function columnPlace(key: string, ctx: FoldContext, board: Board): ColumnPlace | undefined {
@@ -150,19 +147,6 @@ function columnPlace(key: string, ctx: FoldContext, board: Board): ColumnPlace |
   }
 
   return status ? ctx.statusColumns?.get(status) : undefined
-}
-
-function parentContext(card: BoardCard, group: ParentGroup, ctx: FoldContext): ParentContext {
-  const near = [card.key, ...group.grouped.map((child) => child.key)].map((key) => ctx.info(key)?.statusId)
-
-  return {
-    key: card.key,
-    statusId: ctx.info(card.key)?.statusId ?? null,
-    column: card.column,
-    lane: card.lane,
-    columnName: ctx.columnName?.(card.column) ?? null,
-    nearStatuses: near.filter((id) => id !== null && id !== undefined),
-  }
 }
 
 /** The place in a card for the panel: behind Jira's own content, so the panel has the padding of the card. */
@@ -198,11 +182,7 @@ function renderParent(card: BoardCard, group: ParentGroup | undefined, ctx: Fold
       gatherError: actions?.gatherError(key),
       hidden: actions?.hidden(key, card.column),
       onToggleHidden: actions ? () => actions.onToggleHidden(key, card.column) : undefined,
-      onMove: ctx.settings.statusChanges
-        ? (anchor, keys) => actions?.onMove(anchor, parentContext(card, group, ctx), keys)
-        : undefined,
-      transitions: ctx.settings.statusChanges ? actions?.transitions : undefined,
-      onGather: (keys) => actions?.onGather(parentContext(card, group, ctx), keys),
+      onGather: (keys) => actions?.onGather(group, keys),
     })
 
     if (previous) {
@@ -269,15 +249,6 @@ function movedCards(board: Board): string[] {
  */
 export function fold(ctx: FoldContext, root: ParentNode = document): FoldResult {
   const board = readBoard(root, ctx.info)
-
-  if (ctx.placeOf) {
-    const placeOf = ctx.placeOf
-
-    board.cards = board.cards.map((card) => ({
-      ...card,
-      ...placeOf(card.key, { column: card.column, lane: card.lane }),
-    }))
-  }
 
   if (!board.adapter) {
     unfold()

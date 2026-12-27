@@ -47,23 +47,6 @@ export function childList(parent: string): ChildList | undefined {
   return children.get(parent)?.value
 }
 
-/** Drops what we know about these tickets, for example after a card moved to another column. */
-export function invalidate(keys: Iterable<string>): void {
-  for (const key of keys) {
-    const parent = issues.get(key)?.value.parent
-
-    revisions.set(key, (revisions.get(key) ?? 0) + 1)
-    loadingKeys.delete(key)
-    loadingChildren.delete(key)
-    issues.delete(key)
-    children.delete(key)
-    if (parent) {
-      children.delete(parent)
-      loadingChildren.delete(parent)
-    }
-  }
-}
-
 /** Refresh moved issues without discarding the last known status while Jira answers. */
 export function markIssuesStale(keys: Iterable<string>): void {
   for (const key of keys) {

@@ -1,5 +1,4 @@
 /* Shared by the board, the issue page and the settings page, so every preview is the real badge. */
-@use 'sass:list';
 .tags {
   position: relative;
   display: flex;
@@ -49,6 +48,7 @@
   flex: none;
   width: var(--jiragami-badge-icon, 12px);
   height: var(--jiragami-badge-icon, 12px);
+  color: var(--jiragami-badge-icon-color, inherit);
 }
 
 /* The chosen size, for both layouts. Without a choice, the fallbacks of each layout apply. */
@@ -67,130 +67,22 @@
   --jiragami-badge-icon: 12px;
 }
 
-/* The 60 colors of a prefix badge: ten Jira hues in six steps. The text is the hue itself, the background and the
-   border are tints of it. The dark values follow the Jira theme of the board and the .dark class of the settings page. */
-$hues: (
-  'blue': (
-    #1558bc,
-    #123263,
-    #8fb8f6,
-    #cfe1fd,
-  ),
-  'green': (
-    #216e4e,
-    #164b35,
-    #7ee2b8,
-    #baf3db,
-  ),
-  'lime': (
-    #4c6b1f,
-    #37471f,
-    #b3df72,
-    #d3f1a7,
-  ),
-  'teal': (
-    #206a83,
-    #164555,
-    #9dd9ee,
-    #c6edfb,
-  ),
-  'yellow': (
-    #7f5f01,
-    #533f04,
-    #eed12b,
-    #f5e989,
-  ),
-  'orange': (
-    #9e4c00,
-    #693200,
-    #fbc828,
-    #fce4a6,
-  ),
-  'red': (
-    #ae2e24,
-    #5d1f1a,
-    #fd9891,
-    #ffd5d2,
-  ),
-  'magenta': (
-    #943d73,
-    #50253f,
-    #f797d2,
-    #fdd0ec,
-  ),
-  'purple': (
-    #803fa5,
-    #48245d,
-    #d8a0f7,
-    #eed7fc,
-  ),
-  'gray': (
-    #505258,
-    #1e1f21,
-    #a9abaf,
-    #e2e3e4,
-  ),
-);
-/* Per step: the tint of the background, the strength of the border, and whether the text is the bolder Jira shade. */
-$steps: (
-  1: (
-    5%,
-    30%,
-    base,
-  ),
-  2: (
-    8%,
-    40%,
-    base,
-  ),
-  3: (
-    12%,
-    50%,
-    base,
-  ),
-  4: (
-    16%,
-    60%,
-    bolder,
-  ),
-  5: (
-    20%,
-    70%,
-    bolder,
-  ),
-  6: (
-    24%,
-    80%,
-    bolder,
-  ),
-);
+/* A badge gets the colors of its variant in both themes (badge-colors.ts). The dark ones follow the Jira theme of the
+   board and the .dark class of the settings page. */
+[style*='--badge-light-bg'] {
+  --jiragami-badge-bg: var(--badge-light-bg);
+  --jiragami-badge-border: var(--badge-light-border);
+  --jiragami-badge-fg: var(--badge-light-fg);
+  --jiragami-badge-icon-color: var(--badge-light-icon);
+}
 
-@each $hue, $tones in $hues {
-  @each $step, $values in $steps {
-    $background: list.nth($values, 1);
-    $border: list.nth($values, 2);
-    $light: list.nth($tones, 1);
-    $dark: list.nth($tones, 3);
-
-    @if list.nth($values, 3) == bolder {
-      $light: list.nth($tones, 2);
-      $dark: list.nth($tones, 4);
-    }
-
-    .color-#{$hue}-#{$step} {
-      --jiragami-badge-bg: color-mix(in srgb, #{$light} #{$background}, transparent);
-      --jiragami-badge-fg: #{$light};
-      --jiragami-badge-border: color-mix(in srgb, #{$light} #{$border}, transparent);
-    }
-
-    :global(.dark) .color-#{$hue}-#{$step},
-    [data-color-mode='dark'] .color-#{$hue}-#{$step},
-    [data-theme='dark'] .color-#{$hue}-#{$step} {
-      --jiragami-badge-bg: color-mix(in srgb, #{$dark} #{$background}, transparent);
-      --jiragami-badge-fg: #{$dark};
-      --jiragami-badge-border: color-mix(in srgb, #{$dark} #{$border}, transparent);
-    }
-  }
+:global(.dark) [style*='--badge-light-bg'],
+[data-color-mode='dark'] [style*='--badge-light-bg'],
+[data-theme='dark'] [style*='--badge-light-bg'] {
+  --jiragami-badge-bg: var(--badge-dark-bg);
+  --jiragami-badge-border: var(--badge-dark-border);
+  --jiragami-badge-fg: var(--badge-dark-fg);
+  --jiragami-badge-icon-color: var(--badge-dark-icon);
 }
 
 /*
@@ -227,8 +119,7 @@ $steps: (
     border: 0;
     border-radius: 0;
     background: none;
-    /* Nearer to the body text, so that it keeps its contrast on the stronger back. */
-    color: color-mix(in srgb, var(--jiragami-badge-fg, var(--ds-text-subtle, #44546f)) 80%, var(--ds-text, #172b4d));
+    color: var(--jiragami-badge-fg, var(--ds-text-subtle, #44546f));
     font-size: var(--jiragami-badge-font, 10px);
     line-height: var(--jiragami-badge-height, 15px);
     white-space: nowrap;
@@ -240,15 +131,8 @@ $steps: (
     z-index: -1;
     /* The cut stands on the line between two segments, so both texts keep the same space to it. */
     inset: 0 -3px 0 0;
-    /*
-     * Some of the text color, because a selected card has the same light blue as a blue badge. Opaque underneath: two
-     * see-through backs on top of each other would leave a darker wedge.
-     */
-    $back: color-mix(
-      in srgb,
-      var(--jiragami-badge-fg, var(--ds-text-subtle, #44546f)) 8%,
-      var(--jiragami-badge-bg, var(--ds-background-neutral, #091e420f))
-    );
+    /* The exact color of the palette. The surface under it keeps the fallback of a segment without a color opaque. */
+    $back: var(--jiragami-badge-bg, var(--ds-background-neutral, #091e420f));
     background: linear-gradient($back, $back), var(--ds-surface-raised, #fff);
     transform: skewX(-18deg);
   }

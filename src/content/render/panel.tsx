@@ -27,9 +27,7 @@ export interface PanelInput {
    * Moves keys to the column of the parent. The popover calls it after it closes. Absent: the popovers only inform,
    * with no "Move" actions.
    */
-  onMove?: (anchor: HTMLElement, keys: string[]) => void
   statusColumns?: SubtaskListInput['statusColumns']
-  transitions?: SubtaskListInput['transitions']
   /** Moves the subtasks of the parent's column right under the parent (Jira rank). Changes the order only. */
   onGather?: (keys: string[]) => void
   /** True while Jira ranks the subtasks: the button says so and is disabled. */
@@ -46,7 +44,7 @@ export interface PanelInput {
 }
 
 /** The popover content of a summary: every direct subtask, completed ones included. */
-function overviewInput(input: PanelInput, row: HTMLElement): SubtaskListInput {
+function overviewInput(input: PanelInput): SubtaskListInput {
   const { group } = input
   const keys = directKeys(group)
   const statuses = statusGroups(keys, input.info, input.statusColumns)
@@ -54,19 +52,15 @@ function overviewInput(input: PanelInput, row: HTMLElement): SubtaskListInput {
   const done = statuses
     .filter((status) => status.category === 'done')
     .reduce((sum, { keys: ids }) => sum + ids.length, 0)
-  const move = input.onMove
 
   return {
     title: 'All subtasks',
     groups: overview.groups,
-    currentId: overview.currentId,
     completed: `${done} of ${group.total} completed`,
     parentKey: group.key,
     info: input.info,
     titleTags: input.titleTags,
-    onMove: move ? (moved) => move(row, moved) : undefined,
     statusColumns: input.statusColumns,
-    transitions: input.transitions,
     offBoard: new Set(group.offBoardKeys),
     close: () => closePopover(),
   }
@@ -96,7 +90,7 @@ function toggleList(input: PanelInput, event: MouseEvent): void {
 
     return
   }
-  openSubtaskList(trigger, 'All subtasks', subtaskList(overviewInput(input, trigger)), event.detail === 0)
+  openSubtaskList(trigger, 'All subtasks', subtaskList(overviewInput(input)), event.detail === 0)
 }
 
 /** The visible sign that the summary opens a list. It opens the same popover as the summary row. */
@@ -226,8 +220,8 @@ export function makePanel(input: PanelInput): HTMLElement {
   const anchor = row?.dataset.jiragamiAnchor
 
   // A popover that is open on this summary follows the new subtasks.
-  if (row && anchor) {
-    updatePopover(anchor, () => subtaskList(overviewInput(input, row)))
+  if (row && anchor && openAnchorId() === anchor) {
+    updatePopover(anchor, subtaskList(overviewInput(input)))
   }
 
   return panel

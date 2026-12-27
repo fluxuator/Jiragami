@@ -21,9 +21,8 @@ runs the full CI-style gate in order. Quality limits live in `eslint.config.mjs`
   validates the profile. Development builds seed it only when storage has no `titleTags` key; user edits win.
   Production builds use `shared/dev-profile.stub.ts` and `options/dev-profile.stub.ts` through Vite aliases. Check
   that no profile content reaches `dist/` or the extension archive.
-- Status changes (setting `statusChanges`, off by default): `transitions.ts` reads and runs Jira workflow transitions
-  (never write the status field), `move-plan.ts` decides what each subtask can do (pure), `status-actions.ts` connects
-  the badges and popovers. Write tests with mocked Jira answers only. Do not change real Jira tickets.
+- Jiragami never changes a ticket status. Statuses change in Jira, for example by drag on the board. Do not add
+  status controls. Write tests with mocked Jira answers only. Do not change real Jira tickets.
 - Group by the place on the board (`data-board-column-index`, `data-board-row`), never by a status name or id. Count
   progress by status category (`new`, `indeterminate`, `done`), never by an English status name.
 - The content script is built on its own (`src/entrypoints/jira.ts`) as one classic file, `jira.js`. Do not import

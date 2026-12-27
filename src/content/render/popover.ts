@@ -12,31 +12,21 @@ export interface PopoverInput {
 
 export interface Popover {
   root: HTMLElement
-  /** True while a change runs: the popover then stays open, even when Jira draws its card again. */
-  busy: boolean
   close: () => void
   reposition: () => void
 }
 
-/** The open popovers, bottom first. Each one after the first was opened from a control inside the one below it. */
-const stack: Popover[] = []
+let current: Popover | null = null
 let popoverSequence = 0
 
-const top = (): Popover | undefined => stack[stack.length - 1]
-
-/** True when this popover, or one opened from it, runs a change. */
-const saving = (popover: Popover): boolean => stack.slice(stack.indexOf(popover)).some((each) => each.busy)
-
-/** The anchor id of the top popover, so that a second click on its badge closes it. */
+/** The anchor id of the open popover, so that a second click on its badge closes it. */
 export function openAnchorId(): string | undefined {
-  return top()?.root.dataset.jiragamiFor
+  return current?.root.dataset.jiragamiFor
 }
 
-/** Closes the popover of this anchor id with all above it, or every popover. */
-export function closePopover(anchorId?: string): void {
-  const index = anchorId ? stack.findIndex((popover) => popover.root.dataset.jiragamiFor === anchorId) : 0
-
-  stack[index]?.close()
+/** Closes the open popover, if there is one. */
+export function closePopover(): void {
+  current?.close()
 }
 
 const items = (root: HTMLElement): HTMLElement[] =>
@@ -66,10 +56,7 @@ export function navigate(root: HTMLElement, event: KeyboardEvent): void {
  * Escape or a click outside, and keeps its keys away from Jira shortcuts.
  */
 export function openPopover({ anchor, label, content, focusFirst = true }: PopoverInput): Popover {
-  // A popover stays open below one that opens from its own control.
-  while (top() && !top()!.root.contains(anchor)) {
-    top()!.close()
-  }
+  closePopover()
 
   const root = el('div', styles.popover!)
   let target = anchor
@@ -104,15 +91,11 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
 
   const popover: Popover = {
     root,
-    busy: false,
     close: () => {
-      if (!stack.includes(popover)) {
+      if (current !== popover) {
         return
       }
-      while (top() !== popover) {
-        top()!.close()
-      }
-      stack.pop()
+      current = null
       document.removeEventListener('pointerdown', outside, true)
       window.removeEventListener('resize', popover.reposition)
       window.removeEventListener('scroll', popover.reposition, true)
@@ -130,9 +113,7 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
         const next = anchorId ? document.querySelector<HTMLElement>(`[data-jiragami-anchor="${anchorId}"]`) : null
 
         if (!next) {
-          if (!saving(popover)) {
-            popover.close()
-          }
+          popover.close()
 
           return
         }
@@ -172,16 +153,14 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
   function outside(event: Event): void {
     const node = event.target as Node
 
-    const inside = stack.slice(stack.indexOf(popover)).some((each) => each.root.contains(node))
-
-    if (!saving(popover) && !inside && !triggers().some((trigger) => trigger.contains(node))) {
+    if (!root.contains(node) && !triggers().some((trigger) => trigger.contains(node))) {
       popover.close()
     }
   }
 
   root.addEventListener('keydown', (event) => {
     event.stopPropagation()
-    if (event.key === 'Escape' && !popover.busy) {
+    if (event.key === 'Escape') {
       event.preventDefault()
       popover.close()
       target.focus()
@@ -193,7 +172,7 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
     root.addEventListener(type, (event) => event.stopPropagation())
   }
   document.body.append(root)
-  stack.push(popover)
+  current = popover
   mark(true)
   popover.reposition()
   document.addEventListener('pointerdown', outside, true)
@@ -206,27 +185,22 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
 
 /** For the content script: Jira drew the page again. The popover follows its anchor, or closes without it. */
 export function repositionPopover(): void {
-  // Bottom first: a popover above follows a control of the one below.
-  for (const popover of [...stack]) {
-    popover.reposition()
-  }
+  current?.reposition()
 }
 
 /** Refresh an open overview without closing its dialog or losing keyboard position. */
-export function updatePopover(anchorId: string, content: () => HTMLElement): void {
-  const index = stack.findIndex((popover) => popover.root.dataset.jiragamiFor === anchorId)
-  const root = stack[index]?.root
-
-  if (!root) {
+export function updatePopover(anchorId: string, content: HTMLElement): void {
+  if (current?.root.dataset.jiragamiFor !== anchorId) {
     return
   }
 
+  const root = current.root
   const previous = root.querySelector<HTMLElement>(`.${styles['overview-items']}`)
   const scroll = previous?.scrollTop ?? 0
   const focus = items(root).indexOf(document.activeElement as HTMLElement)
   const focusedHref = (document.activeElement as HTMLAnchorElement | null)?.getAttribute('href')
 
-  root.replaceChildren(content())
+  root.replaceChildren(content)
 
   const next = root.querySelector<HTMLElement>(`.${styles['overview-items']}`)
 
@@ -237,9 +211,5 @@ export function updatePopover(anchorId: string, content: () => HTMLElement): voi
     const same = items(root).find((item) => focusedHref && item.getAttribute('href') === focusedHref)
 
     ;(same ?? items(root)[focus] ?? root).focus()
-  }
-  // A popover above follows its control in the new content. The ones below are not touched: the card may be mid-redraw.
-  for (const popover of stack.slice(index + 1)) {
-    popover.reposition()
   }
 }

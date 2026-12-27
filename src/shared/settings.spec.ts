@@ -12,7 +12,6 @@ describe(parseSettings, () => {
       domains: ['*.atlassian.net'],
       disabledSites: [],
       // Read-only by default: no Jira write without an explicit opt-in.
-      statusChanges: false,
       animateIcon: true,
       titleTags: DEFAULT_TITLE_TAGS,
       iconTheme: 'blue',
@@ -61,7 +60,6 @@ describe(parseSettings, () => {
         domains: ['a.example.com'],
         iconTheme: 'mist',
         animateIcon: false,
-        statusChanges: true,
       })
     ).toEqual({
       ...DEFAULT_SETTINGS,
@@ -69,7 +67,6 @@ describe(parseSettings, () => {
       domains: ['a.example.com'],
       iconTheme: 'mist',
       animateIcon: false,
-      statusChanges: true,
     })
   })
 
@@ -129,7 +126,7 @@ describe('loadSettings dev profile seeds', () => {
     titlePrefixes: {
       ...DEFAULT_TITLE_TAGS,
       enabled: true,
-      rules: [{ id: 'profile-be', prefix: 'BE', label: '', icon: 'server', color: 'blue-3' }],
+      rules: [{ id: 'profile-be', prefix: 'BE', label: '', icon: 'server', color: '#bfdbfe' }],
     },
   }
 

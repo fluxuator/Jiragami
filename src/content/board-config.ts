@@ -42,15 +42,6 @@ async function load(boardId: string, request: Request): Promise<Map<string, Set<
   }
 }
 
-/** The status ids of one column, by its name as the board shows it. Null when Jira does not say it. */
-export async function columnStatuses(
-  boardId: string,
-  columnName: string,
-  request: Request = (url, init) => fetch(url, init)
-): Promise<Set<string> | null> {
-  return (await boardColumns(boardId, request))?.get(columnName.toLowerCase()) ?? null
-}
-
 /** Load the same cached board configuration for the overview's column order. */
 export async function boardColumns(
   boardId: string,

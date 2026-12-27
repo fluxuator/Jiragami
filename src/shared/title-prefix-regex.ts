@@ -11,7 +11,7 @@ const UNSUPPORTED = /\\[1-9]|\(\?<?[=!]/
  * Compiles a custom pattern with RE2. A pattern can come from a file of another person and runs on every card title.
  * RE2 has no backtracking, so no pattern can freeze the page. Throws when RE2 cannot read the pattern.
  */
-export const compileRegex = (source: string): RE2JS => RE2JS.compile(source)
+export const compileRegex = (source: string): RE2JS => RE2JS.compile(source, RE2JS.CASE_INSENSITIVE)
 
 /** Why a custom pattern cannot be used, or null when it can. */
 export function regexError(source: string): string | null {

@@ -1,5 +1,5 @@
 import { PREFIX_ICON_IDS, PrefixIconId } from 'shared/prefix-icons'
-import { MAX_RULE_PREFIX, PREFIX_COLORS, PrefixColor, PrefixRule } from 'shared/title-prefix-types'
+import { MAX_RULE_PREFIX, PrefixRule } from 'shared/title-prefix-types'
 
 export const MAX_PREFIXES = 8
 export const MAX_SCAN_LENGTH = 512
@@ -7,10 +7,8 @@ export const MAX_SCAN_LENGTH = 512
 export const normalizePrefix = (value: string): string => value.trim().toLowerCase()
 
 const ICONS: ReadonlySet<string> = new Set(PREFIX_ICON_IDS)
-const COLORS: ReadonlySet<string> = new Set(PREFIX_COLORS)
 
 export const isIcon = (value: unknown): value is PrefixIconId => typeof value === 'string' && ICONS.has(value)
-export const isColor = (value: unknown): value is PrefixColor => typeof value === 'string' && COLORS.has(value)
 
 let idCounter = 0
 

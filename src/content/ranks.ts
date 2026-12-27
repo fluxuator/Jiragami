@@ -1,6 +1,11 @@
 import { JiraError, jiraIsAway, Request, sendChange, Wait } from 'content/jira-request'
 import { planGather } from 'content/rank-plan'
-import { MoveResult } from 'content/transitions'
+
+export interface MoveResult {
+  key: string
+  ok: boolean
+  error?: JiraError
+}
 
 const RANK_URL = '/rest/agile/1.0/issue/rank'
 

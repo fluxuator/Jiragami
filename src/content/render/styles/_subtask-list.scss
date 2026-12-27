@@ -19,27 +19,6 @@
 .list-completed {
   color: var(--ds-text-subtle, #44546f);
 }
-.list-move-all {
-  all: unset;
-  flex: none;
-  margin-inline-start: auto;
-  padding: 2px 8px;
-  border: 1px solid var(--ds-border-information, #85b8ff);
-  border-radius: 6px;
-  background: var(--ds-surface-raised, #ffffff);
-  color: var(--ds-text-information, #0055cc);
-  font-size: 12px;
-  cursor: pointer;
-  align-self: flex-end;
-  margin-bottom: var(--ds-space-050, 4px);
-}
-.list-move-all:hover {
-  background: var(--ds-background-information, #e9f2ff);
-}
-.list-move-all:focus-visible {
-  outline: 2px solid var(--ds-border-focused, #388bff);
-  outline-offset: 1px;
-}
 .list .rows {
   margin: 0;
 }
@@ -279,6 +258,8 @@
 }
 .overview-items .row-item {
   position: relative;
+  /* The hover block of a row keeps away from the divider above and below it. */
+  padding-block: 4px;
 }
 .overview-items .row-item + .row-item {
   border-top: 0;
@@ -296,64 +277,4 @@
   margin-inline: -16px;
   padding: 6px 16px;
   border-radius: 0;
-}
-
-button.overview-status {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-height: 20px;
-  border: 0;
-  cursor: pointer;
-}
-button.overview-status > :first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-button.overview-status > :last-child {
-  opacity: 0.75;
-  flex: none;
-}
-button.overview-status:is(:hover, [aria-expanded='true']) {
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-.status-menu {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  margin: 0 0 6px 11px;
-  border: 1px solid var(--ds-border, #091e4224);
-  border-radius: 6px;
-  overflow-wrap: anywhere;
-}
-.status-menu > span {
-  flex: 1 1 100%;
-  padding: 3px 6px;
-}
-.status-menu [role='alert'] {
-  color: var(--ds-text-danger, #ae2e24);
-}
-.status-menu button {
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 3px;
-  background: var(--ds-background-neutral, #091e420f);
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.status-menu:not(:has([role='status'])) button {
-  flex: 1 1 100%;
-  background: transparent;
-}
-.status-menu button:is(:hover, :focus-visible) {
-  background: var(--ds-background-neutral-hovered, #091e4224);
-}
-button.overview-status:focus-visible,
-.status-menu button:focus-visible {
-  outline: 2px solid var(--ds-border-focused, #388bff);
 }

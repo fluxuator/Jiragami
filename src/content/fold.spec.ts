@@ -4,7 +4,7 @@ import { fold, FoldContext, unfold } from 'content/fold'
 import { IssueInfo } from 'content/issue-info'
 import { ChildList } from 'content/issues'
 import { closePopover } from 'content/render/popover'
-import { StatusActions } from 'content/status-actions'
+import { RowActions } from 'content/row-actions'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_SETTINGS, Settings } from 'shared/settings'
@@ -448,23 +448,6 @@ describe('other columns', () => {
     expect(el('AB-1').querySelector('.others')).toBe(row)
   })
 
-  it('groups a moved subtask under its parent at once, while Jira still draws it in the old column', () => {
-    issues.set('AB-3', info('AB-1', 'To Do', 'todo'))
-    board([
-      ['AB-1', 0],
-      ['AB-3', 1],
-    ])
-
-    const ctx = {
-      ...context(),
-      placeOf: (key: string, drawn: { column: string | null; lane: number | null }) =>
-        key === 'AB-3' ? { column: '0', lane: 0 } : drawn,
-    }
-
-    fold(ctx)
-    expect(listed('AB-1')).toEqual(['/browse/AB-2', '/browse/AB-3', '/browse/AB-4'])
-  })
-
   it('goes away on unfold', () => {
     board([
       ['AB-1', 0],
@@ -506,8 +489,7 @@ describe('gathered cards', () => {
 })
 
 describe('hidden subtasks', () => {
-  const actions = (hidden: boolean): StatusActions => ({
-    onMove: vi.fn(),
+  const actions = (hidden: boolean): RowActions => ({
     onGather: vi.fn(),
     gathering: () => false,
     gatherError: () => undefined,
@@ -597,7 +579,6 @@ describe('toggle button after a click', () => {
     const ctx = {
       ...context(),
       actions: {
-        onMove: vi.fn(),
         onGather: vi.fn(),
         gathering: () => false,
         gatherError: () => undefined,
@@ -622,8 +603,7 @@ describe('toggle button after a click', () => {
 })
 
 describe('row state after a gather', () => {
-  const actions = (state: Partial<StatusActions>): StatusActions => ({
-    onMove: vi.fn(),
+  const actions = (state: Partial<RowActions>): RowActions => ({
     onGather: vi.fn(),
     gathering: () => false,
     gatherError: () => undefined,

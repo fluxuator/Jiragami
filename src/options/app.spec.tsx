@@ -4,7 +4,7 @@ import { App } from 'options/app'
 import { titleTagFile } from 'shared/title-prefix-file'
 import { DEFAULT_TITLE_TAGS } from 'shared/title-prefixes'
 
-const rule = { id: 'r1', prefix: 'API', label: '', icon: 'none', color: 'gray-2' }
+const rule = { id: 'r1', prefix: 'API', label: '', icon: 'none', color: '#cbd5e1' }
 
 const setUp = (
   sync: Record<string, unknown> = {},
@@ -29,7 +29,7 @@ const setUp = (
 const imported = {
   ...DEFAULT_TITLE_TAGS,
   enabled: true,
-  rules: [{ id: 'web', prefix: 'WEB', label: '', icon: 'none', color: 'blue-3' } as const],
+  rules: [{ id: 'web', prefix: 'WEB', label: '', icon: 'none', color: '#bfdbfe' } as const],
 }
 
 const pickFile = async (content: string): Promise<void> => {
@@ -108,16 +108,15 @@ describe('settings page', () => {
     expect(storedRules(fake)).toHaveLength(1)
   })
 
-  it('keeps appearance, status changes and the toolbar icon as sections of one card', async () => {
+  it('keeps appearance and the toolbar icon as sections of one card', async () => {
     setUp()
 
     const sections = await Promise.all(
-      ['Appearance', 'Subtask status changes', 'Toolbar icon'].map((name) => screen.findByRole('region', { name }))
+      ['Appearance', 'Toolbar icon'].map((name) => screen.findByRole('region', { name }))
     )
 
     expect(within(sections[0]!).getByText('System follows the theme of your operating system.')).toBeDefined()
-    expect(within(sections[1]!).getByRole('checkbox', { name: 'Enable subtask status changes' })).toBeDefined()
-    expect(within(sections[2]!).getByRole('checkbox', { name: 'Animate toolbar icon' })).toBeDefined()
+    expect(within(sections[1]!).getByRole('checkbox', { name: 'Animate toolbar icon' })).toBeDefined()
     expect(screen.queryByText('Subtasks')).toBeNull()
   })
 
@@ -244,8 +243,8 @@ describe('settings page', () => {
     await waitFor(() =>
       expect(storedRules(fake)).toMatchObject([
         { prefix: 'API' },
-        { prefix: 'WEB', group: 'application', color: 'gray-2', icon: 'none' },
-        { prefix: 'BE', color: 'blue-3', icon: 'tag' },
+        { prefix: 'WEB', group: 'application', color: '#cbd5e1', icon: 'none' },
+        { prefix: 'BE', color: '#bfdbfe', icon: 'tag' },
       ])
     )
   })
@@ -302,6 +301,16 @@ describe('settings page', () => {
     setUp({ appearance: 'dark' })
 
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'))
+  })
+})
+
+describe('rule groups', () => {
+  it('explains each group in a help popover', async () => {
+    setUp()
+
+    for (const name of ['Applications', 'Areas']) {
+      expect(await screen.findByRole('button', { name: `About ${name}` })).toBeDefined()
+    }
   })
 })
 
