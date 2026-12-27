@@ -21,6 +21,7 @@ const report = (): string =>
     sitesWithoutAccess: 1,
     reducedMotion: true,
     darkMode: false,
+    jira: [{ build: '100300', adapter: 'board-2026-12', api: 'search-jql', hosting: 'atlassian.net', language: 'en' }],
   })
 
 describe('diagnostics', () => {
@@ -46,6 +47,9 @@ describe('diagnostics', () => {
         rules: 1,
       },
       page: { reducedMotion: true, darkMode: false },
+      jira: [
+        { build: '100300', adapter: 'board-2026-12', api: 'search-jql', hosting: 'atlassian.net', language: 'en' },
+      ],
     })
   })
 

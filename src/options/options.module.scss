@@ -1,9 +1,9 @@
 /* The title tag badges of the board, for the live preview. */
-@import '../content/render/title-tags.css';
 
 /* Dark page. The Jira tokens give the title tag badges their dark colors, as on a dark Jira board. */
-:root.dark {
+:root:global(.dark) {
   --ds-background-neutral: #a1bdd914;
+  --ds-surface-sunken: #161a1d;
   --ds-text-subtle: #9fadbc;
   --ds-border: #a6c5e229;
   --ds-background-accent-blue-subtlest: #09326c;
@@ -47,8 +47,8 @@ body {
   margin-top: 16px;
 }
 
-.secondary,
-.hint {
+:global(.secondary),
+:global(.hint) {
   color: var(--muted);
 }
 
@@ -179,14 +179,7 @@ dialog::backdrop {
   margin-top: 12px;
 }
 
-.picker-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-}
-
-.secondary {
+:global(.secondary) {
   color: var(--muted);
   font-size: 13px;
 }
@@ -271,7 +264,7 @@ dialog::backdrop {
 }
 
 /* Graphite is dark: on a dark page its tile gets a light plate. The toolbar icon has no plate. */
-:root.dark .palette button[value='graphite'] img {
+:root:global(.dark) .palette button[value='graphite'] img {
   padding: 2px;
   border-radius: 6px;
   background: #dce1ec;
@@ -282,16 +275,7 @@ dialog::backdrop {
 }
 
 /* The badges come from the board renderer. Its visually hidden prefix needs this class. */
-.jiragami-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.jiragami-tags svg {
+[data-jiragami-tags] svg {
   width: 12px;
   height: 12px;
 }
@@ -324,25 +308,7 @@ dialog::backdrop {
   font-weight: 600;
 }
 
-.actions {
-  margin-top: 18px;
-}
-
 /* Title prefix controls */
-.section-note {
-  margin: -6px 0 8px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.grow {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  font-size: 13px;
-}
-
 .regex-row {
   padding-top: 4px;
 }
@@ -360,19 +326,8 @@ dialog::backdrop {
   margin: 4px 0 0;
 }
 
-.rule-preview-badge {
-  display: flex;
-  min-height: 22px;
-  margin-top: 2px;
-}
-
-.rule-preview-badge .jiragami-tags {
-  margin: 0;
-  container-type: normal;
-}
-
 .prefix-picker-button {
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   color: inherit;
   cursor: pointer;
   display: inline-flex;
@@ -382,13 +337,18 @@ dialog::backdrop {
   min-height: 35px;
   padding: 5px 7px;
   border-radius: 8px;
+  background: transparent;
+}
+
+/* Quiet at rest: the box shows on hover and while the list is open. Keyboard focus draws the theme ring. */
+.prefix-picker-button:enabled:hover,
+.prefix-picker-button[aria-expanded='true'] {
+  border-color: var(--border);
   background: var(--bg);
 }
 
 .prefix-picker-button.color {
-  justify-content: flex-start;
   gap: 8px;
-  padding: 5px 10px;
 }
 
 .prefix-picker-popover {
@@ -430,14 +390,6 @@ dialog::backdrop {
   color: var(--fg);
 }
 
-.prefix-picker-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-}
-
 .prefix-picker-none {
   color: var(--muted);
 }
@@ -446,11 +398,6 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.prefix-picker-color-name {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .prefix-picker-swatch {
@@ -471,10 +418,6 @@ dialog::backdrop {
   border-top: 1px solid var(--border);
 }
 
-.preview-head {
-  gap: 12px;
-}
-
 .preview-sample {
   display: flex;
   flex-direction: column;
@@ -485,61 +428,6 @@ dialog::backdrop {
 
 .preview-sample input {
   color: var(--fg);
-}
-
-.prefix-preview-frame {
-  display: flex;
-  justify-content: center;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-}
-
-.prefix-preview-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  max-width: 330px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: 0 1px 4px #181d2712;
-  transition: max-width 0.16s;
-}
-
-.prefix-preview-card.narrow {
-  max-width: 186px;
-}
-
-.prefix-preview-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.prefix-preview-key {
-  font-weight: 600;
-}
-
-.prefix-preview-status {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--bg);
-}
-
-.prefix-preview-title {
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 540px) {
@@ -557,4 +445,197 @@ dialog::backdrop {
   * {
     transition: none !important;
   }
+}
+
+/* The rules on the left, the live preview on the right at eye level. It stays in view while the list scrolls. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: 20px;
+}
+/* The settings column is as tall as the grid row, so its edge is a full-height divider. */
+.split > :first-child {
+  min-width: 0;
+  padding-inline-end: 20px;
+  border-inline-end: 1px solid var(--border);
+}
+.split > .preview {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  margin-top: 0;
+  padding: 0 12px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg);
+}
+@media (max-width: 820px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split > :first-child {
+    padding-inline-end: 0;
+    border-inline-end: 0;
+  }
+  .split > .preview {
+    position: static;
+  }
+}
+.formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+.formats legend {
+  padding: 0 0 6px;
+  font-weight: 600;
+}
+.formats label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.formats p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.step h3,
+.step-title,
+.preview h3 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+}
+.preview h3 {
+  margin: 0;
+  white-space: nowrap;
+}
+/* The width control drops under the heading when the column is too narrow for one line. */
+.preview > :first-child {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* A wide control, such as the badge appearance, drops under its text. */
+@media (max-width: 480px) {
+  .split :global(.pref-item) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+.example {
+  margin: 0;
+}
+.advanced {
+  margin: 8px 0 12px;
+}
+.advanced > summary {
+  width: fit-content;
+  padding: 4px 6px;
+  margin-inline-start: -6px;
+  border-radius: var(--radius-inline);
+  cursor: pointer;
+}
+.group-names {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.rule-group h4 {
+  margin: 8px 0 2px;
+  font-size: 13px;
+}
+.rule-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rule-edit {
+  margin-inline-start: auto;
+  text-decoration: underline;
+  font-size: 12px;
+}
+.rule-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: 4px 0 8px;
+}
+/* A fixed column: the badge keeps its full width, and the values line up. */
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.group-head h4 {
+  margin: 0;
+  font-size: 13px;
+}
+/* On a narrow page the table scrolls sideways. Its columns keep a width that can be read. The padding keeps the focus
+   ring of a control at the edge inside the scroll box. */
+.table-scroll {
+  margin-inline: -3px;
+  position: relative;
+  padding: 3px;
+  overflow-x: auto;
+}
+/* Fixed columns, so that both groups line up whatever they hold. */
+.rule-table {
+  width: 100%;
+  min-width: 440px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.rule-table th:nth-child(3),
+.rule-table th:nth-child(4) {
+  width: 52px;
+  text-align: center;
+}
+.rule-table th:nth-child(5) {
+  width: 104px;
+}
+.rule-table th:nth-child(6) {
+  width: 36px;
+}
+.rule-table th {
+  padding: 4px;
+  text-align: start;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.rule-table td {
+  padding: 3px 4px;
+  border-block-start: 1px solid var(--border);
+  vertical-align: middle;
+}
+.rule-table input {
+  width: 100%;
+  min-width: 60px;
+  box-sizing: border-box;
+}
+.rule-table .rule-badge {
+  overflow: hidden;
+}
+/* The swatch names the color. The word stays for screen readers in the button label. */
+.rule-table :global(.secondary) {
+  display: none;
+}
+.rule-table p {
+  margin: 2px 0 0;
+}
+/* The shared table style is for code. These are form fields and badges. */
+.rule-table,
+.rule-table :is(th, td, input) {
+  font-family: inherit;
+}
+.rule-table td {
+  font-size: 13px;
 }

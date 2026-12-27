@@ -16,14 +16,14 @@ junit.xml
 *.network-request
 *.network-response
 
-# Design sources and reference files, kept on disk only
-_dev-resources/
+# Internal notes: requirements and audits, kept on disk only
+.dev/
 
 # Generated on `pnpm install` from @atlaskit/tokens, for the editor only
 src/content/render/jira-tokens.dev.css
 
 # Local development profile (loaded only by development builds)
-config/dev-profile.local.json
+config/*.local.json
 
 # WXT working folder
 .output

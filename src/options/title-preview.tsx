@@ -1,14 +1,26 @@
 import { Segmented } from '@fluxuator/plugwright/settings'
 import { formatTitle, restoreTitle } from 'content/render/title'
+import { PreviewCard, PreviewWidth } from 'options/preview-card'
 import { JSX } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { TitleTagSettings } from 'shared/title-prefixes'
 
-type PreviewWidth = 'standard' | 'narrow'
+import styles from 'options/options.module.scss'
+
+/** An example title from the rules: up to three values of the first group, and one of the second. */
+function exampleOf({ rules }: TitleTagSettings): string {
+  const first = rules.filter((rule) => rule.group === 'application').slice(0, 3)
+  const second = rules.find((rule) => rule.group === undefined)
+  const groups = [first.map((rule) => rule.prefix).join(','), second?.prefix ?? ''].filter(Boolean)
+
+  return `[${groups.join(':') || 'WEB,API,IOS:BE'}] Fix validation`
+}
 
 /** The live Jira card preview, with the parser and the badge renderer of the board. */
 export function TitlePreview({ tags }: { tags: TitleTagSettings }): JSX.Element {
-  const [sample, setSample] = useState('[API][Backend] Improve validation')
+  // Until the user types an own title, the example follows the rules.
+  const [typed, setTyped] = useState<string | null>(null)
+  const sample = typed ?? exampleOf(tags)
   const [width, setWidth] = useState<PreviewWidth>('standard')
   const titleRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -27,9 +39,9 @@ export function TitlePreview({ tags }: { tags: TitleTagSettings }): JSX.Element 
   }, [tags, sample, width])
 
   return (
-    <div className="preview">
-      <div className="picker-head">
-        <strong>Live preview</strong>
+    <div className={styles.preview} role="region" aria-label="Live preview">
+      <div className={styles['picker-head']}>
+        <h3>3. Live preview</h3>
         <Segmented
           label="Preview width"
           name="preview-width"
@@ -41,24 +53,16 @@ export function TitlePreview({ tags }: { tags: TitleTagSettings }): JSX.Element 
           onChange={setWidth}
         />
       </div>
-      <label className="preview-sample">
+      <label className={styles['preview-sample']}>
         <span>Example summary</span>
         <input
-          className="text-field"
+          className={styles['text-field']}
           spellcheck={false}
           value={sample}
-          onInput={(event) => setSample(event.currentTarget.value)}
+          onInput={(event) => setTyped(event.currentTarget.value)}
         />
       </label>
-      <div className="prefix-preview-frame">
-        <div ref={cardRef} className={`prefix-preview-card ${width}`} data-width={width}>
-          <div className="prefix-preview-meta">
-            <span className="prefix-preview-key">ABC-123</span>
-            <span className="prefix-preview-status">In progress</span>
-          </div>
-          <div ref={titleRef} className="prefix-preview-title" />
-        </div>
-      </div>
+      <PreviewCard width={width} cardRef={cardRef} titleRef={titleRef} />
       <p className="hint">Only the display changes. Jira keeps the original title.</p>
     </div>
   )

@@ -1,9 +1,10 @@
+import { screen } from '@testing-library/preact'
 import { clearBoardConfig } from 'content/board-config'
-import { IssueInfo } from 'content/issues'
+import { IssueInfo } from 'content/issue-info'
+import { Request } from 'content/jira-request'
 import { createPendingMoves } from 'content/pending-moves'
 import { closePopover } from 'content/render/popover'
 import { createStatusActions, ParentContext } from 'content/status-actions'
-import { statusGroups } from 'content/status-groups'
 
 const info = (statusId: string, status: string, category: IssueInfo['category']): IssueInfo => ({
   parent: 'P-1',
@@ -53,12 +54,17 @@ function jira(failKey?: string) {
 function setup(statusChanges: boolean, request = jira()) {
   const pending = createPendingMoves()
   const refresh = vi.fn()
+  const gathered = vi.fn()
+  const redraw = vi.fn()
   const actions = createStatusActions({
     info: lookup,
     statusChanges: () => statusChanges,
     pending,
     refresh,
+    gathered,
+    redraw,
     boardId: () => '268',
+    hidesColumn: (column) => column === '1',
     request,
   })
   const anchor = document.createElement('button')
@@ -66,14 +72,13 @@ function setup(statusChanges: boolean, request = jira()) {
   anchor.dataset.jiragamiAnchor = 'P-1|1'
   document.body.replaceChildren(anchor)
 
-  return { actions, anchor, pending, refresh, request }
+  return { actions, anchor, pending, refresh, gathered, redraw, request }
 }
 
 const settle = (): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, 0)
   })
-const group = statusGroups(['P-2', 'P-3'], lookup)[0]!
 
 beforeEach(() => {
   closePopover()
@@ -81,23 +86,13 @@ beforeEach(() => {
 })
 
 describe('createStatusActions', () => {
-  it('opens a read-only list from a badge, without any request', () => {
-    const { actions, anchor, request } = setup(false)
+  it('closes the popover on a second click on the same control', () => {
+    const { actions, anchor } = setup(true)
 
-    actions.onBadge(anchor, parent, group)
-
-    expect(document.querySelector('.jiragami-popover-title')?.textContent).toBe('2 subtasks in To Do')
-    expect(document.querySelector('.jiragami-popover input')).toBeNull()
-    expect(request).not.toHaveBeenCalled()
-  })
-
-  it('closes the popover on a second click on the same badge', () => {
-    const { actions, anchor } = setup(false)
-
-    actions.onBadge(anchor, parent, group)
-    actions.onBadge(anchor, parent, group)
-
-    expect(document.querySelector('.jiragami-popover')).toBeNull()
+    actions.onMove(anchor, parent, ['P-2'])
+    expect(document.querySelector('.popover')).not.toBeNull()
+    actions.onMove(anchor, parent, ['P-2'])
+    expect(document.querySelector('.popover')).toBeNull()
   })
 
   it('asks for transitions only when the move popover opens', async () => {
@@ -112,7 +107,7 @@ describe('createStatusActions', () => {
       '/rest/api/3/issue/P-3/transitions?expand=transitions.fields&includeUnavailableTransitions=true',
       '/rest/agile/1.0/board/268/configuration',
     ])
-    expect(document.querySelector('.jiragami-confirm')?.textContent).toBe('Move to In Progress')
+    expect(screen.getByRole('button', { name: 'Move to In Progress' })).toBeDefined()
   })
 
   it('after a move: refreshes the data, places the cards in the parent column, and closes with a message', async () => {
@@ -120,14 +115,14 @@ describe('createStatusActions', () => {
 
     actions.onMove(anchor, parent, ['P-2', 'P-3'])
     await settle()
-    document.querySelector<HTMLButtonElement>('.jiragami-confirm')?.click()
+    screen.getByRole('button', { name: /^Move to/ }).click()
     await settle()
     await settle()
 
     expect(refresh).toHaveBeenCalledWith(['P-2', 'P-3', 'P-1'])
     expect(pending.placeOf('P-2', { column: '2', lane: 0 })).toEqual({ column: '1', lane: 0 })
-    expect(document.querySelector('.jiragami-popover')).toBeNull()
-    expect(document.querySelector('.jiragami-toast')?.textContent).toContain('2 subtasks moved to In Progress.')
+    expect(document.querySelector('.popover')).toBeNull()
+    expect(document.querySelector('.toast')?.textContent).toContain('2 subtasks moved to In Progress.')
   })
 
   it('after a partial failure: names the failed subtask and keeps the popover open', async () => {
@@ -135,24 +130,125 @@ describe('createStatusActions', () => {
 
     actions.onMove(anchor, parent, ['P-2', 'P-3'])
     await settle()
-    document.querySelector<HTMLButtonElement>('.jiragami-confirm')?.click()
+    screen.getByRole('button', { name: /^Move to/ }).click()
     await settle()
     await settle()
 
     expect(refresh).toHaveBeenCalledWith(['P-2', 'P-1'])
-    expect(document.querySelector('.jiragami-popover')).not.toBeNull()
-    expect(document.querySelector('.jiragami-toast')?.textContent).toContain(
+    expect(document.querySelector('.popover')).not.toBeNull()
+    expect(document.querySelector('.toast')?.textContent).toContain(
       '1 of 2 subtasks moved. Jira did not update 1: P-3.'
     )
   })
+})
 
-  it('opens the move popover from a badge when status changes are on, with the subtasks of that status', async () => {
-    const { actions, anchor } = setup(true)
+describe('gather', () => {
+  it('sends no request for the subtasks that stand under the parent already', async () => {
+    const request = vi.fn<Request>(() => Promise.resolve(new Response(null, { status: 204 })))
+    const { actions, gathered } = setup(false, request)
 
-    actions.onBadge(anchor, parent, group)
+    await actions.gather('P-1', ['P-2', 'P-3', 'P-4'], ['P-4'])
+    expect(request.mock.calls.map(([, init]) => init?.body)).toEqual([
+      JSON.stringify({ issues: ['P-4'], rankAfterIssue: 'P-3' }),
+    ])
+    expect(gathered).toHaveBeenCalledWith('P-1', ['P-2', 'P-3', 'P-4'])
+  })
+
+  const ranks = (failKey: string) =>
+    vi.fn((_url: string, init?: RequestInit) =>
+      Promise.resolve(
+        typeof init?.body === 'string' && init.body.includes(`["${failKey}"]`)
+          ? json({}, 403)
+          : new Response(null, { status: 204 })
+      )
+    )
+
+  it('reports only the moved subtasks, so a failed one stays where it is', async () => {
+    const { actions, gathered } = setup(false, ranks('P-3'))
+
+    actions.onGather(parent, ['P-2', 'P-3'])
     await settle()
 
-    expect(document.querySelectorAll('.jiragami-move-row')).toHaveLength(2)
-    expect(document.querySelector('.jiragami-popover-title')?.textContent).toBe('Move 2 subtasks from To Do')
+    expect(gathered).toHaveBeenCalledWith('P-1', ['P-2'])
+  })
+
+  it('does not ask for a reload after a full success', async () => {
+    const { actions } = setup(false, ranks('none'))
+
+    actions.onGather(parent, ['P-2'])
+    await settle()
+
+    expect(screen.getByText('1 subtask moved under P-1.')).toBeDefined()
+  })
+
+  it('is busy until Jira answers, and a second click sends nothing', async () => {
+    const request = ranks('P-2')
+    const { actions, redraw } = setup(false, request)
+
+    actions.onGather(parent, ['P-2'])
+    actions.onGather(parent, ['P-2'])
+
+    expect(actions.gathering('P-1')).toBe(true)
+    await settle()
+    expect(actions.gathering('P-1')).toBe(false)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(redraw).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a failure for the card until the next try, without a toast', async () => {
+    const { actions } = setup(false, ranks('P-3'))
+
+    actions.onGather(parent, ['P-2', 'P-3'])
+    await settle()
+
+    expect(actions.gatherError('P-1')).toBe('1 of 2 subtasks moved under P-1. Jira did not move 1: P-3.')
+    expect(screen.queryByText(/Jira did not move/)).toBeNull()
+
+    actions.onGather(parent, ['P-3'])
+    expect(actions.gatherError('P-1')).toBeUndefined()
+    await settle()
+  })
+})
+
+describe('hidden subtasks', () => {
+  it('starts hidden in a column that hides, flips per parent, and sends nothing to Jira', () => {
+    const { actions, redraw, request } = setup(false)
+
+    expect(actions.hidden('P-1', '1')).toBe(true)
+    actions.onToggleHidden('P-1', '1')
+    expect(actions.hidden('P-1', '1')).toBe(false)
+    expect(actions.hidden('P-9', '1')).toBe(true)
+    actions.onToggleHidden('P-1', '1')
+    expect(actions.hidden('P-1', '1')).toBe(true)
+    expect(redraw).toHaveBeenCalledTimes(2)
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it('shows a column that does not hide at first, and lets the user hide it there too', () => {
+    const { actions } = setup(false)
+
+    expect(actions.hidden('P-1', '0')).toBe(false)
+    actions.onToggleHidden('P-1', '0')
+    expect(actions.hidden('P-1', '0')).toBe(true)
+    // The parent moved on: the other column has its own default.
+    expect(actions.hidden('P-1', '2')).toBe(false)
+    actions.resetHidden('0')
+    expect(actions.hidden('P-1', '0')).toBe(false)
+  })
+
+  it('hides again after a new gather, and after the user turns the column on again', async () => {
+    const { actions } = setup(
+      false,
+      vi.fn(() => Promise.resolve(new Response(null, { status: 204 })))
+    )
+
+    actions.onToggleHidden('P-1', '1')
+    actions.onGather(parent, ['P-2'])
+    expect(actions.hidden('P-1', '1')).toBe(true)
+    await settle()
+
+    actions.onToggleHidden('P-1', '1')
+    actions.resetHidden('1')
+    expect(actions.hidden('P-1', '1')).toBe(true)
   })
 })

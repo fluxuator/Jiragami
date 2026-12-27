@@ -1,5 +1,6 @@
 /* Shared by the board, the issue page and the settings page, so every preview is the real badge. */
-.jiragami-tags {
+.tags {
+  position: relative;
   display: flex;
   max-width: 100%;
   min-width: 0;
@@ -20,9 +21,9 @@
   --jiragami-prefix-pink-fg: #9d2d64;
   --jiragami-prefix-pink-border: #f39bc3;
 }
-.dark .jiragami-tags,
-[data-color-mode='dark'] .jiragami-tags,
-[data-theme='dark'] .jiragami-tags {
+:global(.dark) .tags,
+[data-color-mode='dark'] .tags,
+[data-theme='dark'] .tags {
   --jiragami-prefix-orange-bg: #5c2416;
   --jiragami-prefix-orange-fg: #ffb38a;
   --jiragami-prefix-orange-border: #e57a3c;
@@ -37,7 +38,7 @@
   --jiragami-prefix-pink-border: #db6ea0;
 }
 @media (prefers-color-scheme: dark) {
-  .jiragami-tags {
+  .tags {
     --jiragami-prefix-orange-bg: #5c2416;
     --jiragami-prefix-orange-fg: #ffb38a;
     --jiragami-prefix-orange-border: #e57a3c;
@@ -52,7 +53,7 @@
     --jiragami-prefix-pink-border: #db6ea0;
   }
 }
-.jiragami-tag-track {
+.tag-track {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -60,7 +61,7 @@
   max-width: 100%;
   min-width: 0;
 }
-.jiragami-badge {
+.badge {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
@@ -78,158 +79,246 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.jiragami-badge::after {
+.badge::after {
   content: attr(data-jiragami-text);
 }
-.jiragami-badge svg {
+.badge svg {
   flex: none;
   width: 12px;
   height: 12px;
 }
 
 /* The twelve semantic colors of a prefix badge. */
-.jiragami-color-neutral {
+.color-neutral {
   --jiragami-badge-bg: var(--ds-background-neutral, #091e420f);
   --jiragami-badge-fg: var(--ds-text-subtle, #44546f);
   --jiragami-badge-border: var(--ds-border, #091e4224);
 }
-.jiragami-color-slate {
+.color-slate {
   --jiragami-badge-bg: var(--ds-background-accent-gray-subtlest, #f1f2f4);
   --jiragami-badge-fg: var(--ds-text-accent-gray, #44546f);
   --jiragami-badge-border: var(--ds-border-accent-gray, #8590a2);
 }
-.jiragami-color-red {
+.color-red {
   --jiragami-badge-bg: var(--ds-background-accent-red-subtlest, #ffeceb);
   --jiragami-badge-fg: var(--ds-text-accent-red, #ae2e24);
   --jiragami-badge-border: var(--ds-border-accent-red, #f87168);
 }
-.jiragami-color-orange {
+.color-orange {
   --jiragami-badge-bg: var(--jiragami-prefix-orange-bg);
   --jiragami-badge-fg: var(--jiragami-prefix-orange-fg);
   --jiragami-badge-border: var(--jiragami-prefix-orange-border);
 }
-.jiragami-color-amber {
+.color-amber {
   --jiragami-badge-bg: var(--jiragami-prefix-amber-bg);
   --jiragami-badge-fg: var(--jiragami-prefix-amber-fg);
   --jiragami-badge-border: var(--jiragami-prefix-amber-border);
 }
-.jiragami-color-yellow {
+.color-yellow {
   --jiragami-badge-bg: var(--ds-background-accent-yellow-subtlest, #fff7d6);
   --jiragami-badge-fg: var(--ds-text-accent-yellow, #7f5f01);
   --jiragami-badge-border: var(--ds-border-accent-yellow, #e2b203);
 }
-.jiragami-color-green {
+.color-green {
   --jiragami-badge-bg: var(--ds-background-accent-green-subtlest, #dcfff1);
   --jiragami-badge-fg: var(--ds-text-accent-green, #216e4e);
   --jiragami-badge-border: var(--ds-border-accent-green, #4bce97);
 }
-.jiragami-color-teal {
+.color-teal {
   --jiragami-badge-bg: var(--ds-background-accent-teal-subtlest, #e7f9ff);
   --jiragami-badge-fg: var(--ds-text-accent-teal, #206a83);
   --jiragami-badge-border: var(--ds-border-accent-teal, #6cc3e0);
 }
-.jiragami-color-cyan {
+.color-cyan {
   --jiragami-badge-bg: var(--jiragami-prefix-cyan-bg);
   --jiragami-badge-fg: var(--jiragami-prefix-cyan-fg);
   --jiragami-badge-border: var(--jiragami-prefix-cyan-border);
 }
-.jiragami-color-blue {
+.color-blue {
   --jiragami-badge-bg: var(--ds-background-accent-blue-subtlest, #e9f2ff);
   --jiragami-badge-fg: var(--ds-text-accent-blue, #0055cc);
   --jiragami-badge-border: var(--ds-border-accent-blue, #85b8ff);
 }
-.jiragami-color-purple {
+.color-purple {
   --jiragami-badge-bg: var(--ds-background-accent-purple-subtlest, #f3f0ff);
   --jiragami-badge-fg: var(--ds-text-accent-purple, #5e4db2);
   --jiragami-badge-border: var(--ds-border-accent-purple, #b8acf6);
 }
-.jiragami-color-pink {
+.color-pink {
   --jiragami-badge-bg: var(--jiragami-prefix-pink-bg);
   --jiragami-badge-fg: var(--jiragami-prefix-pink-fg);
   --jiragami-badge-border: var(--jiragami-prefix-pink-border);
 }
 
-/* Compact and wrapped: one outer border and rounded box, shared dividers, no individual badge borders. */
-.jiragami-tags[data-density='compact'] .jiragami-tag-track,
-.jiragami-tags[data-density='wrapped'] .jiragami-tag-track {
-  display: inline-flex;
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--ds-border, #091e4224);
-  border-radius: 4px;
-  background: var(--ds-background-neutral, #091e420f);
-}
-.jiragami-tags[data-density='compact'] .jiragami-badge,
-.jiragami-tags[data-density='wrapped'] .jiragami-badge {
-  min-height: 16px;
-  gap: 0;
-  border: 0;
-  border-radius: 0;
-}
-.jiragami-tags[data-density='compact'] .jiragami-badge + .jiragami-badge,
-.jiragami-tags[data-density='wrapped'] .jiragami-badge + .jiragami-badge {
-  box-shadow: inset 1px 0 0 var(--ds-border, #091e4224);
-}
-.jiragami-tags[data-density='compact'] .jiragami-badge svg,
-.jiragami-tags[data-density='wrapped'] .jiragami-badge svg {
-  display: none;
-}
-.jiragami-tags[data-density='wrapped'] .jiragami-tag-track {
-  flex-wrap: wrap;
-}
-
-/* Fallback before script measurement, and without ResizeObserver: narrow areas stay compact and never hide text. */
-@supports (container-type: inline-size) {
-  @container jiragami-title-badges (max-width: 18em) {
-    .jiragami-tags:not([data-density]) .jiragami-tag-track {
-      display: inline-flex;
-      gap: 0;
-      overflow: hidden;
-      border: 1px solid var(--ds-border, #091e4224);
-      border-radius: 4px;
-    }
-    .jiragami-tags:not([data-density]) .jiragami-badge {
-      min-height: 16px;
-      gap: 0;
-      border: 0;
-      border-radius: 0;
-    }
-    .jiragami-tags:not([data-density]) .jiragami-badge + .jiragami-badge {
-      box-shadow: inset 1px 0 0 var(--ds-border, #091e4224);
-    }
-    .jiragami-tags:not([data-density]) .jiragami-badge svg {
-      display: none;
-    }
+/*
+ * The pill: one rounded shape cut into segments. Each segment paints a slanted back that reaches under its neighbours,
+ * so the cuts are diagonal and there is no gap. The track clips the outer ends and rounds them.
+ */
+@mixin pill($tags) {
+  #{$tags} .tag-track {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 4px;
+    isolation: isolate;
+  }
+  #{$tags} .badge,
+  #{$tags} .more {
+    position: relative;
+    flex: none;
+    min-height: 15px;
+    gap: 2px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: 10px;
+    line-height: 15px;
+    white-space: nowrap;
+  }
+  #{$tags} .badge::before,
+  #{$tags} .more::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -4px 0 -3px;
+    /* Opaque underneath: two see-through backs on top of each other would leave a darker wedge. */
+    background:
+      linear-gradient(
+        var(--jiragami-badge-bg, var(--ds-background-neutral, #091e420f)),
+        var(--jiragami-badge-bg, var(--ds-background-neutral, #091e420f))
+      ),
+      var(--ds-surface-raised, #fff);
+    transform: skewX(-18deg);
+  }
+  #{$tags} .badge ~ .badge::before,
+  #{$tags} .badge ~ .more::before {
+    border-inline-start: 1px solid var(--ds-border, #091e4224);
+  }
+  #{$tags} [hidden] {
+    display: none;
+  }
+  #{$tags} .badge svg {
+    width: 9px;
+    height: 9px;
   }
 }
 
+@include pill(".tags[data-density='compact']");
+@include pill(".tags[data-density='overflow']");
+
+/* Fallback before script measurement, and without ResizeObserver: narrow areas get the pill. */
+@supports (container-type: inline-size) {
+  @container jiragami-title-badges (max-width: 18em) {
+    @include pill('.tags:not([data-density])');
+  }
+}
+
+.more::after {
+  content: attr(data-jiragami-more);
+}
+.more[hidden] {
+  display: none;
+}
+.more:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: -2px;
+}
+/* The hidden values, on hover and on focus of "+N". Outside the track, which clips its children. */
+.more-list {
+  display: none;
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 2;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--ds-background-neutral-bold, #44546f);
+  color: var(--ds-text-inverse, #fff);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.more-list::after {
+  content: attr(data-jiragami-more-list);
+}
+.tag-track:has(.more:hover, .more:focus-visible) + .more-list {
+  display: block;
+}
+
 /* The subtask table of the issue page: smaller badges, so a row keeps its height. */
-table .jiragami-tags {
+table .tags {
   margin-bottom: 2px;
   container-type: normal;
 }
-table .jiragami-tag-track {
+table .tag-track {
   gap: 3px;
 }
-table .jiragami-badge {
+table .badge {
   min-height: 14px;
   border-radius: 3px;
   font-size: 9px;
   line-height: 12px;
 }
-table .jiragami-badge {
+table .badge {
   padding: 0 4px;
   gap: 3px;
 }
-table .jiragami-badge svg {
+table .badge svg {
   width: 9px;
   height: 9px;
 }
-table .jiragami-tags[data-density='compact'] .jiragami-tag-track,
-table .jiragami-tags[data-density='wrapped'] .jiragami-tag-track {
+table .tags[data-density='compact'] .tag-track,
+table .tags[data-density='overflow'] .tag-track {
   border-radius: 3px;
 }
-table .jiragami-tags[data-density='compact'] .jiragami-badge,
-table .jiragami-tags[data-density='wrapped'] .jiragami-badge {
+table .tags[data-density='compact'] .badge,
+table .tags[data-density='overflow'] .badge {
   min-height: 12px;
+}
+
+[data-jiragami-summary] .tags {
+  display: inline-flex;
+  margin: 0 4px 0 0;
+  vertical-align: 1px;
+  container-type: normal;
+}
+[data-jiragami-summary] .tag-track {
+  gap: 3px;
+  display: inline-flex;
+}
+[data-jiragami-summary] .badge {
+  min-height: 16px;
+  font-size: 10px;
+  line-height: 14px;
+}
+[data-jiragami-summary] .tags[data-density='compact'] .badge,
+[data-jiragami-summary] .tags[data-density='overflow'] .badge {
+  min-height: 14px;
+}
+[data-jiragami-summary] .badge svg {
+  width: 10px;
+  height: 10px;
+}
+[data-jiragami-overview-meta] .tags {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  container-type: normal;
+}
+
+.sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

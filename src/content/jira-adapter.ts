@@ -1,6 +1,6 @@
 import { detectAdapter } from 'content/adapters'
 import { BoardAdapter } from 'content/adapters/types'
-import { IssueInfo } from 'content/issues'
+import { IssueInfo } from 'content/issue-info'
 
 /** One card on the board, with what the page and the cache say about it. */
 export interface BoardCard {

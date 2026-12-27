@@ -42,4 +42,20 @@ describe('native board drag', () => {
     expect(resume).toHaveBeenCalledOnce()
     guard.dispose()
   })
+
+  it('tells when a card drag starts, after the browser has taken its drag image', async () => {
+    document.body.innerHTML = '<div data-board-column-index="0"><a data-board-card-link draggable="true"></a></div>'
+
+    const source = document.querySelector<HTMLAnchorElement>('[data-board-card-link]')!
+    const started = vi.fn()
+    const guard = createDragGuard(vi.fn(), started)
+
+    source.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }))
+    expect(started).not.toHaveBeenCalled()
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0)
+    })
+    expect(started).toHaveBeenCalledOnce()
+    guard.dispose()
+  })
 })

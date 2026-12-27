@@ -1,5 +1,5 @@
+import { JiraError } from 'content/jira-request'
 import { gatherUnderParent, rankAfter } from 'content/ranks'
-import { JiraError } from 'content/transitions'
 import { Mock } from 'vitest'
 
 /** The JSON body of the request at `index`, as the code sent it. */
@@ -76,5 +76,23 @@ describe('gatherUnderParent', () => {
     expect(request).toHaveBeenCalledTimes(1)
     expect(results.every((result) => !result.ok)).toBe(true)
     expect(results[1]?.error?.kind).toBe('session')
+  })
+
+  it('waits once after a rate limit, then goes on', async () => {
+    const request = vi.fn().mockResolvedValue(reply(204)).mockResolvedValueOnce(reply(429))
+    const wait = vi.fn().mockResolvedValue(undefined)
+    const results = await gatherUnderParent('AB-6', ['AB-1', 'AB-12'], request, wait)
+
+    expect(results.every((result) => result.ok)).toBe(true)
+    expect(wait).toHaveBeenCalledTimes(1)
+    expect(request).toHaveBeenCalledTimes(3)
+  })
+
+  it('sends nothing more when the rate limit stays', async () => {
+    const request = vi.fn(() => Promise.resolve(reply(429)))
+    const results = await gatherUnderParent('AB-6', ['AB-1', 'AB-12'], request, () => Promise.resolve())
+
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(results.map((result) => result.error?.kind)).toEqual(['rate-limit', 'rate-limit'])
   })
 })

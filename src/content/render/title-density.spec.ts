@@ -5,6 +5,7 @@ import {
   detachTitleDensity,
   measureIntrinsicWidths,
 } from 'content/render/title-density'
+import { showSegments } from 'content/render/title-overflow'
 import { DEFAULT_TITLE_TAGS, TitleTagSettings } from 'shared/title-prefixes'
 
 const settings = (display: TitleTagSettings['display']): TitleTagSettings => ({
@@ -20,12 +21,19 @@ describe('densityFor', () => {
     expect(densityFor('individual', 10, widths)).toBe('full')
   })
 
-  it('picks full, compact or wrapped from the available width', () => {
+  it('picks full, compact or overflow from the available width', () => {
     expect(densityFor('auto', 260, widths)).toBe('full')
     expect(densityFor('auto', 150, widths)).toBe('compact')
-    expect(densityFor('auto', 90, widths)).toBe('wrapped')
+    expect(densityFor('auto', 90, widths)).toBe('overflow')
     expect(densityFor('compact', 260, widths)).toBe('compact')
-    expect(densityFor('compact', 90, widths)).toBe('wrapped')
+    expect(densityFor('compact', 90, widths)).toBe('overflow')
+  })
+
+  it('keeps the pill on a narrow card, also when separate badges would fit', () => {
+    const small = { full: 100, compact: 80 }
+
+    expect(densityFor('auto', 166, small)).toBe('compact')
+    expect(densityFor('auto', 246, small)).toBe('full')
   })
 
   it('accepts the width at the threshold', () => {
@@ -60,11 +68,11 @@ class FakeResizeObserver {
 function badgeRoot(): HTMLElement {
   const root = document.createElement('span')
 
-  root.className = 'jiragami-tags'
+  root.className = 'tags'
   root.innerHTML =
-    '<span class="jiragami-tag-track" data-jiragami-own="">' +
-    '<span class="jiragami-badge jiragami-color-blue" data-jiragami-text="API" data-jiragami-own=""></span>' +
-    '<span class="jiragami-badge jiragami-color-teal" data-jiragami-text="Backend" data-jiragami-own=""></span>' +
+    '<span class="tag-track" data-jiragami-own="">' +
+    '<span class="badge jiragami-color-blue" data-jiragami-text="API" data-jiragami-own=""></span>' +
+    '<span class="badge jiragami-color-teal" data-jiragami-text="Backend" data-jiragami-own=""></span>' +
     '</span>'
   document.body.append(root)
 
@@ -91,7 +99,7 @@ describe('attachTitleDensity', () => {
     const cloneSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement
     ) {
-      if (this.classList.contains('jiragami-tag-track')) {
+      if (this.classList.contains('tag-track')) {
         return { width: this.closest('[data-density="compact"]') ? 120 : 200 } as DOMRect
       }
 
@@ -99,8 +107,8 @@ describe('attachTitleDensity', () => {
     })
 
     try {
-      expect(measureIntrinsicWidths(root)).toEqual({ full: 200, compact: 120 })
-      expect(measureIntrinsicWidths(root)).toEqual({ full: 200, compact: 120 })
+      expect(measureIntrinsicWidths(root)).toEqual({ full: 200, compact: 120, segments: [280, 280] })
+      expect(measureIntrinsicWidths(root)).toEqual({ full: 200, compact: 120, segments: [280, 280] })
     } finally {
       cloneSpy.mockRestore()
     }
@@ -117,7 +125,7 @@ describe('attachTitleDensity', () => {
       if (this === root) {
         return { width: 300 } as DOMRect
       }
-      if (this.classList.contains('jiragami-tag-track')) {
+      if (this.classList.contains('tag-track')) {
         return { width: this.closest('[data-density="compact"]') ? 120 : 200 } as DOMRect
       }
 
@@ -137,7 +145,7 @@ describe('attachTitleDensity', () => {
       expect(root.dataset.density).toBe('compact')
 
       observer?.emit(90)
-      expect(root.dataset.density).toBe('wrapped')
+      expect(root.dataset.density).toBe('overflow')
 
       cleanup()
       expect(observer?.observed).toEqual([])
@@ -160,5 +168,47 @@ describe('attachTitleDensity', () => {
     } finally {
       rectSpy.mockRestore()
     }
+  })
+})
+
+describe('showSegments', () => {
+  const root = (): HTMLElement => {
+    const element = document.createElement('span')
+
+    element.innerHTML = `${['WEB', 'API', 'IOS', 'BE']
+      .map((value) => `<span data-jiragami-text="${value}"></span>`)
+      .join('')}<span data-jiragami-more="" hidden></span><span data-jiragami-more-list=""></span>`
+
+    return element
+  }
+  const shown = (element: HTMLElement): string[] =>
+    [...element.querySelectorAll<HTMLElement>('[data-jiragami-text]:not([hidden])')].map(
+      (badge) => badge.dataset.jiragamiText!
+    )
+
+  it('keeps what fits, counts the rest as "+N", and names them', () => {
+    const element = root()
+    const more = element.querySelector<HTMLElement>('[data-jiragami-more]')!
+
+    showSegments(element, [30, 30, 30, 30], 90)
+    expect(shown(element)).toEqual(['WEB', 'API'])
+    expect([more.hidden, more.dataset.jiragamiMore, more.getAttribute('aria-label')]).toEqual([
+      false,
+      '+2',
+      '2 more: IOS, BE',
+    ])
+    expect(element.querySelector('[data-jiragami-more-list]')?.getAttribute('data-jiragami-more-list')).toBe('IOS, BE')
+
+    showSegments(element, [30, 30, 30, 30], 200)
+    expect(shown(element)).toEqual(['WEB', 'API', 'IOS', 'BE'])
+    expect(more.hidden).toBe(true)
+  })
+
+  it('shows only the count when not even one segment fits beside it', () => {
+    const element = root()
+
+    showSegments(element, [30, 30, 30, 30], 20)
+    expect(shown(element)).toEqual([])
+    expect(element.querySelector('[data-jiragami-more]')?.getAttribute('data-jiragami-more')).toBe('+4')
   })
 })

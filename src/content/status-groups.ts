@@ -1,4 +1,4 @@
-import { Category, IssueInfo } from 'content/issues'
+import { Category, IssueInfo } from 'content/issue-info'
 
 /** The color family of a status badge and of its part of the progress bar. Each maps to Jira design tokens. */
 export type Tone = 'neutral' | 'information' | 'success'

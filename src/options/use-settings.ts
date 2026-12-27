@@ -1,11 +1,11 @@
+import { siteRows, SiteRowState } from 'options/site-rows'
 import { useCallback, useEffect, useState } from 'preact/hooks'
-import { isGranted } from 'shared/permissions'
 import { loadSettings, Settings } from 'shared/settings'
 
 export interface PageState {
   settings: Settings
-  /** Chrome access per entry, in the order of `settings.domains`. */
-  access: boolean[]
+  /** The sites to show, with their Chrome access. */
+  sites: SiteRowState[]
 }
 
 /** The stored settings. Reloads when they change, also from another tab or the toolbar, and when access changes. */
@@ -13,9 +13,8 @@ export function useSettings(): { state: PageState | null; refresh: () => Promise
   const [state, setState] = useState<PageState | null>(null)
   const refresh = useCallback(async () => {
     const settings = await loadSettings()
-    const access = await Promise.all(settings.domains.map((entry) => isGranted(entry)))
 
-    setState({ settings, access })
+    setState({ settings, sites: await siteRows(settings.domains) })
   }, [])
 
   useEffect(() => {

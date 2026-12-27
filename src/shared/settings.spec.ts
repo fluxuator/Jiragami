@@ -27,6 +27,22 @@ describe('parseSettings', () => {
     expect(settings.appearance).toBe('system')
   })
 
+  it('keeps the hidden columns of each board and drops broken entries', () => {
+    const hiddenColumns = { 'a.example.com/1': ['Done'], 'a.example.com/2': [], bad: 'Done', worse: [1] }
+
+    expect(parseSettings({ hiddenColumns }).hiddenColumns).toEqual({
+      'a.example.com/1': ['Done'],
+      'a.example.com/2': [],
+    })
+    expect(parseSettings({ hiddenColumns: 'x' }).hiddenColumns).toEqual({})
+  })
+
+  it('gathers by itself only on the boards that the user chose', () => {
+    expect(parseSettings({}).autoGatherBoards).toEqual([])
+    expect(parseSettings({ autoGatherBoards: ['a.example.com/1'] }).autoGatherBoards).toEqual(['a.example.com/1'])
+    expect(parseSettings({ autoGatherBoards: ['a', 1] }).autoGatherBoards).toEqual([])
+  })
+
   it('keeps a saved Mist, and reads the appearance of the settings page', () => {
     expect(parseSettings({ iconTheme: 'mist', appearance: 'dark' })).toMatchObject({
       iconTheme: 'mist',

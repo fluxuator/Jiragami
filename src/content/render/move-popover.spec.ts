@@ -1,8 +1,9 @@
-import { IssueInfo } from 'content/issues'
+import { within } from '@testing-library/preact'
+import { IssueInfo } from 'content/issue-info'
+import { JiraError } from 'content/jira-request'
 import { TransitionsOf } from 'content/move-plan'
 import { makeMoveContent, MoveInput } from 'content/render/move-popover'
-import { makeStatusList } from 'content/render/status-list'
-import { JiraError, MoveResult, Transition } from 'content/transitions'
+import { MoveResult, Transition } from 'content/transitions'
 
 const info = (statusId: string, status: string, category: IssueInfo['category']): IssueInfo => ({
   parent: 'P-1',
@@ -66,14 +67,11 @@ function setup(patch: Partial<MoveInput> = {}, transitions?: Map<string, Transit
   return { element, input, finish: (results: MoveResult[]) => resolve(results) }
 }
 
-const boxes = (element: HTMLElement): HTMLInputElement[] => [
-  ...element.querySelectorAll<HTMLInputElement>('.jiragami-pick input'),
-]
+const boxes = (element: HTMLElement): HTMLInputElement[] =>
+  within(element).getAllByRole<HTMLInputElement>('checkbox', { name: /^Select [A-Z]+-/ })
 const checked = (element: HTMLElement): boolean[] => boxes(element).map((box) => box.checked)
-const all = (element: HTMLElement): HTMLInputElement =>
-  element.querySelector('.jiragami-select-all input') as HTMLInputElement
-const confirm = (element: HTMLElement): HTMLButtonElement =>
-  element.querySelector('.jiragami-confirm') as HTMLButtonElement
+const all = (element: HTMLElement): HTMLInputElement => within(element).getByRole('checkbox', { name: 'Select all' })
+const confirm = (element: HTMLElement): HTMLButtonElement => within(element).getByRole('button', { name: /^Mov/ })
 const settle = (): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, 0)
@@ -95,7 +93,7 @@ describe('makeMoveContent', () => {
     expect((element.querySelector('select') as HTMLSelectElement).value).toBe('3')
     expect(checked(element)).toEqual([true, true, false, false])
     expect(confirm(element).textContent).toBe('Move to In Progress')
-    expect(element.querySelector('.jiragami-selected')?.textContent).toBe('2 selected')
+    expect(element.querySelector('.selected')?.textContent).toBe('2 selected')
   })
 
   it('disables a subtask that cannot move there and says why, with a link to Jira', async () => {
@@ -103,10 +101,10 @@ describe('makeMoveContent', () => {
 
     await settle()
 
-    const row = element.querySelectorAll('.jiragami-move-row')[3] as HTMLElement
+    const row = element.querySelectorAll('.move-row')[3] as HTMLElement
 
     expect(boxes(element)[3]?.disabled).toBe(true)
-    expect(row.querySelector('.jiragami-reason')?.textContent).toBe(
+    expect(row.querySelector('.reason')?.textContent).toBe(
       'Jira needs more fields (Resolution). Open the ticket to move it.'
     )
     expect(row.querySelector('a')?.getAttribute('href')).toBe('/browse/P-5')
@@ -204,14 +202,12 @@ describe('makeMoveContent', () => {
     ])
     await settle()
 
-    const rows = element.querySelectorAll('.jiragami-move-row')
+    const rows = element.querySelectorAll('.move-row')
 
-    expect(rows[0]?.querySelector('.jiragami-reason')?.textContent).toBe('Moved to In Progress.')
+    expect(rows[0]?.querySelector('.reason')?.textContent).toBe('Moved to In Progress.')
     expect(boxes(element)[0]?.disabled).toBe(true)
-    expect(rows[1]?.querySelector('.jiragami-reason')?.textContent).toBe(
-      'You do not have permission to change this ticket.'
-    )
-    expect(rows[1]?.classList).toContain('jiragami-failed')
+    expect(rows[1]?.querySelector('.reason')?.textContent).toBe('You do not have permission to change this ticket.')
+    expect(rows[1]?.classList).toContain('failed')
     expect(checked(element)).toEqual([false, true, false, false])
   })
 
@@ -228,46 +224,17 @@ describe('makeMoveContent', () => {
 
     await settle()
 
-    expect(element.querySelector('.jiragami-move-note')?.textContent).toBe(
-      'Jira offers no status change for these subtasks.'
-    )
+    expect(element.querySelector('.move-note')?.textContent).toBe('Jira offers no status change for these subtasks.')
     expect(confirm(element).disabled).toBe(true)
-  })
-
-  it('checks only the subtasks of the badge that opened it', async () => {
-    const { element } = setup({ limitTo: ['P-3'] })
-
-    await settle()
-
-    expect(checked(element)).toEqual([false, true, false, false])
   })
 
   it('cancels without any request', async () => {
     const { element, input } = setup()
 
     await settle()
-    element.querySelector<HTMLButtonElement>('.jiragami-cancel')?.click()
+    within(element).getByRole('button', { name: 'Cancel' }).click()
 
     expect(input.onCancel).toHaveBeenCalled()
     expect(input.submit).not.toHaveBeenCalled()
-  })
-})
-
-describe('makeStatusList', () => {
-  it('lists the subtasks of one status with key, summary and avatar, as native links', () => {
-    const element = makeStatusList({
-      title: '2 subtasks in To Do',
-      keys: ['P-2', 'P-3'],
-      parentKey: 'P-1',
-      info: (key) => data.get(key),
-    })
-
-    expect(element.querySelector('.jiragami-popover-title')?.textContent).toBe('2 subtasks in To Do')
-    expect([...element.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
-      '/browse/P-2',
-      '/browse/P-3',
-    ])
-    expect(element.querySelectorAll('[data-jiragami-nav]')).toHaveLength(2)
-    expect(element.querySelector('input')).toBeNull()
   })
 })

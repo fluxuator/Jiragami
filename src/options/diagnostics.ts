@@ -1,3 +1,4 @@
+import { JiraFacts } from 'shared/jira-facts'
 import { Settings } from 'shared/settings'
 
 export interface DiagnosticsInput {
@@ -7,6 +8,8 @@ export interface DiagnosticsInput {
   sitesWithoutAccess: number
   reducedMotion: boolean
   darkMode: boolean
+  /** One entry per open Jira tab that runs Jiragami. */
+  jira: JiraFacts[]
 }
 
 /**
@@ -42,6 +45,7 @@ export function diagnostics(input: DiagnosticsInput): string {
         rules: settings.titleTags.rules.length,
       },
       page: { reducedMotion: input.reducedMotion, darkMode: input.darkMode },
+      jira: input.jira,
     },
     null,
     2

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Chrome extension: Jiragami. Folds sub-tickets under their parent ticket.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "build": "pw build",
     "build:dev": "DEV_BUILD=1 pw build",
@@ -54,6 +54,7 @@
     "husky": "9.1.7",
     "jsdom": "31.3.0",
     "prettier": "3.10.3",
+    "sass": "1.109.0",
     "semantic-release": "26.0.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
@@ -62,6 +63,7 @@
     "wxt": "0.21.5"
   },
   "dependencies": {
-    "preact": "11.3.0"
+    "preact": "11.3.0",
+    "re2js": "2.11.0"
   }
 }

@@ -1,4 +1,5 @@
-import { JiraError, loadTransitions, moveAll, moveIssue } from 'content/transitions'
+import { JiraError } from 'content/jira-request'
+import { loadTransitions, moveAll, moveIssue } from 'content/transitions'
 
 const reply = (status: number, body?: unknown, headers: Record<string, string> = {}): Response =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers })

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import {
   ACTIVE_FRAME,
+  FRAME_DELAY_MS,
   framePath,
   hasFrames,
   IconTheme,
@@ -8,8 +9,6 @@ import {
   PREVIEW_FRAME_SIZE,
   previewPath,
 } from 'shared/icon-themes'
-
-const FRAME_MS = 30
 
 /**
  * Plays the origami frames of the chosen color in the logo, from gray to color. Only this page shows it: the toolbar
@@ -50,7 +49,7 @@ export function useLogoPreview(theme: IconTheme | null, animate: boolean): { log
       }
       setFrame(frames[index] ?? null)
       index += 1
-      timer = window.setTimeout(step, FRAME_MS)
+      timer = window.setTimeout(step, FRAME_DELAY_MS)
     }
 
     // Loads all frames first, so that the first preview does not stall on a frame that is not loaded yet.

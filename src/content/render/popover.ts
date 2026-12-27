@@ -1,6 +1,8 @@
 import { el } from 'content/render/dom'
 import { placePopover } from 'content/render/popover-layout'
 
+import styles from 'content/render/styles.module.scss'
+
 export interface PopoverInput {
   anchor: HTMLElement
   label: string
@@ -57,7 +59,7 @@ function navigate(root: HTMLElement, event: KeyboardEvent): void {
 export function openPopover({ anchor, label, content, focusFirst = true }: PopoverInput): Popover {
   closePopover()
 
-  const root = el('div', 'jiragami-popover')
+  const root = el('div', styles.popover!)
   let target = anchor
   const anchorId = anchor.dataset.jiragamiAnchor
 
@@ -69,6 +71,24 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
     root.dataset.jiragamiFor = anchorId
   }
   root.append(content)
+
+  /** Every control with the anchor id of the target opens this popover, so each of them shows its state. */
+  function triggers(): HTMLElement[] {
+    const same = anchorId ? document.querySelectorAll<HTMLElement>(`[data-jiragami-anchor="${anchorId}"]`) : []
+
+    return [...new Set([target, ...same])]
+  }
+
+  function mark(open: boolean): void {
+    for (const trigger of triggers()) {
+      trigger.setAttribute('aria-expanded', String(open))
+      if (open) {
+        trigger.setAttribute('aria-controls', root.id)
+      } else {
+        trigger.removeAttribute('aria-controls')
+      }
+    }
+  }
 
   const popover: Popover = {
     root,
@@ -85,8 +105,7 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
       const hadFocus = root.contains(document.activeElement)
 
       root.remove()
-      target.setAttribute('aria-expanded', 'false')
-      target.removeAttribute('aria-controls')
+      mark(false)
       if (hadFocus) {
         target.focus()
       }
@@ -103,8 +122,7 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
           return
         }
         target = next
-        target.setAttribute('aria-expanded', 'true')
-        target.setAttribute('aria-controls', root.id)
+        mark(true)
       }
 
       const rect = target.getBoundingClientRect()
@@ -116,14 +134,18 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
         root.style.width = `${frame.width}px`
       }
 
-      // A card's popover sits clear of the card's edge, so it does not cover the card.
+      // Below, a card's popover sits clear of the card's edge, so it does not cover the card. Above, it sits right on
+      // the subtask row: clear of the whole card, it would be far from the button that opened it.
+      const row = target.closest('[data-jiragami-parent]') ?? target
       const placement = placePopover({
-        edge: card ? frame : rect,
+        edge: card
+          ? { left: frame.left, width: frame.width, top: row.getBoundingClientRect().top, bottom: frame.bottom }
+          : rect,
         frame,
         onCard: card !== null,
         size: { width: root.offsetWidth, height: root.offsetHeight },
         viewport: { width: window.innerWidth, height: window.innerHeight },
-        list: root.querySelector('.jiragami-list') !== null,
+        list: root.querySelector(`.${styles.list}`) !== null,
       })
 
       root.style.left = `${placement.left}px`
@@ -135,7 +157,7 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
   function outside(event: Event): void {
     const node = event.target as Node
 
-    if (!popover.busy && !root.contains(node) && !target.contains(node)) {
+    if (!popover.busy && !root.contains(node) && !triggers().some((trigger) => trigger.contains(node))) {
       popover.close()
     }
   }
@@ -155,8 +177,7 @@ export function openPopover({ anchor, label, content, focusFirst = true }: Popov
   }
   document.body.append(root)
   current = popover
-  anchor.setAttribute('aria-expanded', 'true')
-  anchor.setAttribute('aria-controls', root.id)
+  mark(true)
   popover.reposition()
   document.addEventListener('pointerdown', outside, true)
   window.addEventListener('resize', popover.reposition)
@@ -178,14 +199,14 @@ export function updatePopover(anchorId: string, content: HTMLElement): void {
   }
 
   const root = current.root
-  const previous = root.querySelector<HTMLElement>('.jiragami-overview-items')
+  const previous = root.querySelector<HTMLElement>(`.${styles['overview-items']}`)
   const scroll = previous?.scrollTop ?? 0
   const focus = items(root).indexOf(document.activeElement as HTMLElement)
   const focusedHref = (document.activeElement as HTMLAnchorElement | null)?.getAttribute('href')
 
   root.replaceChildren(content)
 
-  const next = root.querySelector<HTMLElement>('.jiragami-overview-items')
+  const next = root.querySelector<HTMLElement>(`.${styles['overview-items']}`)
 
   if (next) {
     next.scrollTop = scroll

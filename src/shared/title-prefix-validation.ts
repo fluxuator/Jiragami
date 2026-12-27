@@ -1,11 +1,8 @@
 import { PREFIX_ICON_IDS, PrefixIconId } from 'shared/prefix-icons'
-import { PREFIX_COLORS, PrefixColor, PrefixRule } from 'shared/title-prefix-types'
+import { MAX_RULE_PREFIX, PREFIX_COLORS, PrefixColor, PrefixRule } from 'shared/title-prefix-types'
 
-export const MAX_RULE_PREFIX = 48
-export const MAX_RULE_LABEL = 48
 export const MAX_PREFIXES = 8
 export const MAX_SCAN_LENGTH = 512
-export const MAX_RULES = 200
 
 export const normalizePrefix = (value: string): string => value.trim().toLowerCase()
 
@@ -53,3 +50,4 @@ export function prefixRuleError(
 }
 
 export { MAX_REGEX_LENGTH, regexError } from 'shared/title-prefix-regex'
+export { MAX_RULE_LABEL, MAX_RULE_PREFIX, MAX_RULES } from 'shared/title-prefix-types'

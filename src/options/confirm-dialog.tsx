@@ -1,6 +1,8 @@
 import { JSX } from 'preact'
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 
+import styles from 'options/options.module.scss'
+
 export interface AskInput {
   title: string
   message: string
@@ -34,7 +36,7 @@ function ConfirmDialog({ pending, close }: { pending: Pending; close: (sure: boo
     >
       <h2 id="dialog-title">{pending.title}</h2>
       <p id="dialog-message">{pending.message}</p>
-      <div className="dialog-actions">
+      <div className={styles['dialog-actions']}>
         {pending.action !== undefined && (
           <button ref={firstRef} type="button" className="button" onClick={() => close(false)}>
             Cancel

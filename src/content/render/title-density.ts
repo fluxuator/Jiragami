@@ -1,8 +1,13 @@
+import { showSegments } from 'content/render/title-overflow'
 import { TitleTagDisplay, TitleTagSettings } from 'shared/title-prefixes'
 
-export type TitleDensity = 'full' | 'compact' | 'wrapped'
+import tagStyles from 'content/render/title-tags.module.scss'
+
+export type TitleDensity = 'full' | 'compact' | 'overflow'
 
 export interface IntrinsicWidths {
+  /** Each segment of the pill, for "+N" when the pill does not fit. */
+  segments?: number[]
   /** One row of separate badges with their icons. */
   full: number
   /** One row of the combined segmented badge without icons. */
@@ -15,6 +20,8 @@ export interface DensityOptions {
 }
 
 const EPSILON = 0.5
+/** A badge area below this width belongs to a narrow card: it gets the pill, also when separate badges would fit. */
+const NARROW = 200
 const HIDDEN_ACTION_WIDTH = 24
 const ACTION_GAP = 4
 const CACHE_LIMIT = 1000
@@ -27,13 +34,13 @@ export function densityFor(display: TitleTagDisplay, available: number, widths: 
     return 'full'
   }
 
-  const compact: TitleDensity = available + EPSILON >= widths.compact ? 'compact' : 'wrapped'
+  const compact: TitleDensity = available + EPSILON >= widths.compact ? 'compact' : 'overflow'
 
   if (display === 'compact') {
     return compact
   }
 
-  return available + EPSILON >= widths.full ? 'full' : compact
+  return available >= NARROW && available + EPSILON >= widths.full ? 'full' : compact
 }
 
 const widthOf = (element: Element): number => {
@@ -46,10 +53,10 @@ function contextKey(root: HTMLElement): string {
   if (root.closest('table')) {
     return 'table'
   }
-  if (root.closest('.jiragami-summary')) {
+  if (root.closest('[data-jiragami-summary]')) {
     return 'row'
   }
-  if (root.closest('.jiragami-overview-meta')) {
+  if (root.closest('[data-jiragami-overview-meta]')) {
     return 'overview'
   }
 
@@ -82,7 +89,7 @@ function cacheKey(root: HTMLElement): string {
 function cloneForMeasure(root: HTMLElement): { clone: HTMLElement; track: HTMLElement } | null {
   const parent = root.parentElement ?? document.body
   const clone = root.cloneNode(true) as HTMLElement
-  const track = clone.querySelector<HTMLElement>('.jiragami-tag-track')
+  const track = clone.querySelector<HTMLElement>(`.${tagStyles['tag-track']}`)
 
   if (!track) {
     return null
@@ -130,7 +137,8 @@ export function measureIntrinsicWidths(root: HTMLElement): IntrinsicWidths | nul
       return null
     }
 
-    const widths = { full, compact }
+    const segments = [...parts.track.querySelectorAll('[data-jiragami-text]')].map(widthOf)
+    const widths = { full, compact, segments }
 
     if (widthCache.size >= CACHE_LIMIT) {
       const first = widthCache.keys().next().value
@@ -272,6 +280,7 @@ export function attachTitleDensity(
     if (root.dataset.density !== density) {
       root.dataset.density = density
     }
+    showSegments(root, density === 'overflow' ? (widths.segments ?? []) : [], available)
   }
 
   const initial = widthOf(root)

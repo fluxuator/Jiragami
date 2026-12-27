@@ -1,4 +1,5 @@
-import { createAnimator, FRAME_DELAY_MS, IconState } from 'background/icon-animator'
+import { createAnimator, IconState } from 'background/icon-animator'
+import { FRAME_DELAY_MS } from 'shared/icon-themes'
 
 type Event = ['frame', number] | ['badge', boolean] | ['title', IconState]
 
@@ -50,7 +51,31 @@ describe('createAnimator', () => {
     vi.useRealTimers()
   })
 
-  it('plays frames 01 to 15 once on activation, in about 900 ms', async () => {
+  it('skips frames when Chrome paints slowly, so the animation does not get longer', async () => {
+    const painted: number[] = []
+    const wait = (ms: number): Promise<void> =>
+      new Promise((resolve) => {
+        setTimeout(resolve, ms)
+      })
+    const animator = createAnimator({
+      paint: async (_tabId, frame) => {
+        await wait(40)
+        painted.push(frame)
+      },
+      decorate: () => Promise.resolve(),
+      wait,
+    })
+
+    animator.remember(1, 'inactive')
+    void animator.show(1, 'active', true)
+    await vi.advanceTimersByTimeAsync(15 * FRAME_DELAY_MS + 2 * 40)
+
+    expect(painted.at(-1)).toBe(15)
+    expect(painted.length).toBeGreaterThan(3)
+    expect(painted).toEqual([...new Set(painted)].sort((a, b) => a - b))
+  })
+
+  it('plays frames 01 to 15 once on activation, in 225 ms', async () => {
     const { animator, log } = setup()
 
     await animator.show(1, 'inactive', false)
@@ -62,6 +87,7 @@ describe('createAnimator', () => {
 
     expect(frames(log)).toEqual(range(1, 15))
     expect(Date.now() - start).toBeGreaterThanOrEqual(15 * FRAME_DELAY_MS)
+    expect(15 * FRAME_DELAY_MS).toBe(225)
     expect(log.get(1)?.slice(0, 2)).toEqual([
       ['title', 'active'],
       ['badge', false],

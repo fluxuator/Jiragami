@@ -34,10 +34,14 @@ export const COLUMN = '[data-board-column-index]'
 
 /**
  * The name of a board column, from its header heading (level 4). The heading sits in the same cell as the column
- * index, so the search climbs from the index while the element still holds only this one column.
+ * index, so the search climbs from the index while the element holds no other column.
  */
 export function columnHeadingOf(column: Element): string | null {
-  for (let node: Element | null = column; node?.querySelectorAll(COLUMN).length === 1; node = node.parentElement) {
+  for (
+    let node: Element | null = column;
+    node && node.querySelectorAll(COLUMN).length <= 1;
+    node = node.parentElement
+  ) {
     const heading = node.querySelector('[role="heading"][aria-level="4"]')
 
     if (heading?.textContent.trim()) {
@@ -73,7 +77,7 @@ export function findSummary(card: HTMLElement, key: string, known: string | null
     (element) =>
       (element.dataset.jiragamiTitle !== undefined ||
         (element.childNodes.length === 1 && element.firstChild?.nodeType === Node.TEXT_NODE)) &&
-      !element.closest('button, a, [aria-hidden="true"], .jiragami-panel')
+      !element.closest('button, a, [aria-hidden="true"], [data-jiragami-parent]')
   )
   const text = (element: HTMLElement): string => element.dataset.jiragamiTitle ?? element.textContent
 
@@ -82,20 +86,4 @@ export function findSummary(card: HTMLElement, key: string, known: string | null
     leaves.find((element) => text(element).length > 2 && label.startsWith(`${key} ${text(element)}`)) ??
     null
   )
-}
-
-/**
- * The name of the column of a card, from its card actions button ("Card actions on Task A-1 of the Done column").
- * The board configuration uses this name. Null when the card does not say it (another language, other markup).
- */
-export function columnNameOf(card: HTMLElement): string | null {
-  for (const button of card.querySelectorAll('button')) {
-    const match = /\bof the (.+) column$/.exec(button.textContent.trim())
-
-    if (match?.[1]) {
-      return match[1]
-    }
-  }
-
-  return null
 }

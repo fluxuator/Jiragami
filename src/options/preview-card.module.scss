@@ -1,0 +1,98 @@
+/* A board column behind the card, as on a Jira board. */
+.column {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--ds-surface-sunken, #f7f8f9);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  max-width: 270px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow:
+    0 1px 1px #091e4240,
+    0 0 1px #091e424f;
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 20px;
+  transition: max-width 0.16s;
+}
+.card[data-width='narrow'] {
+  max-width: 190px;
+}
+.title {
+  align-self: stretch;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.epic {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0 4px;
+  border: 1px solid #8fb8f6;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.epic-color {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: #579dff;
+}
+.epic-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.footer {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.glyph {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.type {
+  color: #5b7f24;
+}
+.key {
+  margin-inline-end: auto;
+  color: var(--ds-text-subtle, #626f86);
+  font-weight: 600;
+}
+.age,
+.days {
+  color: #a54800;
+  font-weight: 600;
+}
+.priority {
+  color: #1d7afc;
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #8f7ee7;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}

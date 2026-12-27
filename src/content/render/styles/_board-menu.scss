@@ -1,0 +1,239 @@
+/* The Jiragami button in the toolbar of the board, next to the icon buttons of Jira, and its menu. */
+.menu-slot {
+  display: inline-flex;
+  flex: none;
+}
+.menu-button {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ds-border, #091e4224);
+  border-radius: 3px;
+  color: var(--ds-text-subtle, #44546f);
+  cursor: pointer;
+}
+.menu-logo,
+.menu-logo > svg {
+  display: block;
+}
+.menu-button:active {
+  background: var(--ds-background-neutral-subtle-pressed, #091e4224);
+}
+.menu-button:hover:not(:active) {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+}
+.menu-button[aria-expanded='true'] {
+  border-color: var(--ds-border-selected, #0c66e4);
+  background: var(--ds-background-selected, #e9f2ff);
+  color: var(--ds-text-selected, #0c66e4);
+}
+.menu-button:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 2px;
+}
+.menu-count {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: -6px;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--ds-background-brand-bold, #0c66e4);
+  color: var(--ds-text-inverse, #fff);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.menu-tag {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--ds-background-neutral, #091e420f);
+  color: var(--ds-text-subtlest, #626f86);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+/* The same icons as on the parent cards, so the words teach what the icon-only buttons do. */
+.menu-icon {
+  display: inline-grid;
+  flex: none;
+  color: var(--ds-text-selected, #0c66e4);
+}
+.menu-icon > svg {
+  grid-area: 1 / 1;
+}
+.menu-icon .eye-slash path {
+  stroke-dashoffset: 0;
+}
+.menu-warning {
+  margin: 0 12px 8px;
+  padding: 4px 8px;
+  border-inline-start: 3px solid var(--ds-border-warning, #e2b203);
+  border-radius: 3px;
+  background: var(--ds-background-warning, #fff7d6);
+}
+.menu-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 12px 8px;
+}
+.menu-section .button:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
+.menu-gather {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.menu-section .menu-gather {
+  background: var(--ds-background-selected, #e9f2ff);
+  color: var(--ds-text-selected, #0c66e4);
+}
+.menu-section .menu-gather:hover {
+  background: var(--ds-background-selected-hovered, #cce0ff);
+}
+.menu-gather[aria-disabled='true'] {
+  cursor: progress;
+}
+.menu-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 12px 8px;
+}
+.menu-done .menu-icon {
+  color: var(--ds-icon-success, #22a06b);
+}
+.menu-done:focus {
+  outline: none;
+}
+.menu-done:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: -2px;
+}
+.menu-text,
+.menu-note {
+  margin: 0;
+}
+.menu-note {
+  color: var(--ds-text-subtlest, #626f86);
+  font-size: 11px;
+}
+.menu-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.menu-divided {
+  padding-block: 4px;
+  border-block-start: 1px solid var(--ds-border, #091e4224);
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.menu-columns {
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 6px 6px;
+  overflow: auto;
+  border-block-start: 1px solid var(--ds-border, #091e4224);
+}
+.menu-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-height: 28px;
+  padding: 0 6px;
+  font-weight: 600;
+}
+.menu-alls {
+  display: flex;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+.menu-all {
+  all: unset;
+  padding: 0 4px;
+  border-radius: 3px;
+  color: var(--ds-link, #0c66e4);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+.menu-all:hover {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+}
+.menu-all[aria-disabled='true'] {
+  background: none;
+  color: var(--ds-text-disabled, #8590a2);
+  cursor: default;
+}
+.menu-all:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+}
+.menu-column {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 0 6px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.menu-column:hover {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+}
+.menu-switch {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  width: 28px;
+  height: 16px;
+  margin: 0 0 0 auto;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--ds-border-input, #8590a2);
+  cursor: pointer;
+}
+.menu-switch::before {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ds-text-inverse, #fff);
+  transition: transform 0.15s ease;
+}
+.menu-switch:checked {
+  background: var(--ds-background-brand-bold, #0c66e4);
+}
+.menu-switch:checked::before {
+  transform: translateX(12px);
+}
+.menu-switch:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-switch::before {
+    transition: none;
+  }
+}

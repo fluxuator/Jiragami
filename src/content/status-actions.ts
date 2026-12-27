@@ -1,14 +1,14 @@
 import { columnStatuses } from 'content/board-config'
-import { IssueInfo } from 'content/issues'
+import { IssueInfo } from 'content/issue-info'
+import { JiraError } from 'content/jira-request'
 import { Destination, TransitionsOf } from 'content/move-plan'
 import { PendingMoves } from 'content/pending-moves'
-import { gatherUnderParent } from 'content/ranks'
 import { makeMoveContent, moveTitle } from 'content/render/move-popover'
 import { closePopover, openAnchorId, openPopover, Popover } from 'content/render/popover'
-import { makeStatusList } from 'content/render/status-list'
+import { subtaskCount } from 'content/render/summary-text'
 import { showToast } from 'content/render/toast'
-import { StatusGroup } from 'content/status-groups'
-import { JiraError, loadTransitions, moveAll, MoveResult, Request } from 'content/transitions'
+import { createRowActions, RowActionDeps, RowActions } from 'content/row-actions'
+import { loadTransitions, moveAll, MoveResult } from 'content/transitions'
 
 /** What the actions need to know about the parent card. */
 export interface ParentContext {
@@ -22,23 +22,19 @@ export interface ParentContext {
   nearStatuses: string[]
 }
 
-export interface StatusActions {
-  onBadge: (anchor: HTMLElement, parent: ParentContext, group: StatusGroup) => void
+export interface StatusActions extends RowActions {
   onMove: (anchor: HTMLElement, parent: ParentContext, keys: string[]) => void
-  onGather: (parent: ParentContext, keys: string[]) => void
 }
 
-export interface ActionDeps {
+export interface ActionDeps extends RowActionDeps {
   info: (key: string) => IssueInfo | undefined
   statusChanges: () => boolean
   pending: PendingMoves
   /** Asks Jira again for these tickets, and draws the board again. */
   refresh: (keys: string[]) => void
   boardId: () => string | null
-  request?: Request
 }
 
-const subtasks = (count: number): string => `${count} subtask${count === 1 ? '' : 's'}`
 const LIMIT = 3
 
 async function eachLimited<T>(keys: string[], load: (key: string) => Promise<T>): Promise<Map<string, T | JiraError>> {
@@ -68,7 +64,7 @@ function report(results: MoveResult[], destination: Destination): boolean {
   const failed = results.filter((result) => !result.ok)
 
   if (failed.length === 0) {
-    showToast(`${subtasks(moved.length)} moved to ${destination.name}.`)
+    showToast(`${subtaskCount(moved.length)} moved to ${destination.name}.`)
 
     return true
   }
@@ -78,7 +74,7 @@ function report(results: MoveResult[], destination: Destination): boolean {
   showToast(
     moved.length === 0
       ? `No subtask moved. ${failed[0]?.error?.message ?? ''}`.trim()
-      : `${moved.length} of ${subtasks(results.length)} moved. Jira did not update ${failed.length}: ${names}.`,
+      : `${moved.length} of ${subtaskCount(results.length)} moved. Jira did not update ${failed.length}: ${names}.`,
     moved.length === 0 ? 'error' : 'warning'
   )
 
@@ -86,8 +82,8 @@ function report(results: MoveResult[], destination: Destination): boolean {
 }
 
 /**
- * The badge and "Move here" actions of the "Other columns" row. Without the status change setting, a badge only
- * lists its subtasks. With it, the popovers ask Jira for the transitions when they open, never before.
+ * The "Move here" action of the subtask list and the actions of the summary row. The move popover asks Jira for the
+ * transitions when it opens, never before.
  */
 export function createStatusActions(deps: ActionDeps): StatusActions {
   const isOpen = (anchor: HTMLElement): boolean => {
@@ -134,15 +130,13 @@ export function createStatusActions(deps: ActionDeps): StatusActions {
     parent: ParentContext
     keys: string[]
     title: string
-    limitTo?: string[]
   }
 
-  function openMove({ anchor, parent, keys, title, limitTo }: MoveRequest): void {
+  function openMove({ anchor, parent, keys, title }: MoveRequest): void {
     let popover: Popover | null = null
     const content = makeMoveContent({
       title,
       keys,
-      limitTo,
       parentKey: parent.key,
       parentStatusId: parent.statusId,
       info: deps.info,
@@ -161,47 +155,11 @@ export function createStatusActions(deps: ActionDeps): StatusActions {
   }
 
   return {
-    onBadge(anchor, parent, group) {
-      if (isOpen(anchor)) {
-        return
-      }
-
-      const title = `${subtasks(group.keys.length)} in ${group.name}`
-
-      if (deps.statusChanges()) {
-        openMove({
-          anchor,
-          parent,
-          keys: group.keys,
-          title: `Move ${subtasks(group.keys.length)} from ${group.name}`,
-          limitTo: group.keys,
-        })
-      } else {
-        openPopover({
-          anchor,
-          label: title,
-          content: makeStatusList({ title, keys: group.keys, parentKey: parent.key, info: deps.info }),
-        })
-      }
-    },
     onMove(anchor, parent, keys) {
       if (!isOpen(anchor) && deps.statusChanges()) {
         openMove({ anchor, parent, keys, title: moveTitle(keys.length) })
       }
     },
-    onGather(parent, keys) {
-      void gatherUnderParent(parent.key, keys, deps.request).then((results) => {
-        const moved = results.filter((result) => result.ok).length
-        const failed = results.filter((result) => !result.ok)
-
-        // Jira keeps the order on the server; the board shows it after it is drawn again.
-        showToast(
-          failed.length === 0
-            ? `${subtasks(moved)} moved under ${parent.key}. Reload the board to see the order.`
-            : `${moved} of ${subtasks(results.length)} moved under ${parent.key}. Jira did not move ${failed.length}: ${failed.map((result) => result.key).join(', ')}.`,
-          failed.length === 0 ? 'success' : 'warning'
-        )
-      })
-    },
+    ...createRowActions(deps),
   }
 }

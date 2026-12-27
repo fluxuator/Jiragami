@@ -17,29 +17,9 @@ import { TitleTagsCard } from 'options/title-tags-card'
 import { ToolbarIconCard } from 'options/toolbar-icon-card'
 import { useSettings } from 'options/use-settings'
 import { JSX } from 'preact'
-import { useEffect } from 'preact/hooks'
-import { Appearance } from 'shared/settings'
+import { useTheme } from 'shared/use-theme'
 
-/** System follows the operating system. The `dark` class also gives the title badges their dark Jira colors. */
-function useTheme(appearance: Appearance | undefined): void {
-  useEffect(() => {
-    const system = window.matchMedia('(prefers-color-scheme: dark)')
-    const root = document.documentElement
-    const apply = (): void => {
-      if (appearance === 'light' || appearance === 'dark') {
-        root.dataset.theme = appearance
-      } else {
-        delete root.dataset.theme
-      }
-      root.classList.toggle('dark', appearance === 'dark' || (appearance !== 'light' && system.matches))
-    }
-
-    apply()
-    system.addEventListener('change', apply)
-
-    return () => system.removeEventListener('change', apply)
-  }, [appearance])
-}
+import styles from 'options/options.module.scss'
 
 export function App(): JSX.Element | null {
   const { state, refresh } = useSettings()
@@ -64,7 +44,7 @@ export function App(): JSX.Element | null {
       />
       <div className="cards">
         <SettingsColumn>
-          <SitesCard settings={settings} access={state.access} ask={ask} refresh={refresh} />
+          <SitesCard settings={settings} sites={state.sites} ask={ask} refresh={refresh} />
           <SubtasksCard settings={settings} />
         </SettingsColumn>
         <SettingsColumn>
@@ -72,14 +52,14 @@ export function App(): JSX.Element | null {
           <ToolbarIconCard settings={settings} play={play} />
         </SettingsColumn>
       </div>
-      <div className="wide">
+      <div className={styles.wide}>
         <TitleTagsCard stored={settings.titleTags} ask={ask} />
         <SupportCard
           appName="Jiragami"
           issuesHref={LINKS.issues}
           supportHref={LINKS.support}
           diagnostics={diagnosticsReport}
-          diagnosticsNote="Diagnostics exclude site addresses, ticket details, cookies and personal data. Jiragami sends nothing automatically."
+          diagnosticsNote="Diagnostics include the Jira build number of open Jira tabs. They exclude site addresses, ticket details, cookies and personal data. Jiragami sends nothing automatically."
         />
       </div>
       <TrustBlock
@@ -97,7 +77,7 @@ export function App(): JSX.Element | null {
       {LINKS.privacy === null && (
         <button
           type="button"
-          className="text-button privacy"
+          className={`${styles['text-button']} ${styles.privacy}`}
           onClick={() => void ask({ title: 'Privacy', message: PRIVACY })}
         >
           Privacy policy

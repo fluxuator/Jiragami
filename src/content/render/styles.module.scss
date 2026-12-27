@@ -1,0 +1,8 @@
+// One module, so every part shares one class map. The order below is the order in the page.
+@use 'styles/board';
+@use 'styles/summary-row';
+@use 'styles/ticket-rows';
+@use 'styles/popover';
+@use 'styles/board-menu';
+@use 'styles/toast';
+@use 'styles/subtask-list';

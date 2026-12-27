@@ -1,30 +1,33 @@
 import { SettingsCard, Toggle } from '@fluxuator/plugwright/settings'
 import { FieldError, RemoveButton } from '@fluxuator/plugwright/ui'
 import { Ask } from 'options/confirm-dialog'
+import { keptEntries, SiteRowState } from 'options/site-rows'
 import { JSX } from 'preact'
 import { useState } from 'preact/hooks'
 import { readSite } from 'shared/domains'
 import { requestAccess, revokeAccess } from 'shared/permissions'
 import { isSiteEnabled, loadSettings, saveSettings, Settings, withSite } from 'shared/settings'
 
+import styles from 'options/options.module.scss'
+
 const HELP =
   'Add one Jira site, for example your-team.atlassian.net, or a wildcard such as *.atlassian.net for every site ' +
   'in that domain. A wildcard includes more sites. Thus, Jiragami asks you to confirm it.\n\nThe switch sets ' +
-  'Jiragami to off for the entry. The entry stays in the list. The toolbar button does the same for the open site.'
+  'Jiragami to off for the entry. The entry stays in the list. The popup of the toolbar button does the same for the open site.'
 
 interface CardProps {
   settings: Settings
-  access: boolean[]
+  sites: SiteRowState[]
   ask: Ask
   refresh: () => Promise<void>
 }
 
-interface RowProps extends Omit<CardProps, 'access'> {
+interface RowProps extends CardProps {
   entry: string
   granted: boolean
 }
 
-async function removeSite(entry: string, ask: Ask): Promise<void> {
+async function removeSite(entry: string, sites: SiteRowState[], ask: Ask): Promise<void> {
   const sure = await ask({
     title: 'Remove this site?',
     message: `${entry}\n\nJiragami stops running on it and Chrome removes the access. You can add it again later.`,
@@ -39,23 +42,27 @@ async function removeSite(entry: string, ask: Ask): Promise<void> {
   const domains = settings.domains.filter((domain) => domain !== entry)
 
   await saveSettings({ domains, disabledSites: settings.disabledSites.filter((domain) => domain !== entry) })
-  await revokeAccess(entry, domains)
+  await revokeAccess(entry, keptEntries(settings.domains, sites, entry))
 }
 
-/** One row: the entry, its state, the switch (the same as the toolbar button) and the remove button. */
-function SiteRow({ entry, granted, settings, ask, refresh }: RowProps): JSX.Element {
+/** One row: the entry, its state, the switch (the same as in the popup) and the remove button. */
+function SiteRow({ entry, granted, sites, settings, ask, refresh }: RowProps): JSX.Element {
   const enabled = isSiteEnabled(settings, entry)
-  const tone = granted ? (enabled ? '' : ' off') : ' blocked'
-  const state = granted ? (enabled ? 'Enabled' : 'Disabled') : 'No access. Chrome blocks this site.'
+  const tone = granted ? (enabled ? '' : ` ${styles.off}`) : ` ${styles.blocked}`
+  const state = granted ? (enabled ? 'Enabled' : 'Disabled') : 'Chrome access needed on this computer.'
 
   return (
-    <li className="site">
-      <div className="site-text">
+    <li className={styles.site}>
+      <div className={styles['site-text']}>
         <code>{entry}</code>
-        <div className={`state${tone}`}>{state}</div>
+        <div className={`${styles.state}${tone}`}>{state}</div>
         {!granted && (
           // The request must run in the click, before any other await.
-          <button type="button" className="text-button" onClick={() => void requestAccess(entry).then(refresh)}>
+          <button
+            type="button"
+            className={styles['text-button']}
+            onClick={() => void requestAccess(entry).then(refresh)}
+          >
             Allow access
           </button>
         )}
@@ -67,7 +74,7 @@ function SiteRow({ entry, granted, settings, ask, refresh }: RowProps): JSX.Elem
           void loadSettings().then((fresh) => saveSettings({ disabledSites: withSite(fresh.disabledSites, entry, on) }))
         }
       />
-      <RemoveButton label={`Remove ${entry}`} onRemove={() => void removeSite(entry, ask).then(refresh)} />
+      <RemoveButton label={`Remove ${entry}`} onRemove={() => void removeSite(entry, sites, ask).then(refresh)} />
     </li>
   )
 }
@@ -114,7 +121,7 @@ function AddSite({ entries, ask }: { entries: string[]; ask: Ask }): JSX.Element
   return (
     <>
       <form
-        className="add-site"
+        className={styles['add-site']}
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -124,7 +131,7 @@ function AddSite({ entries, ask }: { entries: string[]; ask: Ask }): JSX.Element
         <input
           type="text"
           name="site"
-          className="text-field"
+          className={styles['text-field']}
           aria-label="Jira site"
           aria-invalid={error === null ? undefined : true}
           aria-describedby="site-error site-hint"
@@ -149,26 +156,32 @@ function AddSite({ entries, ask }: { entries: string[]; ask: Ask }): JSX.Element
   )
 }
 
-export function SitesCard({ settings, access, ask, refresh }: CardProps): JSX.Element {
+export function SitesCard({ settings, sites, ask, refresh }: CardProps): JSX.Element {
   return (
-    <SettingsCard title={`Allowed websites (${settings.domains.length})`} icon="globe" iconTone="active">
-      {settings.domains.length === 0 && <p className="hint">No Jira sites added yet.</p>}
-      <ul className="sites">
-        {settings.domains.map((entry, index) => (
+    <SettingsCard title={`Allowed websites (${sites.length})`} icon="globe" iconTone="active">
+      {sites.length === 0 && (
+        <p className="hint">
+          No Jira sites yet. Open your Jira and click the Jiragami button in the Chrome toolbar, or add a site here.
+        </p>
+      )}
+      <ul className={styles.sites}>
+        {sites.map(({ entry, granted }) => (
           <SiteRow
             key={entry}
             entry={entry}
-            granted={access[index] === true}
+            granted={granted}
+            sites={sites}
             settings={settings}
             ask={ask}
             refresh={refresh}
           />
         ))}
       </ul>
-      <AddSite entries={settings.domains} ask={ask} />
+      {/* Only the sites in the list count as added, so a host under a hidden wildcard can be added here. */}
+      <AddSite entries={sites.map(({ entry }) => entry)} ask={ask} />
       <button
         type="button"
-        className="text-button"
+        className={styles['text-button']}
         onClick={() => void ask({ title: 'Allowed websites', message: HELP })}
       >
         About allowed websites

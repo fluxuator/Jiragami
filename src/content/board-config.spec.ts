@@ -49,6 +49,16 @@ describe('columnStatuses', () => {
     expect(String(request.mock.calls[0]?.[0])).toBe('/rest/agile/1.0/board/268/configuration')
   })
 
+  it('asks again after a failure', async () => {
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 500 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(config)))
+
+    expect(await columnStatuses('268', 'Done', request)).toBeNull()
+    expect(await columnStatuses('268', 'Done', request)).toEqual(new Set(['9']))
+  })
+
   it('asks Jira once per board', async () => {
     const request = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(config))))
 

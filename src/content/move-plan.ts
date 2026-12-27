@@ -1,5 +1,6 @@
-import { Category, IssueInfo } from 'content/issues'
-import { JiraError, Transition } from 'content/transitions'
+import { Category, IssueInfo } from 'content/issue-info'
+import { JiraError } from 'content/jira-request'
+import { Transition } from 'content/transitions'
 
 /** A status that the subtasks can move to. */
 export interface Destination {
@@ -103,24 +104,21 @@ function categoryOf(all: Map<string, TransitionsOf>, destinationId: string): Cat
 }
 
 /**
- * The tickets that are checked when the popover opens: those that can move, limited to one status badge when the
- * user opened it from a badge. A done ticket is not checked for a move back to an open status.
+ * The tickets that are checked when the popover opens: those that can move. A done ticket is not checked for a move
+ * back to an open status.
  */
 export function initialSelection(
   keys: string[],
   info: (key: string) => IssueInfo | undefined,
   all: Map<string, TransitionsOf>,
-  { destinationId, limitTo }: { destinationId: string; limitTo?: string[] }
+  destinationId: string
 ): Set<string> {
   const reopen = categoryOf(all, destinationId) !== 'done'
-  const limit = limitTo && new Set(limitTo)
 
   return new Set(
     keys.filter(
       (key) =>
-        (!limit || limit.has(key)) &&
-        !(reopen && info(key)?.category === 'done') &&
-        'transitionId' in planFor(info(key), all.get(key), destinationId)
+        !(reopen && info(key)?.category === 'done') && 'transitionId' in planFor(info(key), all.get(key), destinationId)
     )
   )
 }

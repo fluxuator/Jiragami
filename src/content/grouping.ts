@@ -1,4 +1,5 @@
-import { Category, ChildList, IssueInfo } from 'content/issues'
+import { Category, IssueInfo } from 'content/issue-info'
+import { ChildList } from 'content/issues'
 
 /** The part of a board card that grouping needs. */
 export interface CardPlace {

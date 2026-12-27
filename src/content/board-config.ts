@@ -1,8 +1,8 @@
-import { Request } from 'content/transitions'
+import { Request } from 'content/jira-request'
 
 /**
  * Which statuses belong to which column of a board. Jira keeps this in the board configuration, and one column can
- * hold several statuses. It is asked only when the user opens the move popover, once per board and page.
+ * hold several statuses. It is asked once per board and page, and again after a failure.
  */
 const configs = new Map<string, Promise<Map<string, Set<string>> | null>>()
 
@@ -59,7 +59,14 @@ export async function boardColumns(
   let config = configs.get(boardId)
 
   if (!config) {
-    config = load(boardId, request)
+    config = load(boardId, request).then((loaded) => {
+      if (!loaded) {
+        // Not kept: Jira may answer the next time.
+        configs.delete(boardId)
+      }
+
+      return loaded
+    })
     configs.set(boardId, config)
   }
 

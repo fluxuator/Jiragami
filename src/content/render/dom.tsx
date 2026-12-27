@@ -2,6 +2,8 @@ import { onIssueClick } from 'content/issue-view'
 import { Icon } from 'content/render/icons'
 import { ComponentChildren, JSX } from 'preact'
 
+import styles from 'content/render/styles.module.scss'
+
 /** Small helpers to build our elements. Every element that we add carries `data-jiragami-own`. */
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -81,7 +83,11 @@ export function IssueLink({
 export function Avatar({ person }: { person: { name: string; avatarUrl: string | null } | null }): JSX.Element {
   if (!person?.avatarUrl) {
     return (
-      <span className="jiragami-avatar jiragami-unassigned" data-jiragami-own="" title={person?.name ?? 'Unassigned'}>
+      <span
+        className={`${styles.avatar} ${styles.unassigned}`}
+        data-jiragami-own=""
+        title={person?.name ?? 'Unassigned'}
+      >
         <Icon name="person" size={14} />
       </span>
     )
@@ -89,7 +95,7 @@ export function Avatar({ person }: { person: { name: string; avatarUrl: string |
 
   return (
     <img
-      className="jiragami-avatar"
+      className={styles.avatar}
       data-jiragami-own=""
       src={person.avatarUrl}
       alt=""

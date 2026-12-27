@@ -1,0 +1,55 @@
+/*
+ * The styles of everything that Jiragami adds. Colors come from the Jira design tokens (--ds-*), with the light
+ * value as a fallback, so the light and the dark theme work. Nothing here hides or moves a Jira element.
+ */
+/* Set on each element by the script (sticky-lanes.ts, rows.tsx). These are the values where it sets none, so the
+ * editor knows the names too. */
+:root {
+  --jiragami-epic-top: 0;
+  --jiragami-lane-gap: 0px;
+  --jiragami-columns-top: 24px;
+  --jiragami-depth: 1;
+  --jiragami-list-gap: 0px;
+}
+[data-jiragami-indented] {
+  box-sizing: border-box;
+  margin-inline-start: min(14px, 8%);
+  width: calc(100% - min(14px, 8%));
+}
+/* The epic of a swimlane stays at the top of the board while its lane scrolls, and the column headers stick right under
+ * it. Both stick exactly where they stand at rest (`--jiragami-epic-top` and `--jiragami-columns-top` come from the lane
+ * padding and gap), so the board scrolls with them and nothing moves before they stop. Both leave with their lane. The
+ * surface color keeps the cards from showing through. The doubled attribute beats Jira's own class rule for `top`. */
+[data-jiragami-lane-header] {
+  position: sticky;
+  top: var(--jiragami-epic-top, 0);
+  z-index: 3;
+  background: var(--ds-surface, #fff);
+}
+/* The lane padding above the epic row would show the cards that scroll by. */
+[data-jiragami-lane-header]::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: var(--jiragami-epic-top, 0px);
+  background: var(--ds-surface, #fff);
+}
+[data-jiragami-column-header][data-jiragami-column-header] {
+  top: var(--jiragami-columns-top, 24px);
+  /* Covers the gap under the epic row. The column headers lie over the cards and under the epic row. */
+  box-shadow: 0 calc(-1 * var(--jiragami-lane-gap, 0px)) 0 var(--ds-surface, #fff);
+}
+[role='group'][aria-label='Parent'][data-jiragami-parent-hidden] {
+  display: none;
+}
+/* The card stays in Jira's list, at its place, and takes no room. */
+[data-jiragami-hidden] {
+  visibility: hidden;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin-block: calc(-1 * var(--jiragami-list-gap, 0px)) 0 !important;
+  padding-block: 0 !important;
+  border-block-width: 0 !important;
+  overflow: hidden !important;
+}

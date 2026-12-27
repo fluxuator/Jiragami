@@ -150,13 +150,13 @@ describe('showToast', () => {
     showToast('4 subtasks moved to In Progress.')
     showToast('3 of 4 subtasks moved. 1 could not be updated.', 'warning')
 
-    const toasts = document.querySelectorAll('.jiragami-toast')
+    const toasts = document.querySelectorAll('.toast')
 
     expect(toasts).toHaveLength(1)
     expect(toasts[0]?.getAttribute('role')).toBe('status')
     expect(toasts[0]?.textContent).toContain('3 of 4 subtasks moved.')
     vi.advanceTimersByTime(10_000)
-    expect(document.querySelector('.jiragami-toast')).toBeNull()
+    expect(document.querySelector('.toast')).toBeNull()
     vi.useRealTimers()
   })
 })
@@ -194,6 +194,30 @@ describe('popover width', () => {
     const popover = openPopover({ anchor, label: 'Subtasks', content: content() })
 
     expect(popover.root.style.top).toBe('206px')
+    closePopover()
+  })
+
+  it('flips to right above the subtask row, not above the whole card, so it stays next to the button', () => {
+    const card = document.createElement('div')
+    const row = document.createElement('div')
+
+    card.setAttribute('role', 'listitem')
+    card.getBoundingClientRect = () =>
+      ({ left: 40, top: 100, right: 440, bottom: 290, width: 400, height: 190 }) as DOMRect
+    row.dataset.jiragamiParent = 'P-1'
+    row.getBoundingClientRect = () => ({ left: 40, top: 250, right: 440, bottom: 290 }) as DOMRect
+
+    const anchor = anchorAt({ left: 60, top: 260, bottom: 280, width: 200, height: 20 })
+
+    row.append(anchor)
+    card.append(row)
+    document.body.append(card)
+
+    const popover = openPopover({ anchor, label: 'Subtasks', content: content() })
+
+    Object.defineProperty(popover.root, 'offsetHeight', { value: 100 })
+    popover.reposition()
+    expect(popover.root.style.top).toBe('144px')
     closePopover()
   })
 

@@ -1,0 +1,38 @@
+/* A short message after a move, at the bottom left, where Jira shows its own flags. */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 700;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 360px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--ds-border, #091e4224);
+  border-inline-start: 3px solid var(--ds-border-success, #22a06b);
+  border-radius: 6px;
+  background: var(--ds-surface-overlay, #fff);
+  box-shadow: var(--ds-shadow-overlay, 0 8px 12px #091e4226, 0 0 1px #091e424f);
+  color: var(--ds-text, #172b4d);
+  font-size: 12px;
+}
+.toast-warning {
+  border-inline-start-color: var(--ds-border-warning, #e56910);
+}
+.toast-error {
+  border-inline-start-color: var(--ds-border-danger, #e2483d);
+}
+.toast-text {
+  flex: 1;
+  line-height: 20px;
+}
+.toast-close {
+  all: unset;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  text-align: center;
+  color: var(--ds-icon-subtle, #626f86);
+  cursor: pointer;
+}

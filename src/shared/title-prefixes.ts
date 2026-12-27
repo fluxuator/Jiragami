@@ -1,6 +1,7 @@
 import {
   DEFAULT_TITLE_TAGS,
   PREFIX_DETECTIONS,
+  PREFIX_SEPARATORS,
   PrefixDetection,
   PrefixRule,
   TITLE_PREFIX_VERSION,
@@ -22,6 +23,7 @@ import {
 } from 'shared/title-prefix-validation'
 
 export type {
+  PrefixSeparator,
   PrefixColor,
   PrefixRule,
   RuleIconId,
@@ -38,6 +40,8 @@ export {
   PREFIX_COLORS,
   PREFIX_COLOR_LABELS,
   PREFIX_DETECTIONS,
+  PREFIX_SEPARATORS,
+  SHORT_PREFIX,
   TITLE_PREFIX_VERSION,
   TITLE_TAG_DISPLAYS,
   UNKNOWN_PREFIX_MODES,
@@ -68,6 +72,7 @@ function ruleFrom(value: unknown): PrefixRule | null {
     label,
     icon: isIcon(rule.icon) ? rule.icon : 'none',
     color: isColor(rule.color) ? rule.color : 'neutral',
+    ...(rule.group === 'application' ? { group: rule.group } : {}),
   }
 }
 
@@ -103,6 +108,23 @@ function rulesFrom(raw: unknown): PrefixRule[] {
   return rules
 }
 
+function formatFrom(raw: unknown): TitleTagSettings['format'] {
+  const format = PREFIX_SEPARATORS.filter((mark) => Array.isArray(raw) && raw.includes(mark))
+
+  return format.length > 0 ? format : DEFAULT_TITLE_TAGS.format
+}
+
+function groupNamesFrom(raw: unknown): TitleTagSettings['groupNames'] {
+  const name = (index: 0 | 1): string => {
+    const value: unknown = Array.isArray(raw) ? raw[index] : undefined
+    const text = typeof value === 'string' ? value.trim().slice(0, MAX_RULE_LABEL) : ''
+
+    return text === '' ? DEFAULT_TITLE_TAGS.groupNames[index] : text
+  }
+
+  return [name(0), name(1)]
+}
+
 /** Reads old title tag settings without bringing old organization defaults into production. */
 function migrateLegacy(old: Record<string, unknown>): TitleTagSettings {
   return {
@@ -133,6 +155,8 @@ export function parseTitleTagSettings(raw: unknown): TitleTagSettings {
     detection: PREFIX_DETECTIONS.includes(value.detection as PrefixDetection)
       ? (value.detection as PrefixDetection)
       : DEFAULT_TITLE_TAGS.detection,
+    format: formatFrom(value.format),
+    groupNames: groupNamesFrom(value.groupNames),
     regex: typeof value.regex === 'string' && regexError(value.regex) === null ? value.regex : DEFAULT_TITLE_TAGS.regex,
     unknown: UNKNOWN_PREFIX_MODES.includes(value.unknown as UnknownPrefixMode)
       ? (value.unknown as UnknownPrefixMode)

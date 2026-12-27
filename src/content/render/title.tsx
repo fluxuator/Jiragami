@@ -4,6 +4,8 @@ import { JSX, render } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { compiledTitleTags, TitlePrefixMatch, TitleTags, TitleTagSettings } from 'shared/title-prefixes'
 
+import tagStyles from 'content/render/title-tags.module.scss'
+
 const ORIGINAL = 'jiragamiTitle'
 
 /** The tags of a summary, or null when the settings are off or the summary has no tags. */
@@ -25,19 +27,40 @@ export function TitleBadgesView({ tags, settings, rootRef }: BadgeProps): JSX.El
   const initial = settings.display === 'individual' ? 'full' : settings.display === 'compact' ? 'compact' : undefined
 
   return (
-    <span className="jiragami-tags" aria-hidden="true" data-jiragami-own="" data-density={initial} ref={rootRef}>
-      <span className="jiragami-tag-track" data-jiragami-own="">
+    <span
+      className={tagStyles.tags}
+      data-jiragami-tags=""
+      aria-hidden="true"
+      data-jiragami-own=""
+      data-density={initial}
+      ref={rootRef}
+    >
+      <span className={tagStyles['tag-track']} data-jiragami-own="">
         {tags.badges.map((badge: TitlePrefixMatch) => (
           <span
             key={badge.id}
-            className={`jiragami-badge jiragami-color-${badge.color}`}
+            className={`${tagStyles.badge} ${tagStyles[`color-${badge.color}`]}`}
             data-jiragami-text={badge.label}
             data-jiragami-own=""
           >
             {settings.showIcons && badge.icon !== 'none' ? <PrefixGlyph name={badge.icon} /> : null}
           </span>
         ))}
+        {/* Filled when the pill does not fit. It has no text of its own, so the summary text stays exact. */}
+        <button
+          type="button"
+          className={tagStyles.more}
+          data-jiragami-more=""
+          data-jiragami-own=""
+          hidden
+          // The title is inside the card: a click here must not open the ticket.
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+          }}
+        />
       </span>
+      <span className={tagStyles['more-list']} data-jiragami-more-list="" data-jiragami-own="" aria-hidden="true" />
     </span>
   )
 }
@@ -60,7 +83,7 @@ export function TitleRest({ tags, removePrefixes = true }: { tags: TitleTags; re
   return (
     <>
       {removePrefixes ? (
-        <span className="jiragami-sr" data-jiragami-own="">
+        <span className={tagStyles.sr} data-jiragami-own="">
           {tags.prefix}
         </span>
       ) : (
@@ -76,11 +99,11 @@ export const isTitleFormatted = (element: HTMLElement): boolean => element.datas
 
 /** True when the element still shows our formatting. React writes the plain text back when the summary changes. */
 const formatted = (element: HTMLElement): boolean =>
-  element.dataset[ORIGINAL] !== undefined && element.querySelector(':scope > .jiragami-tags') !== null
+  element.dataset[ORIGINAL] !== undefined && element.querySelector(':scope > [data-jiragami-tags]') !== null
 
 /** Puts the exact original text back. React keeps no reference to the text of an element with one text child. */
 export function restoreTitle(element: HTMLElement): void {
-  const root = element.querySelector<HTMLElement>(':scope > .jiragami-tags')
+  const root = element.querySelector<HTMLElement>(':scope > [data-jiragami-tags]')
 
   if (root) {
     detachTitleDensity(root)
@@ -134,7 +157,7 @@ export function formatTitle(element: HTMLElement, settings: TitleTagSettings, op
   )
   element.replaceChildren(...host.childNodes)
 
-  const root = element.querySelector<HTMLSpanElement>(':scope > .jiragami-tags')
+  const root = element.querySelector<HTMLSpanElement>(':scope > [data-jiragami-tags]')
 
   if (root) {
     attachTitleDensity(root, settings, options)

@@ -1,0 +1,240 @@
+/* The subtask part of a parent card: the summary, the icon buttons and the status track. */
+/* Keep the footer within the card's own content padding and surface. */
+.panel {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  box-sizing: border-box;
+}
+/* The divider line: 1px, Jira border color, inset from card edges. */
+.panel::before {
+  content: '';
+  display: block;
+  height: 1px;
+  background: var(--ds-border, #091e4224);
+  margin-inline: var(--ds-space-150, 12px);
+  margin-bottom: 4px;
+}
+/* The summary of a parent card: the number of subtasks and the track that takes the free width. The whole summary is one
+ * button, and it has no frame of its own. Jira turns pointer events off on the card wrapper and on again inside it. Our
+ * controls must turn them on too. */
+.bar {
+  all: unset;
+  pointer-events: auto;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-height: 24px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px var(--ds-space-150, 12px);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--ds-text-subtle, #44546f);
+}
+.bar:hover {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+}
+.bar:focus-visible,
+.row:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
+/* The summary bar sits at the edge of the card: its focus ring is drawn inside the button only, as an inset shadow,
+ * so no outline is drawn outside it or over the card's edge. */
+.bar:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ds-border-focused, #388bff);
+}
+.label {
+  font-size: 12px;
+  font-weight: 400;
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* The icon buttons after the track. The list opens the same popover as the summary. The last one gathers the subtasks of
+ * the parent's column, then hides and shows their cards. */
+.list-button,
+.gather {
+  all: unset;
+  pointer-events: auto;
+  flex: none;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--ds-text-subtle, #44546f);
+  cursor: pointer;
+}
+.list-button:last-child,
+.gather {
+  margin-inline-end: var(--ds-space-150, 12px);
+}
+.list-button:hover,
+.gather:hover,
+.list-button[aria-expanded='true'] {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+}
+.list-button:focus-visible,
+.gather:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ds-border-focused, #388bff);
+}
+/* The summary and the buttons share one line. The summary takes the free width. */
+.panel-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+/* Before the gather button, the track keeps the same 8px distance as the other parts of the row. */
+.panel-line > .bar:not(:last-child) {
+  margin-inline-end: 2px;
+  padding-inline-end: calc(var(--ds-space-150, 12px) / 2);
+}
+.panel-line > .bar {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  /* The focus ring stands clear of the card's edge, with the same room on both sides. The text stays where it is. */
+  margin-inline-start: calc(var(--ds-space-150, 12px) / 2);
+  padding-inline-start: calc(var(--ds-space-150, 12px) / 2);
+}
+.list-button + .gather {
+  margin-inline-start: 8px;
+}
+/* The line lies over the eye. It is drawn while the cards are hidden, and hover draws or takes it away first. */
+.gather > svg {
+  grid-area: 1 / 1;
+}
+.eye-slash path {
+  stroke-dasharray: 16 20;
+  stroke-dashoffset: 17;
+  transition: stroke-dashoffset 0.2s ease;
+}
+.gather[aria-expanded='false'] .eye-slash path,
+.gather[aria-expanded='true']:not([data-jiragami-held]):hover .eye-slash path,
+.gather[aria-expanded='true']:not([data-jiragami-held]):focus-visible .eye-slash path {
+  stroke-dashoffset: 0;
+}
+.gather[aria-expanded='false']:not([data-jiragami-held]):hover .eye-slash path,
+.gather[aria-expanded='false']:not([data-jiragami-held]):focus-visible .eye-slash path {
+  stroke-dashoffset: 17;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eye-slash path {
+    transition: none;
+  }
+}
+.gather[aria-disabled='true'] {
+  cursor: progress;
+}
+.spinner {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ds-text-information, #0c66e4);
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  animation: gather-spin 0.8s linear infinite;
+}
+@keyframes gather-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+.gather-error {
+  margin: 4px var(--ds-space-150, 12px) 0;
+  font-size: 12px;
+  color: var(--ds-text-danger, #ae2e24);
+}
+
+/* The visible track is 6px. One part per status, with a small gap as the separator. Done parts are strong. */
+.track {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--ds-background-neutral, #091e420f);
+}
+.seg {
+  flex: none;
+  transition: width 200ms ease;
+}
+.seg.tone-neutral,
+.dot.tone-neutral {
+  background: var(--ds-background-neutral-hovered, #091e4224);
+}
+.seg.tone-information,
+.dot.tone-information {
+  background: var(--ds-background-information-hovered, #cce0ff);
+}
+.seg.tone-success,
+.dot.tone-success {
+  background: var(--ds-background-success-hovered, #baf3db);
+}
+.seg.seg-done,
+.dot.seg-done {
+  background: var(--ds-background-success-bold, #1f845a);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg {
+    transition: none;
+  }
+}
+
+/* The breakdown of the bar, right above the row. It takes no clicks, so the card under it works as before. */
+.breakdown {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: var(--ds-space-150, 12px);
+  z-index: 2;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  border: 1px solid var(--ds-border, #091e4224);
+  border-radius: 4px;
+  background: var(--ds-surface-overlay, #fff);
+  box-shadow: var(--ds-shadow-overlay, 0 8px 12px #091e4226, 0 0 1px #091e424f);
+  color: var(--ds-text, #172b4d);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.breakdown-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.bar:hover ~ .breakdown,
+.bar:focus-visible ~ .breakdown {
+  display: flex;
+}
+/* One tooltip at a time: none while the list is open, after Escape, or while the list icon shows its own. */
+.bar[aria-expanded='true'] ~ .breakdown,
+.bar[data-jiragami-dismissed] ~ .breakdown,
+.list-button:hover ~ .breakdown {
+  display: none;
+}

@@ -1,0 +1,260 @@
+/* The popover of the bar: every known subtask, grouped by its column (status). */
+.list {
+  width: auto;
+  max-width: 100%;
+  padding: 8px;
+  font-size: 12px;
+}
+.list-head-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 8px;
+}
+.list-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+.list-completed {
+  color: var(--ds-text-subtle, #44546f);
+}
+.list-move {
+  all: unset;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--ds-border-information, #85b8ff);
+  border-radius: 6px;
+  background: var(--ds-surface-raised, #ffffff);
+  color: var(--ds-text-information, #0055cc);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+}
+.row-item:hover .list-move,
+.row-item:focus-within .list-move,
+.list-move:focus-visible {
+  opacity: 1;
+}
+.list-move:hover {
+  background: var(--ds-background-information, #e9f2ff);
+}
+.list-move:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
+.list .rows {
+  margin: 0;
+}
+
+/* The overview stays outside Jira's scroll containers; only its list scrolls. */
+.popover:has(> .list) {
+  width: 400px;
+  max-height: min(420px, calc(100vh - 16px));
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 16px;
+}
+.list-head-main {
+  padding: 0;
+  margin-bottom: var(--ds-space-050, 4px);
+}
+.list-completed {
+  font-size: 12px;
+  font-weight: 400;
+}
+.overview-items {
+  container-type: inline-size;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  scrollbar-gutter: stable;
+}
+.overview-items .row-item {
+  position: relative;
+}
+.overview-row {
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+  padding: 8px 4px;
+}
+.popover .overview-row:is(:link, :visited, :hover, :focus) {
+  color: var(--ds-text, #172b4d);
+  text-decoration: none;
+}
+.popover .overview-row:focus-visible {
+  outline-offset: -2px;
+}
+.row-indicator {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  margin-block: 4px;
+  border-radius: 2px;
+  background: var(--ds-background-neutral-hovered, #091e4224);
+}
+.row-indicator.tone-information {
+  background: var(--ds-background-information-hovered, #cce0ff);
+}
+.row-indicator.tone-success {
+  background: var(--ds-background-success-hovered, #baf3db);
+}
+.row-indicator.seg-done {
+  background: var(--ds-background-success-bold, #1f845a);
+}
+.overview-meta {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+.overview-key {
+  flex: none;
+  color: var(--ds-text-subtle, #44546f);
+  font-size: 12px;
+  font-weight: 500;
+}
+/* The badges, the key and the status share one centre line: the badges lose the bottom margin of the title tags, and the
+ * status and avatar lose their top margin, so the row centres them on the same line. */
+.overview-status {
+  min-width: 0;
+  max-width: 110px;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/*
+ * On a narrow card the status gives room to the key and the title tags before it: first its text is cut, then, on the
+ * narrowest cards, only its colour is shown (the text stays in the title and in the accessible name).
+ */
+@container (max-width: 300px) {
+  .overview-status {
+    max-width: 64px;
+  }
+}
+@container (max-width: 200px) {
+  .overview-status {
+    width: 10px;
+    max-width: 10px;
+    height: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+  .overview-row .overview-status.tone-neutral {
+    background: var(--ds-background-neutral-bold, #8590a2);
+  }
+  .overview-row .overview-status.tone-information {
+    background: var(--ds-background-information-bold, #1d7afc);
+  }
+  .overview-row .overview-status.tone-success {
+    background: var(--ds-background-success-bold, #1f845a);
+  }
+}
+/* The status badge and the assignee: one group, right-aligned in the metadata row, 6px apart. */
+.overview-end {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.overview-end > * {
+  margin: 0;
+}
+.overview-end > :is(img, .unassigned) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.overview-status.tone-neutral {
+  background: var(--ds-background-neutral, #091e420f);
+  color: var(--ds-text-subtle, #44546f);
+}
+.overview-status.tone-information {
+  background: var(--ds-background-information, #e9f2ff);
+  color: var(--ds-text-information, #0055cc);
+}
+.overview-status.tone-success {
+  background: var(--ds-background-success, #dcfff1);
+  color: var(--ds-text-success, #216e4e);
+}
+.overview-summary {
+  grid-column: 2 / 4;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+/* A subtask that is off the board, in a released version: dimmed, and full strength on hover or focus. */
+.released {
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+.released:hover,
+.released:focus-visible {
+  opacity: 1;
+}
+.release-note {
+  grid-column: 2 / 4;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--ds-text-subtle, #626f86);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .released {
+    transition: none;
+  }
+}
+
+/* The subtask popover: the list uses the full width, dividers run edge to edge with a small inset, and the hover
+   block has square corners. The list reserves no room for a scrollbar, so the right edge is not empty. */
+.list .overview-items {
+  margin-inline: -16px;
+  padding-inline: 16px;
+  scrollbar-gutter: auto;
+}
+.overview-items .row-item {
+  position: relative;
+}
+.overview-items .row-item + .row-item {
+  border-top: 0;
+}
+.overview-items .row-item + .row-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -8px;
+  right: -8px;
+  height: 1px;
+  background: var(--ds-border, #091e4224);
+}
+.overview-items .overview-row {
+  margin-inline: -16px;
+  padding: 6px 16px;
+  border-radius: 0;
+}

@@ -1,21 +1,45 @@
 import { fakeChrome } from '@fluxuator/plugwright/testing'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { App } from 'options/app'
+import { titleTagFile } from 'shared/title-prefix-file'
+import { DEFAULT_TITLE_TAGS } from 'shared/title-prefixes'
 
 const rule = { id: 'r1', prefix: 'API', label: '', icon: 'none', color: 'neutral' }
 
-const setUp = (sync: Record<string, unknown> = {}): ReturnType<typeof fakeChrome> => {
+const setUp = (
+  sync: Record<string, unknown> = {},
+  grants: string[] = ['https://a.atlassian.net/*']
+): ReturnType<typeof fakeChrome> => {
   const fake = fakeChrome({
     sync: { domains: ['a.atlassian.net'], titleTags: { enabled: true, rules: [rule] }, ...sync },
-    grants: ['https://a.atlassian.net/*'],
+    grants,
   })
 
   vi.stubGlobal('chrome', fake.chrome)
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  // jsdom has no modal dialogs.
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void {
+    this.open = true
+  }
   render(<App />)
 
   return fake
 }
+
+const imported = {
+  ...DEFAULT_TITLE_TAGS,
+  enabled: true,
+  rules: [{ id: 'web', prefix: 'WEB', label: '', icon: 'none', color: 'blue' } as const],
+}
+
+const pickFile = async (content: string): Promise<void> => {
+  const input = await screen.findByLabelText('Rules file')
+
+  fireEvent.change(input, { target: { files: [new File([content], 'rules.json')] } })
+}
+
+const storedRules = (fake: ReturnType<typeof fakeChrome>): unknown[] =>
+  (fake.sync.titleTags as { rules: unknown[] }).rules
 
 describe('settings page', () => {
   beforeEach(() => vi.stubGlobal('JIRAGAMI_DEV_PROFILE', null))
@@ -25,6 +49,17 @@ describe('settings page', () => {
     vi.unstubAllGlobals()
   })
 
+  it('shows a short empty state, not an empty table, for a group without rules', async () => {
+    setUp()
+
+    expect(await screen.findByRole('table', { name: 'Areas' })).toBeDefined()
+    expect(screen.queryByRole('table', { name: 'Applications' })).toBeNull()
+    expect(screen.getByText('No rules in Applications yet.')).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add rule to Applications' }))
+    expect(await screen.findByRole('table', { name: 'Applications' })).toBeDefined()
+  })
+
   it('turns a site off and keeps it in the list', async () => {
     const fake = setUp()
 
@@ -32,6 +67,36 @@ describe('settings page', () => {
 
     await waitFor(() => expect(fake.sync.disabledSites).toStrictEqual(['a.atlassian.net']))
     expect(await screen.findByText('Disabled')).toBeDefined()
+  })
+
+  it('shows the sites that Chrome allows under a wildcard, not a blocked wildcard', async () => {
+    const fake = setUp({ domains: ['*.atlassian.net'] })
+
+    expect(await screen.findByText('a.atlassian.net')).toBeDefined()
+    expect(screen.queryByText('*.atlassian.net')).toBeNull()
+    expect(screen.queryByText(/No access|Chrome access needed/)).toBeNull()
+    expect(screen.getByText('Allowed websites (1)')).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove a.atlassian.net' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+    await waitFor(() =>
+      expect(fake.spies.permissions.remove).toHaveBeenCalledWith({ origins: ['https://a.atlassian.net/*'] })
+    )
+    expect(fake.sync.domains).toStrictEqual(['*.atlassian.net'])
+  })
+
+  it('says how to add a site when Chrome allows none yet', async () => {
+    setUp({ domains: ['*.atlassian.net'] }, [])
+
+    expect(await screen.findByText(/click the Jiragami button/)).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Allow access' })).toBeNull()
+  })
+
+  it('asks for access to a site of the user that Chrome does not allow here', async () => {
+    setUp({ domains: ['jira.example.com'] }, [])
+
+    expect(await screen.findByText('Chrome access needed on this computer.')).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Allow access' })).toBeDefined()
   })
 
   it('does not add a site when Chrome refuses access', async () => {
@@ -58,6 +123,110 @@ describe('settings page', () => {
     fireEvent.blur(second)
     expect((second as HTMLInputElement).value).toBe('UI')
     expect((fake.sync.titleTags as { rules: unknown[] }).rules).toHaveLength(2)
+  })
+
+  const addRow = async (group: string): Promise<HTMLElement> => {
+    fireEvent.click(await screen.findByRole('button', { name: `Add rule to ${group}` }))
+
+    return screen.getByRole('textbox', { name: `New value in ${group}` })
+  }
+
+  it('adds a row with the focus in it, saves it with Enter, and warns about a long value', async () => {
+    const fake = setUp()
+    const field = await addRow('Areas')
+
+    expect(field.matches(':focus')).toBe(true)
+    fireEvent.input(field, { target: { value: 'tag improvements' } })
+    expect(screen.getByText(/takes much room/)).toBeDefined()
+    fireEvent.keyDown(field, { key: 'Enter' })
+
+    await waitFor(() => expect(storedRules(fake)).toMatchObject([{ prefix: 'API' }, { prefix: 'tag improvements' }]))
+    expect(screen.queryByRole('textbox', { name: 'New value in Areas' })).toBeNull()
+  })
+
+  it('does not add a value that has a rule, and drops an empty row', async () => {
+    const fake = setUp()
+    const field = await addRow('Areas')
+
+    fireEvent.input(field, { target: { value: 'api' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+
+    fireEvent.input(field, { target: { value: '' } })
+    fireEvent.blur(field)
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'New value in Areas' })).toBeNull())
+    expect(storedRules(fake)).toStrictEqual([rule])
+  })
+
+  it('saves which formats mark a prefix, and keeps at least one', async () => {
+    const fake = setUp()
+    const brackets = await screen.findByRole<HTMLInputElement>('checkbox', { name: '[BE] Title' })
+
+    expect(brackets.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'BE: Title' }))
+    await waitFor(() => expect((fake.sync.titleTags as { format: string[] }).format).toEqual(['[]', ':']))
+  })
+
+  it('adds a quiet rule to the first group and a colored one to the second', async () => {
+    const fake = setUp()
+
+    for (const [group, value] of [
+      ['Applications', 'WEB'],
+      ['Areas', 'BE'],
+    ] as const) {
+      const field = await addRow(group)
+
+      fireEvent.input(field, { target: { value } })
+      fireEvent.blur(field)
+    }
+
+    await waitFor(() =>
+      expect(storedRules(fake)).toMatchObject([
+        { prefix: 'API' },
+        { prefix: 'WEB', group: 'application', color: 'neutral', icon: 'none' },
+        { prefix: 'BE', color: 'blue', icon: 'tag' },
+      ])
+    )
+  })
+
+  it('shows an example built from the rules, with one badge per value, until the user types', async () => {
+    setUp({
+      titleTags: {
+        enabled: true,
+        rules: [
+          { ...rule, id: 'w', prefix: 'WEB', group: 'application' },
+          { ...rule, id: 'i', prefix: 'IOS', group: 'application' },
+          { ...rule, id: 'b', prefix: 'BE' },
+        ],
+      },
+    })
+
+    const sample = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Example summary' })
+    const card = screen.getByRole('figure', { name: 'Card preview' })
+    const badges = (): (string | undefined)[] =>
+      [...card.innerHTML.matchAll(/data-jiragami-text="([^"]*)"/g)].map((match) => match[1])
+
+    expect(sample.value).toBe('[WEB,IOS:BE] Fix validation')
+    await waitFor(() => expect(badges()).toEqual(['WEB', 'IOS', 'BE']))
+
+    fireEvent.input(sample, { target: { value: '[BE] Other' } })
+    await waitFor(() => expect(badges()).toEqual(['BE']))
+  })
+
+  it('shows one table per group, with every field in the row', async () => {
+    setUp({ titleTags: { enabled: true, rules: [rule, { ...rule, id: 'r2', prefix: 'WEB', group: 'application' }] } })
+
+    const areas = await screen.findByRole('table', { name: 'Areas' })
+
+    expect(screen.getByRole('table', { name: 'Applications' })).toBeDefined()
+    expect(
+      within(areas)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent)
+    ).toEqual(['Prefix', 'Label', 'Icon', 'Color', 'Preview', 'Delete'])
+    expect(within(areas).getByRole('textbox', { name: 'Prefix of rule 1' })).toBeDefined()
+    expect(within(areas).getByRole('button', { name: /^Icon: / })).toBeDefined()
+    expect(within(areas).getByRole('button', { name: /^Color: / })).toBeDefined()
   })
 
   it('removes a prefix rule and saves', async () => {
@@ -90,5 +259,93 @@ describe('support links', () => {
 
     expect(issue.getAttribute('href')).toBe('https://github.com/fluxuator/Jiragami/issues/new')
     expect(screen.getByRole('link', { name: /Contact support/ }).getAttribute('href')).toMatch(/^mailto:/)
+  })
+
+  it('replaces the rules from a file after a confirmation, also for the same file again', async () => {
+    const fake = setUp()
+
+    await pickFile(titleTagFile(imported))
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace' }))
+    await waitFor(() =>
+      expect(storedRules(fake)).toMatchObject(
+        imported.rules.map(({ prefix, color, icon }) => ({ prefix, color, icon }))
+      )
+    )
+
+    await pickFile(titleTagFile(imported))
+    expect(await screen.findByRole('button', { name: 'Replace' })).toBeDefined()
+  })
+
+  it('keeps the rules when the file is not JSON', async () => {
+    const fake = setUp()
+
+    await pickFile('not json')
+
+    expect((await screen.findByRole('alert')).textContent).toBe('The file is not valid JSON.')
+    expect(storedRules(fake)).toStrictEqual([rule])
+  })
+
+  it('keeps the rules when Chrome refuses to store them', async () => {
+    const fake = setUp()
+
+    await screen.findByLabelText('Rules file')
+    vi.spyOn(chrome.storage.sync, 'set').mockRejectedValue(new Error('QUOTA_BYTES_PER_ITEM quota exceeded'))
+    await pickFile(titleTagFile(imported))
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace' }))
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/do not fit in Chrome sync storage/)
+    expect(storedRules(fake)).toStrictEqual([rule])
+    expect(screen.getByRole('textbox', { name: 'Prefix of rule 1' })).toHaveProperty('value', 'API')
+  })
+
+  it('does not blame the size when Chrome fails for another reason', async () => {
+    setUp()
+
+    await screen.findByLabelText('Rules file')
+    vi.spyOn(chrome.storage.sync, 'set').mockRejectedValue(
+      new Error('This request exceeds the MAX_WRITE_OPERATIONS_PER_MINUTE quota.')
+    )
+    await pickFile(titleTagFile(imported))
+    expect(await screen.findByText(/^The file has 1 rule\./)).toBeDefined()
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Chrome did not save the rules. The current rules stay. Try again in a minute.'
+    )
+  })
+
+  it('still saves an edit from just before an import that fails', async () => {
+    const fake = setUp()
+
+    await pickFile(titleTagFile(imported))
+
+    const replace = await screen.findByRole('button', { name: 'Replace' })
+
+    vi.spyOn(chrome.storage.sync, 'set').mockRejectedValueOnce(new Error('QUOTA_BYTES quota exceeded'))
+    fireEvent.input(screen.getByRole('textbox', { name: 'Prefix of rule 1', hidden: true }), {
+      target: { value: 'WEBAPP' },
+    })
+    fireEvent.click(replace)
+    await screen.findByRole('alert')
+
+    await waitFor(() => expect(storedRules(fake)).toMatchObject([{ prefix: 'WEBAPP' }]))
+  })
+
+  it('exports the rules in the format it imports', async () => {
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:rules')
+
+    URL.createObjectURL = createObjectURL
+    URL.revokeObjectURL = vi.fn()
+
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    setUp()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Export rules' }))
+
+    const text = await createObjectURL.mock.calls[0]![0].text()
+
+    expect((JSON.parse(text) as { prefixes: object }).prefixes).toHaveProperty(rule.prefix)
+    expect(click).toHaveBeenCalledOnce()
   })
 })

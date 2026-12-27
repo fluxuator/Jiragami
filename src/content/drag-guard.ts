@@ -1,7 +1,10 @@
 import { COLUMN } from 'content/adapters/types'
 
 /** Defer extension redraws while Jira measures and drags a native board card. */
-export function createDragGuard(resume: () => void): { active: () => boolean; dispose: () => void } {
+export function createDragGuard(
+  resume: () => void,
+  started: () => void = () => undefined
+): { active: () => boolean; dispose: () => void } {
   let source: HTMLElement | null = null
 
   const end = (): void => {
@@ -29,6 +32,12 @@ export function createDragGuard(resume: () => void): { active: () => boolean; di
     }
     source = link
     source.addEventListener('dragend', end, { once: true })
+    // A layout change during `dragstart` can cancel the drag, so this waits one task.
+    setTimeout(() => {
+      if (source === link) {
+        started()
+      }
+    })
     queueMicrotask(() => {
       if (event.defaultPrevented && source === link) {
         end()

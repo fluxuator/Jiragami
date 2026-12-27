@@ -1,35 +1,34 @@
 import { syncAvailability } from 'background/availability'
 import { IconState } from 'background/icon-animator'
-import { animator, setAvailableIcon, setIconTheme, showAvailableIcon } from 'background/icons'
-import { beginAccess, enabledPatterns, nextSiteSettings } from 'background/site-access'
+import { animator, setIconTheme, showAvailableIcon } from 'background/icons'
+import { enabledPatterns, nextSiteSettings } from 'background/site-access'
 import { iconState, parseTabRecords, TabRecord } from 'background/tab-state'
 import { syncTabs } from 'background/tab-sync'
-import { isListed, parseSite, toMatchPattern } from 'shared/domains'
+import { createToolbarClick } from 'background/toolbar-click'
+import { isListed, toMatchPattern } from 'shared/domains'
 import { isPageStateMessage } from 'shared/page-state'
 import { isGranted } from 'shared/permissions'
-import { loadSettings, saveSettings, Settings } from 'shared/settings'
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, Settings } from 'shared/settings'
+import { AWAITING_SITE, isSetSiteMessage, isSiteTab, PING, SiteTab } from 'shared/site-switch'
 
 const SCRIPT_ID = 'jiragami'
 
 /** What the worker knows about each tab. Session storage keeps it while the browser runs. */
 const records = new Map<number, TabRecord>()
-let knownOrigins: string[] | null = null
 
 const saveRecords = (): Promise<void> => chrome.storage.session.set({ tabs: Object.fromEntries(records) })
+
+/** The last settings that the worker read, for the click that cannot wait for them. */
+let known: Settings = DEFAULT_SETTINGS
 
 /**
  * A worker that restarts knows its tabs again, so it does not replay an animation. It paints each final state
  * again: when Chrome stopped the old worker during an animation, no frame of it stays on the toolbar.
  */
 const ready: Promise<void> = (async () => {
-  const [settings, { tabs }, permissions] = await Promise.all([
-    loadSettings(),
-    chrome.storage.session.get('tabs'),
-    chrome.permissions.getAll(),
-  ])
+  const [settings, { tabs }] = await Promise.all([loadSettings(), chrome.storage.session.get('tabs')])
 
-  knownOrigins = permissions.origins ?? []
-  await setAvailableIcon().catch(() => undefined)
+  known = settings
   setIconTheme(settings.iconTheme)
   await Promise.all(
     [...parseTabRecords(tabs)].map(async ([tabId, record]) => {
@@ -104,77 +103,93 @@ const hostOf = (url: string | undefined): string | null => {
   }
 }
 
-/**
- * The toolbar button turns Jiragami on or off for the Jira site of the tab. Clicks run one after the other, so a
- * fast second click reads the result of the first one. Only the save waits in this queue, not the animation.
- */
-let clicks: Promise<void> = Promise.resolve()
+/** Starts the content script in a tab that was open before the site was allowed. Never a second time in one page. */
+async function startScript(tabId: number): Promise<void> {
+  const running: unknown = await chrome.tabs.sendMessage(tabId, PING).catch(() => false)
 
-async function toggleSite(
-  tab: chrome.tabs.Tab,
-  host: string,
-  permission: Promise<{ hadAccess: boolean; granted: boolean } | null>
-): Promise<void> {
-  const result = await permission
+  if (running !== true) {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['jira.js'] })
+  }
+}
 
-  if (!result?.granted || tab.id === undefined) {
-    return
+/** Turns Jiragami on or off for a Jira site. False when Chrome gives no access to it, or it is no Jira site. */
+async function setSite({ host, tabId }: SiteTab, enabled: boolean): Promise<boolean> {
+  if (enabled && !(await isGranted(host))) {
+    return false
   }
 
   const settings = await loadSettings()
 
   await ready
 
-  const next = nextSiteSettings(settings, host, result.hadAccess)
+  const next = nextSiteSettings(settings, host, enabled)
 
   if (!next) {
-    if (!result.hadAccess) {
-      await chrome.permissions.remove({ origins: [toMatchPattern(host)] })
-    }
-
-    return
+    return false
   }
 
-  const known = records.get(tab.id)
+  const known = records.get(tabId)
   const record = known?.host === host ? known : { host, found: false, reducedMotion: false }
 
-  records.set(tab.id, record)
+  records.set(tabId, record)
   // The new state of this tab is set before the save, so the storage change does not cancel this animation.
-  void animator.show(tab.id, iconState(next, record), mayAnimate(next, record, true))
+  void animator.show(tabId, iconState(next, record), mayAnimate(next, record, true))
   await Promise.all([saveSettings({ domains: next.domains, disabledSites: next.disabledSites }), saveRecords()])
-  if (!result.hadAccess) {
+  if (enabled) {
     await syncContentScript(next)
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['jira.js'] })
+    // The site is on, also when this tab is gone or shows another page now.
+    await startScript(tabId).catch(() => undefined)
+  }
+
+  return true
+}
+
+/** Changes run one after the other, so a fast second click reads the result of the first one. */
+let changes: Promise<unknown> = Promise.resolve()
+
+function queueSite(site: SiteTab, enabled: boolean): Promise<boolean> {
+  const task = changes.then(() => setSite(site, enabled))
+
+  changes = task.catch(() => undefined)
+
+  return task
+}
+
+/** Chrome may close the popup when it asks for access. Then the worker finishes what the user started there. */
+async function finishAwaitingSite(): Promise<void> {
+  const site: unknown = (await chrome.storage.session.get(AWAITING_SITE))[AWAITING_SITE]
+
+  if (isSiteTab(site) && (await isGranted(site.host))) {
+    await chrome.storage.session.remove(AWAITING_SITE)
+    await queueSite(site, true)
   }
 }
 
-chrome.action.onClicked.addListener((tab) => {
-  const parsed = tab.url ? parseSite(tab.url) : null
-
-  if (!parsed || 'error' in parsed || parsed.broad || tab.id === undefined) {
-    return
+chrome.runtime.onMessage.addListener((message: unknown, sender, answer) => {
+  // Only a page of the extension may change a site. A content script has a tab.
+  if (sender.tab || !isSetSiteMessage(message)) {
+    return false
   }
+  queueSite(message, message.enabled).then(answer, () => answer(false))
 
-  const permission = beginAccess(parsed.entry, knownOrigins).catch(() => null)
-
-  clicks = clicks.then(() => toggleSite(tab, parsed.entry, permission)).catch(() => undefined)
+  // Chrome keeps the channel open for the later answer.
+  return true
 })
+
+const toolbar = createToolbarClick({ settings: () => known, enable: (site) => queueSite(site, true) })
+
+chrome.action.onClicked.addListener((tab) => void toolbar.click(tab))
+void toolbar.syncAll()
 chrome.runtime.onInstalled.addListener(() => {
   void install()
 })
 chrome.runtime.onStartup.addListener(() => void install())
-chrome.permissions.onAdded.addListener((permissions) => {
-  if (knownOrigins) {
-    knownOrigins = [...new Set([...knownOrigins, ...(permissions.origins ?? [])])]
-  }
-  void loadSettings().then(syncContentScript)
+chrome.permissions.onAdded.addListener(() => {
+  void toolbar.syncAll()
+  void loadSettings().then(syncContentScript).then(finishAwaitingSite)
 })
-chrome.permissions.onRemoved.addListener((permissions) => {
-  if (knownOrigins) {
-    const removed = new Set(permissions.origins ?? [])
-
-    knownOrigins = knownOrigins.filter((origin) => !removed.has(origin))
-  }
+chrome.permissions.onRemoved.addListener(() => {
+  void toolbar.syncAll()
   void (async () => {
     await ready
     await syncContentScript(await loadSettings())
@@ -198,6 +213,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     const settings = await loadSettings()
 
     await ready
+    known = settings
     setIconTheme(settings.iconTheme)
     if ('domains' in changes) {
       await Promise.all([syncContentScript(settings), syncAvailability(settings)])
@@ -273,6 +289,9 @@ async function onLoading(tabId: number, url: string | undefined): Promise<void> 
 
 // `tab.url` is set only for the hosts that the extension may access, which are exactly the configured domains.
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (change.status) {
+    void toolbar.sync(tabId, tab.url)
+  }
   if (change.status === 'loading') {
     void onLoading(tabId, tab.url)
   }

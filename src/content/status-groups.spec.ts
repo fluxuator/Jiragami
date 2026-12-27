@@ -1,4 +1,4 @@
-import { IssueInfo } from 'content/issues'
+import { IssueInfo } from 'content/issue-info'
 import { statusGroups, toneOf } from 'content/status-groups'
 
 const info = (statusId: string | null, status: string, category: IssueInfo['category'], color: string | null = null) =>

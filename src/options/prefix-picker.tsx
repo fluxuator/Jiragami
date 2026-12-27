@@ -4,6 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { PREFIX_ICON_IDS, PREFIX_ICON_LABELS, PrefixIconId } from 'shared/prefix-icons'
 import { PREFIX_COLOR_LABELS, PREFIX_COLORS, PrefixColor } from 'shared/title-prefixes'
 
+import tagStyles from 'content/render/title-tags.module.scss'
+import styles from 'options/options.module.scss'
+
 const ARROW_STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 const KEYS = new Set([...Object.keys(ARROW_STEP), 'Home', 'End', 'Escape'])
 
@@ -106,7 +109,7 @@ function Picker<T extends string>(props: PickerProps<T>): JSX.Element {
       <button
         ref={triggerRef}
         type="button"
-        className={`prefix-picker-button ${kind === 'Color' ? 'color' : 'icon'}`}
+        className={`${styles['prefix-picker-button']} ${kind === 'Color' ? styles.color : ''}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`${kind}: ${labels[value]}`}
@@ -118,7 +121,7 @@ function Picker<T extends string>(props: PickerProps<T>): JSX.Element {
       {open && (
         <div
           ref={popoverRef}
-          className={`prefix-picker-popover ${kind === 'Color' ? 'color-grid' : 'icon-grid'}`}
+          className={`${styles['prefix-picker-popover']} ${styles[kind === 'Color' ? 'color-grid' : 'icon-grid']}`}
           role="dialog"
           aria-label={`Choose ${kind.toLowerCase()}`}
         >
@@ -126,7 +129,7 @@ function Picker<T extends string>(props: PickerProps<T>): JSX.Element {
             <button
               key={item}
               type="button"
-              className="prefix-picker-option"
+              className={styles['prefix-picker-option']}
               aria-pressed={item === value}
               onKeyDown={move}
               aria-label={labels[item]}
@@ -146,7 +149,7 @@ function Picker<T extends string>(props: PickerProps<T>): JSX.Element {
 }
 
 const glyph = (icon: PrefixIconId): JSX.Element =>
-  icon === 'none' ? <span className="prefix-picker-none">-</span> : <PrefixGlyph name={icon} size={16} />
+  icon === 'none' ? <span className={styles['prefix-picker-none']}>-</span> : <PrefixGlyph name={icon} size={16} />
 
 export function IconPicker(props: { value: PrefixIconId; onChange: (value: PrefixIconId) => void }): JSX.Element {
   return (
@@ -162,7 +165,7 @@ export function IconPicker(props: { value: PrefixIconId; onChange: (value: Prefi
 }
 
 const swatch = (color: PrefixColor): JSX.Element => (
-  <span className={`prefix-picker-swatch jiragami-color-${color}`} aria-hidden="true" />
+  <span className={`${styles['prefix-picker-swatch']} ${tagStyles[`color-${color}`]}`} aria-hidden="true" />
 )
 
 export function ColorPicker(props: { value: PrefixColor; onChange: (value: PrefixColor) => void }): JSX.Element {
@@ -173,7 +176,7 @@ export function ColorPicker(props: { value: PrefixColor; onChange: (value: Prefi
       values={PREFIX_COLORS}
       labels={PREFIX_COLOR_LABELS}
       option={(color) => (
-        <span className="prefix-picker-color">
+        <span className={styles['prefix-picker-color']}>
           {swatch(color)}
           <span>{PREFIX_COLOR_LABELS[color]}</span>
         </span>

@@ -1,15 +1,18 @@
 import { ParentGroup } from 'content/grouping'
-import { IssueInfo } from 'content/issues'
+import { IssueInfo } from 'content/issue-info'
 import { shieldProps, swallow } from 'content/render/dom'
 import { Icon } from 'content/render/icons'
 import { mount } from 'content/render/mount'
 import { ColumnPlace, directKeys, gatherKeys, overviewGroups } from 'content/render/overview'
 import { closePopover, openAnchorId, updatePopover } from 'content/render/popover'
+import { GatherButton, VisibilityButton } from 'content/render/row-buttons'
 import { openSubtaskList, subtaskList, SubtaskListInput } from 'content/render/subtask-list'
 import { countText } from 'content/render/summary-text'
-import { statusGroups } from 'content/status-groups'
+import { StatusGroup, statusGroups } from 'content/status-groups'
 import { JSX } from 'preact'
 import { TitleTagSettings } from 'shared/title-prefixes'
+
+import styles from 'content/render/styles.module.scss'
 
 export { animateBar } from 'content/render/progress'
 
@@ -27,6 +30,13 @@ export interface PanelInput {
   onMove?: (anchor: HTMLElement, keys: string[]) => void
   /** Moves the subtasks of the parent's column right under the parent (Jira rank). Changes the order only. */
   onGather?: (keys: string[]) => void
+  /** True while Jira ranks the subtasks: the button says so and is disabled. */
+  gathering?: boolean
+  /** Why the last gather did not move every subtask. */
+  gatherError?: string
+  /** True while the cards under the parent are out of sight. */
+  hidden?: boolean
+  onToggleHidden?: () => void
   /** True when the card of a subtask already stands in the block under its parent. The gather button needs a loose one. */
   stacked?: (key: string) => boolean
   /** The title tag settings: the same prefixes and colors as on the parent cards. */
@@ -63,7 +73,7 @@ const anchorOf = (group: ParentGroup): string => `${group.key}|bar`
 function Segment({ id, width, tone, done }: { id: string; width: string; tone: string; done: boolean }): JSX.Element {
   return (
     <span
-      className={`jiragami-seg jiragami-tone-${tone}${done ? ' jiragami-seg-done' : ''}`}
+      className={`${styles.seg} ${styles[`tone-${tone}`]}${done ? ` ${styles['seg-done']}` : ''}`}
       data-jiragami-own=""
       data-jiragami-status={id}
       style={{ width }}
@@ -71,8 +81,75 @@ function Segment({ id, width, tone, done }: { id: string; width: string; tone: s
   )
 }
 
+/** Opens the popover with every subtask from the control that was clicked, or closes it. */
+function toggleList(input: PanelInput, event: MouseEvent): void {
+  swallow(event)
+
+  const trigger = event.currentTarget as HTMLElement
+
+  if (openAnchorId() === anchorOf(input.group)) {
+    closePopover()
+
+    return
+  }
+  openSubtaskList(trigger, 'All subtasks', subtaskList(overviewInput(input, trigger)), event.detail === 0)
+}
+
+/** The visible sign that the summary opens a list. It opens the same popover as the summary row. */
+function ListButton({ input }: { input: PanelInput }): JSX.Element {
+  return (
+    <button
+      type="button"
+      className={styles['list-button']}
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-label="View subtasks"
+      title="View subtasks"
+      data-jiragami-own=""
+      data-jiragami-anchor={anchorOf(input.group)}
+      {...shieldProps}
+      onClick={(event) => toggleList(input, event)}
+    >
+      <Icon name="list" size={14} />
+    </button>
+  )
+}
+
+/** The attribute that keeps the tooltip away after Escape, until the focus or the pointer leaves the row. */
+const DISMISSED = 'data-jiragami-dismissed'
+
+const restore = (event: Event): void => (event.currentTarget as HTMLElement).removeAttribute(DISMISSED)
+
+function dismiss(event: KeyboardEvent): void {
+  event.stopPropagation()
+  if (event.key === 'Escape') {
+    ;(event.currentTarget as HTMLElement).setAttribute(DISMISSED, '')
+  }
+}
+
+const toneClass = ({ tone, category }: StatusGroup): string =>
+  `${styles[`tone-${tone}`]}${category === 'done' ? ` ${styles['seg-done']}` : ''}`
+
+const tipOf = (group: ParentGroup): string => `jiragami-breakdown-${group.key}`
+
+/** The number of subtasks in each status, with the colors of the bar. It shows on hover and on focus of the row. */
+function Breakdown({ input }: { input: PanelInput }): JSX.Element {
+  const statuses = statusGroups(directKeys(input.group), input.info)
+
+  return (
+    <span role="tooltip" id={tipOf(input.group)} className={styles.breakdown} data-jiragami-own="">
+      {statuses.map((status) => (
+        <span key={status.id} className={styles['breakdown-line']}>
+          <span className={`${styles.dot} ${toneClass(status)}`} aria-hidden="true" />
+          {status.name}: {status.keys.length}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 /**
- * The summary of a parent card: the number of subtasks, the segmented bar and one chevron. The whole row is
+ * The summary of a parent card: the number of subtasks, and the segmented bar. The whole row is
  * the button. A click opens the popover with every subtask; a second click on the row closes it.
  */
 function Summary({ input }: { input: PanelInput }): JSX.Element {
@@ -83,29 +160,22 @@ function Summary({ input }: { input: PanelInput }): JSX.Element {
   return (
     <button
       type="button"
-      className="jiragami-bar"
+      className={styles.bar}
+      aria-describedby={tipOf(group)}
       aria-haspopup="dialog"
       aria-expanded="false"
-      aria-label={`${countText(group)}${group.counts ? `, ${group.counts.done} done` : ''}. Show all subtasks.`}
+      aria-label={`${countText(group)}${group.counts ? `, ${group.counts.done} done` : ''}. View subtasks.`}
       data-jiragami-anchor={anchor}
       {...shieldProps}
-      onClick={(event) => {
-        swallow(event)
-
-        const row = event.currentTarget as HTMLElement
-
-        if (openAnchorId() === anchor) {
-          closePopover()
-
-          return
-        }
-        openSubtaskList(row, 'All subtasks', subtaskList(overviewInput(input, row)), event.detail === 0)
-      }}
+      onKeyDown={dismiss}
+      onPointerLeave={restore}
+      onBlur={restore}
+      onClick={(event) => toggleList(input, event)}
     >
-      <span className="jiragami-label" data-jiragami-own="">
+      <span className={styles.label} data-jiragami-own="">
         {countText(group)}
       </span>
-      <span className="jiragami-track" data-jiragami-own="">
+      <span className={styles.track} data-jiragami-own="">
         {statuses.map((status) => (
           <Segment
             key={status.id}
@@ -116,27 +186,6 @@ function Summary({ input }: { input: PanelInput }): JSX.Element {
           />
         ))}
       </span>
-      <Icon name="chevron" size={12} className="jiragami-bar-chevron" />
-    </button>
-  )
-}
-
-/** The button that moves the subtasks under the parent. It sits after the summary, and shows while a subtask is loose. */
-function GatherButton({ keys, onGather }: { keys: string[]; onGather: (keys: string[]) => void }): JSX.Element {
-  return (
-    <button
-      type="button"
-      className="jiragami-gather"
-      data-jiragami-own=""
-      title={`Move ${keys.length} subtask${keys.length === 1 ? '' : 's'} directly below the parent. Their order does not change.`}
-      aria-label={`Gather ${keys.length} subtasks under the parent`}
-      {...shieldProps}
-      onClick={(event) => {
-        swallow(event)
-        onGather(keys)
-      }}
-    >
-      Gather subtasks
     </button>
   )
 }
@@ -144,21 +193,32 @@ function GatherButton({ keys, onGather }: { keys: string[]; onGather: (keys: str
 /** The subtask part of a parent card: one summary row under the card's metadata. Jira's subtask cards stay as they are. */
 function Panel({ input }: { input: PanelInput }): JSX.Element {
   const keys = gatherKeys(input.group, input.columnOf, input.parentColumn)
-  const gather = input.onGather && keys.some((key) => !input.stacked?.(key)) ? input.onGather : null
+  const loose = keys.some((key) => !input.stacked?.(key))
+  const gather = loose ? input.onGather : undefined
+  const toggle = !loose && keys.length > 0 ? input.onToggleHidden : undefined
 
   return (
-    <div className="jiragami-panel" data-jiragami-own="" data-jiragami-parent={input.group.key}>
-      <div className="jiragami-panel-line" data-jiragami-own="">
+    <div className={styles.panel} data-jiragami-own="" data-jiragami-parent={input.group.key}>
+      <div className={styles['panel-line']} data-jiragami-own="">
         <Summary input={input} />
-        {gather ? <GatherButton keys={keys} onGather={gather} /> : null}
+        <ListButton input={input} />
+        {gather ? <GatherButton keys={keys} busy={input.gathering === true} onGather={gather} /> : null}
+        {toggle ? <VisibilityButton hidden={input.hidden === true} onToggle={toggle} /> : null}
+        {/* After the buttons: the styles show it from the row before it. */}
+        <Breakdown input={input} />
       </div>
+      {gather && input.gatherError ? (
+        <p role="alert" className={styles['gather-error']}>
+          {input.gatherError}
+        </p>
+      ) : null}
     </div>
   )
 }
 
 export function makePanel(input: PanelInput): HTMLElement {
   const panel = mount(<Panel input={input} />)
-  const row = panel.querySelector<HTMLElement>('.jiragami-bar')
+  const row = panel.querySelector<HTMLElement>(`.${styles.bar}`)
   const anchor = row?.dataset.jiragamiAnchor
 
   // A popover that is open on this summary follows the new subtasks.

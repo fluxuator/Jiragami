@@ -3,6 +3,8 @@ import { JSX } from 'preact'
 import { devProfileTitleTags } from 'shared/dev-profile'
 import { TitleTagSettings } from 'shared/title-prefixes'
 
+import styles from 'options/options.module.scss'
+
 export interface DevProfileProps {
   ask: Ask
   reset: (settings: TitleTagSettings) => void
@@ -19,7 +21,7 @@ export function DevProfileAction({ ask, reset }: DevProfileProps): JSX.Element |
   return (
     <button
       type="button"
-      className="text-button"
+      className={styles['text-button']}
       onClick={() =>
         void ask({
           title: 'Reset to dev profile?',

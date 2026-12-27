@@ -1,5 +1,5 @@
-import { FRAME_DELAY_MS } from 'background/icon-animator'
 import * as Icons from 'background/icons'
+import { FRAME_DELAY_MS } from 'shared/icon-themes'
 
 type Path = Record<number, string>
 

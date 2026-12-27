@@ -1,4 +1,4 @@
-import { IssueInfo } from 'content/issues'
+import { IssueInfo } from 'content/issue-info'
 import { Avatar, IssueLink } from 'content/render/dom'
 import { mount } from 'content/render/mount'
 import { openPopover } from 'content/render/popover'
@@ -7,6 +7,8 @@ import { TitleBadges, TitleRest, titleTagsOf } from 'content/render/title'
 import { StatusGroup, toneOf } from 'content/status-groups'
 import { JSX } from 'preact'
 import { TitleTagSettings } from 'shared/title-prefixes'
+
+import styles from 'content/render/styles.module.scss'
 
 type Release = NonNullable<IssueInfo['release']>
 
@@ -39,7 +41,7 @@ function OverviewStatus({ info }: { info: IssueInfo | undefined }): JSX.Element 
 
   return (
     <span
-      className={`jiragami-lozenge jiragami-lozenge-${info.category ?? 'todo'} jiragami-overview-status jiragami-tone-${tone}`}
+      className={`${styles.lozenge} ${styles[`lozenge-${info.category ?? 'todo'}`]} ${styles['overview-status']} ${styles[`tone-${tone}`]}`}
       title={info.status}
       data-jiragami-own=""
     >
@@ -53,37 +55,37 @@ function OverviewRow({ issueKey, input }: { issueKey: string; input: SubtaskList
   const release = releasedAt(issueKey, input, info)
   const summary = info?.summary ?? issueKey
   const tags = titleTagsOf(summary, input.titleTags)
-  const done = info?.category === 'done' ? ' jiragami-seg-done' : ''
+  const done = info?.category === 'done' ? ` ${styles['seg-done']}` : ''
 
   return (
     <IssueLink
       issueKey={issueKey}
-      className={`jiragami-row jiragami-overview-row${release ? ' jiragami-released' : ''}`}
+      className={`${styles.row} ${styles['overview-row']}${release ? ` ${styles.released}` : ''}`}
       nav
       ariaLabel={accessibleName(issueKey, info)}
       onActivate={input.close}
     >
       <span
-        className={`jiragami-row-indicator jiragami-tone-${toneOf(info)}${done}`}
+        className={`${styles['row-indicator']} ${styles[`tone-${toneOf(info)}`]}${done}`}
         aria-hidden="true"
         data-jiragami-own=""
       />
-      <span className="jiragami-overview-meta" data-jiragami-own="">
-        <span className="jiragami-overview-key" data-jiragami-own="">
+      <span className={styles['overview-meta']} data-jiragami-overview-meta="" data-jiragami-own="">
+        <span className={styles['overview-key']} data-jiragami-own="">
           {issueKey}
         </span>
         {tags ? <TitleBadges tags={tags} settings={input.titleTags} /> : null}
       </span>
-      <span className="jiragami-overview-end" data-jiragami-own="">
+      <span className={styles['overview-end']} data-jiragami-own="">
         <OverviewStatus info={info} />
         <Avatar person={info?.assignee ?? null} />
       </span>
       {release ? (
-        <span className="jiragami-release-note" data-jiragami-own="">
+        <span className={styles['release-note']} data-jiragami-own="">
           {`Released in ${release.name}`}
         </span>
       ) : null}
-      <span className="jiragami-overview-summary" title={summary} data-jiragami-own="">
+      <span className={styles['overview-summary']} title={summary} data-jiragami-own="">
         {tags ? <TitleRest tags={tags} removePrefixes={input.titleTags.removePrefixes} /> : summary}
       </span>
     </IssueLink>
@@ -102,12 +104,12 @@ function SubtaskItem({
   onMove: ((keys: string[]) => void) | undefined
 }): JSX.Element {
   return (
-    <li className="jiragami-row-item" data-jiragami-own="">
+    <li className={styles['row-item']} data-jiragami-own="">
       <OverviewRow issueKey={issueKey} input={input} />
       {target && onMove ? (
         <button
           type="button"
-          className="jiragami-list-move"
+          className={styles['list-move']}
           data-jiragami-nav=""
           data-jiragami-own=""
           onClick={(event) => {
@@ -143,16 +145,16 @@ export function SubtaskList({ input }: { input: SubtaskListInput }): JSX.Element
   }
 
   return (
-    <div className="jiragami-list" data-jiragami-own="">
-      <div className="jiragami-list-head-main" data-jiragami-own="">
-        <span className="jiragami-list-title" data-jiragami-own="">
+    <div className={styles.list} data-jiragami-own="">
+      <div className={styles['list-head-main']} data-jiragami-own="">
+        <span className={styles['list-title']} data-jiragami-own="">
           Subtasks
         </span>
-        <span className="jiragami-list-completed" data-jiragami-own="">
+        <span className={styles['list-completed']} data-jiragami-own="">
           {input.completed}
         </span>
       </div>
-      <ul className="jiragami-rows jiragami-overview-items" data-jiragami-own="">
+      <ul className={`${styles.rows} ${styles['overview-items']}`} data-jiragami-own="">
         {items}
       </ul>
     </div>

@@ -1,4 +1,4 @@
-import { IssueInfo } from 'content/issues'
+import { IssueInfo } from 'content/issue-info'
 import {
   defaultDestination,
   Destination,
@@ -13,8 +13,6 @@ import { MoveResult } from 'content/transitions'
 export interface MoveScope {
   keys: string[]
   info: (key: string) => IssueInfo | undefined
-  /** Only these are checked at the start (the subtasks of the badge that opened the popover). */
-  limitTo?: string[]
   parentStatusId: string | null
 }
 
@@ -98,7 +96,7 @@ function selectionFor(
     scope.keys.filter((key) => !results.get(key)?.ok),
     scope.info,
     transitions,
-    { destinationId, limitTo: scope.limitTo }
+    destinationId
   )
 }
 

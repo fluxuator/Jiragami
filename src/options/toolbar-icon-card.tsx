@@ -3,6 +3,8 @@ import { JSX, TargetedKeyboardEvent } from 'preact'
 import { ACTIVE_ICON_THEMES, ICON_THEME_LABELS, IconTheme, previewPath } from 'shared/icon-themes'
 import { saveSettings, Settings } from 'shared/settings'
 
+import styles from 'options/options.module.scss'
+
 /** Arrow keys move through the radios and select the color, as a native radio group does. */
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
@@ -39,19 +41,23 @@ export function ToolbarIconCard({ settings, play }: { settings: Settings; play: 
 
   return (
     <SettingsCard title="Toolbar icon" icon="tag" iconTone="inspect">
-      <div className="picker-head">
+      <div className={styles['picker-head']}>
         <span>
           <strong id="palette-label">Active icon color</strong>{' '}
           <span className="secondary" aria-live="polite">
             {nameOf(theme)}
           </span>
         </span>
-        <button type="button" className="text-button" onClick={play}>
+        <button type="button" className={styles['text-button']} onClick={play}>
           Replay animation
         </button>
       </div>
-      <div className="picker">
-        <div className={`palette${legacy ? ' has-legacy' : ''}`} role="radiogroup" aria-labelledby="palette-label">
+      <div className={styles.picker}>
+        <div
+          className={`${styles.palette}${legacy ? ` ${styles['has-legacy']}` : ''}`}
+          role="radiogroup"
+          aria-labelledby="palette-label"
+        >
           {tiles.map((value) => (
             <button
               key={value}

@@ -1,5 +1,5 @@
+import { toInfo } from 'content/issue-info'
 import {
-  ApiStrategy,
   childList,
   clearIssueData,
   invalidate,
@@ -8,11 +8,11 @@ import {
   loadIssues,
   markIssuesStale,
   markStale,
-  resetApiState,
+  RETRY_MS,
   setClock,
-  toInfo,
   TTL_MS,
 } from 'content/issues'
+import { ApiStrategy, resetApiState } from 'content/jira-search'
 
 type Issue = { key: string; fields: Record<string, unknown> }
 
@@ -208,6 +208,44 @@ describe('loadIssues', () => {
     expect(await loadIssues(['AB-1'], [first])).toBe(false)
     expect(first.calls).toBe(1)
   })
+
+  it('asks again after a pause, so a short failure does not last until a reload', async () => {
+    let up = false
+    const flaky = strategy('flaky', () => (up ? Promise.resolve([issue('AB-1')]) : Promise.reject(new Error('down'))))
+
+    await loadIssues(['AB-1'], [flaky])
+    up = true
+    time += RETRY_MS - 1
+    await loadIssues(['AB-1'], [flaky])
+    expect(issueInfo('AB-1')).toBeUndefined()
+
+    time += 1
+    await loadIssues(['AB-1'], [flaky])
+    expect(issueInfo('AB-1')?.summary).toBe('AB-1 title')
+  })
+
+  it.each([
+    ['a rate limit', () => Promise.resolve(new Response('', { status: 429 }))],
+    ['an expired session', () => Promise.resolve(new Response('', { status: 401 }))],
+    ['a lost connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('does not try the other strategies after %s: they would fail too', async (_name, answer) => {
+    const fetchMock = vi.fn(answer)
+
+    vi.stubGlobal('fetch', fetchMock)
+    await loadIssues(['AB-1', 'AB-2'])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not ask twice while the first request runs, but does for a ticket that moved since', async () => {
+    const slow = works('slow')
+    const first = loadIssues(['AB-1'], [slow])
+
+    expect(await loadIssues(['AB-1'], [slow])).toBe(false)
+    expect(slow.calls).toBe(1)
+    markIssuesStale(['AB-1'])
+    await Promise.all([first, loadIssues(['AB-1'], [slow])])
+    expect(slow.calls).toBe(2)
+  })
 })
 
 describe('loadChildren', () => {
@@ -240,6 +278,27 @@ describe('loadChildren', () => {
     await loadChildren(['AB-1'])
 
     expect(childList('AB-1')).toBeUndefined()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again after a pause', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('no', { status: 429 }))
+      .mockResolvedValueOnce(page([issue('AB-2', 'AB-1')]))
+
+    vi.stubGlobal('fetch', fetchMock)
+    await loadChildren(['AB-1'])
+    time += RETRY_MS
+    await loadChildren(['AB-1'])
+    expect(childList('AB-1')?.keys).toEqual(['AB-2'])
+  })
+
+  it('does not ask twice while the first request runs', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(page([]))
+
+    vi.stubGlobal('fetch', fetchMock)
+    await Promise.all([loadChildren(['AB-1']), loadChildren(['AB-1'])])
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 

@@ -11,6 +11,8 @@ const profile = {
     showIcons: true,
     display: 'auto',
     detection: 'brackets',
+    format: ['[]'],
+    groupNames: ['Applications', 'Areas'],
     regex: '^\\[([^\\[\\]]+)\\]',
     unknown: 'neutral',
     removePrefixes: true,
@@ -40,7 +42,7 @@ describe('development profile', () => {
       const dir = join(root, 'config')
 
       mkdirSync(dir, { recursive: true })
-      writeFileSync(join(dir, 'dev-profile.local.json'), JSON.stringify(profile))
+      writeFileSync(join(dir, 'settings.local.json'), JSON.stringify(profile))
       expect(loadDevProfile(root)).toEqual(profile)
     })
   })
@@ -81,8 +83,8 @@ describe('development profile', () => {
     ['bad regex type', { titlePrefixes: { ...profile.titlePrefixes, regex: 4 } }],
     ['bad regex syntax', { titlePrefixes: { ...profile.titlePrefixes, regex: '([' } }],
     ['regex without capture group', { titlePrefixes: { ...profile.titlePrefixes, regex: '^\\[[^\\]]+\\]' } }],
-    ['unsafe regex', { titlePrefixes: { ...profile.titlePrefixes, regex: '^(([a-z]+))+$' } }],
+    ['regex with a lookahead', { titlePrefixes: { ...profile.titlePrefixes, regex: '^([a-z]+)(?=:)' } }],
   ])('rejects %s', (_name, value) => {
-    expect(() => parseDevProfile(value)).toThrow(/config\/dev-profile\.local\.json/)
+    expect(() => parseDevProfile(value)).toThrow(/config\/settings\.local\.json/)
   })
 })

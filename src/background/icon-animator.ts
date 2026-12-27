@@ -1,6 +1,4 @@
-import { ACTIVE_FRAME, INACTIVE_FRAME } from 'shared/icon-themes'
-
-export const FRAME_DELAY_MS = 30
+import { ACTIVE_FRAME, FRAME_DELAY_MS, INACTIVE_FRAME } from 'shared/icon-themes'
 
 /**
  * What the toolbar of one tab says. Inactive: no Jira board here. Active: Jiragami works on this page. Disabled: the
@@ -63,18 +61,26 @@ export function createAnimator({ paint, decorate, wait }: AnimatorPorts): Animat
 
   async function play(tabId: number, tab: TabIcon): Promise<boolean> {
     const target = FRAME[tab.state]
-    const step = Math.sign(target - tab.frame)
+    const first = tab.frame
+    const count = Math.abs(target - first)
+    const step = Math.sign(target - first)
+    const start = Date.now()
 
     tab.animating = true
-    for (let frame = tab.frame + step; frame !== target; frame += step) {
-      await wait(FRAME_DELAY_MS)
+    // The clock picks the frame. When Chrome paints slowly, frames are skipped and the animation keeps its length.
+    for (let shown = 0; shown < count;) {
+      const due = (shown + 1) * FRAME_DELAY_MS
+
+      await wait(Math.max(0, start + due - Date.now()))
       if (!current(tabId, tab.token)) {
         return false
       }
-      await paint(tabId, frame)
-      tab.frame = frame
+      shown = Math.max(shown + 1, Math.floor((Date.now() - start) / FRAME_DELAY_MS))
+      if (shown < count) {
+        await paint(tabId, first + step * shown)
+        tab.frame = first + step * shown
+      }
     }
-    await wait(FRAME_DELAY_MS)
 
     return current(tabId, tab.token)
   }

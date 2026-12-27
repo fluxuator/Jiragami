@@ -1,6 +1,8 @@
 import { JSX } from 'preact'
 import { useState } from 'preact/hooks'
 
+import styles from 'options/options.module.scss'
+
 interface DraftFieldProps {
   value: string
   /** Returns why the text cannot be saved, or null. */
@@ -26,7 +28,7 @@ export function DraftField({ value, check, onSave, id, label, describedBy, ...re
       <input
         {...rest}
         id={id}
-        className="text-field"
+        className={styles['text-field']}
         aria-label={label}
         aria-invalid={error === null ? undefined : true}
         aria-describedby={[error === null ? null : `${id}-error`, describedBy].filter(Boolean).join(' ') || undefined}

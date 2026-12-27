@@ -1,4 +1,6 @@
-import { PrefixRule, TitlePrefixMatch, TitleTags, TitleTagSettings } from 'shared/title-prefix-types'
+import { RE2JS } from 're2js'
+import { compileRegex } from 'shared/title-prefix-regex'
+import { PrefixRule, PrefixSeparator, TitlePrefixMatch, TitleTags, TitleTagSettings } from 'shared/title-prefix-types'
 import { MAX_PREFIXES, MAX_SCAN_LENGTH, normalizePrefix, regexError } from 'shared/title-prefix-validation'
 
 interface Candidate {
@@ -7,50 +9,88 @@ interface Candidate {
   value: string
 }
 
-const nextBracketStart = (summary: string, from: number): number => {
-  let next = from
+function bracketAt(summary: string, start: number): Candidate | null {
+  const close = summary[start] === '[' ? summary.indexOf(']', start + 1) : -1
+  const inner = close === -1 ? '' : summary.slice(start + 1, close)
 
-  while (next < summary.length && /[ \t]/.test(summary[next] ?? '')) {
-    next += 1
-  }
-
-  return next < summary.length && summary[next] === '[' ? next : -1
+  return inner.trim() === '' || /[[\]\r\n]/.test(inner) ? null : { start, end: close + 1, value: inner.trim() }
 }
 
-function bracketCandidates(summary: string): Candidate[] {
+/** The mark after a prefix without brackets. It needs space around it, so "BE-12" and "BE:x" stay as they are. */
+const MARKS: Record<Exclude<PrefixSeparator, '[]'>, RegExp> = {
+  ':': /^\s*:(?:\s+|$)/,
+  '-': /^\s+-(?:\s+|$)/,
+  '|': /^\s+\|(?:\s+|$)/,
+}
+
+/** A prefix that has a rule, followed by one of the marks. The longest one wins. */
+function separatedAt(
+  summary: string,
+  start: number,
+  format: readonly PrefixSeparator[],
+  rules: ReadonlyMap<string, PrefixRule>
+): Candidate | null {
+  const marks = format.flatMap((mark) => (mark === '[]' ? [] : [MARKS[mark]]))
+  let found: Candidate | null = null
+
+  if (marks.length === 0) {
+    return null
+  }
+  for (const prefix of rules.keys()) {
+    const stop = start + prefix.length
+    const value = summary.slice(start, stop)
+
+    if (value.toLowerCase() !== prefix || stop <= (found?.end ?? 0)) {
+      continue
+    }
+
+    const after = summary.slice(stop)
+    const mark = marks.map((pattern) => pattern.exec(after)?.[0]).find((match) => match !== undefined)
+
+    if (mark !== undefined) {
+      found = { start, end: stop + mark.length, value }
+    }
+  }
+
+  return found
+}
+
+/** The prefixes in a row at the start of the summary. Text further on is never read. */
+function listedCandidates(
+  summary: string,
+  format: readonly PrefixSeparator[],
+  rules: ReadonlyMap<string, PrefixRule>
+): Candidate[] {
   const candidates: Candidate[] = []
   let index = 0
 
-  while (index < summary.length && candidates.length < MAX_PREFIXES && summary[index] === '[') {
-    const close = summary.indexOf(']', index + 1)
-    const value = close === -1 ? '' : summary.slice(index + 1, close).trim()
+  while (index < summary.length && candidates.length < MAX_PREFIXES) {
+    const bracket = format.includes('[]') ? bracketAt(summary, index) : null
+    const found = bracket ?? separatedAt(summary, index, format, rules)
 
-    if (close === -1 || value === '' || /[[\]\r\n]/.test(summary.slice(index + 1, close))) {
+    if (!found) {
       break
     }
-    candidates.push({ start: index, end: close + 1, value })
-    index = nextBracketStart(summary, close + 1)
-    if (index === -1) {
-      break
-    }
+    candidates.push(found)
+    index = found.end + (/^\s*/.exec(summary.slice(found.end))?.[0].length ?? 0)
   }
 
   return candidates
 }
 
-function matchAtStart(regex: RegExp, text: string): { end: number; value: string } | null {
-  const match = regex.exec(text)
+function matchAtStart(regex: RE2JS, text: string): { end: number; value: string } | null {
+  const match = regex.matcher(text)
 
-  if (match?.index !== 0 || match[0].length === 0) {
+  if (!match.lookingAt() || match.end() === 0) {
     return null
   }
 
-  const value = (match[1] ?? '').trim()
+  const value = (match.group(1) ?? '').trim()
 
-  return value === '' ? null : { end: match[0].length, value }
+  return value === '' ? null : { end: match.end(), value }
 }
 
-function nextRegexOffset(head: string, offset: number, regex: RegExp): number | null {
+function nextRegexOffset(head: string, offset: number, regex: RE2JS): number | null {
   const gap = /^\s*/.exec(head.slice(offset))?.[0] ?? ''
 
   if (gap === '') {
@@ -62,7 +102,7 @@ function nextRegexOffset(head: string, offset: number, regex: RegExp): number | 
   return after < head.length && matchAtStart(regex, head.slice(after)) !== null ? after : null
 }
 
-function regexCandidates(summary: string, regex: RegExp): Candidate[] {
+function regexCandidates(summary: string, regex: RE2JS): Candidate[] {
   const head = summary.slice(0, MAX_SCAN_LENGTH)
   const candidates: Candidate[] = []
   let offset = 0
@@ -87,8 +127,26 @@ function regexCandidates(summary: string, regex: RegExp): Candidate[] {
   return candidates
 }
 
+/**
+ * The values in one segment: in "[A,B:C]" commas separate values and one colon separates the two groups. A text with
+ * its own rule, and a text that does not fit this shape, is one value.
+ */
+function valuesOf(text: string, rules: ReadonlyMap<string, PrefixRule>): string[] {
+  const groups = text.split(':')
+
+  if (rules.has(normalizePrefix(text)) || groups.length > 2) {
+    return [text]
+  }
+
+  const values = groups.flatMap((group) => group.split(',')).map((value) => value.trim())
+
+  return values.length > MAX_PREFIXES || values.includes('') ? [text] : values
+}
+
 function leadingKnown(candidates: readonly Candidate[], rules: ReadonlyMap<string, PrefixRule>): number {
-  const index = candidates.findIndex((candidate) => !rules.has(normalizePrefix(candidate.value)))
+  const index = candidates.findIndex(
+    (candidate) => !valuesOf(candidate.value, rules).every((value) => rules.has(normalizePrefix(value)))
+  )
 
   return index === -1 ? candidates.length : index
 }
@@ -96,17 +154,17 @@ function leadingKnown(candidates: readonly Candidate[], rules: ReadonlyMap<strin
 export interface CompiledTitleTags {
   settings: TitleTagSettings
   rules: ReadonlyMap<string, PrefixRule>
-  regex: RegExp | null
+  regex: RE2JS | null
   extract(summary: string): TitleTags | null
 }
 
-const badgeOf = (candidate: Candidate, index: number, rules: ReadonlyMap<string, PrefixRule>): TitlePrefixMatch => {
-  const rule = rules.get(normalizePrefix(candidate.value))
+const badgeOf = (value: string, index: number, rules: ReadonlyMap<string, PrefixRule>): TitlePrefixMatch => {
+  const rule = rules.get(normalizePrefix(value))
 
   return {
-    id: rule?.id ?? `unknown-${index}-${normalizePrefix(candidate.value)}`,
-    prefix: candidate.value,
-    label: rule && rule.label !== '' ? rule.label : candidate.value,
+    id: rule?.id ?? `unknown-${index}-${normalizePrefix(value)}`,
+    prefix: value,
+    label: rule && rule.label !== '' ? rule.label : value,
     icon: rule?.icon ?? 'none',
     color: rule?.color ?? 'neutral',
   }
@@ -143,14 +201,16 @@ function extractTitleTags(
   summary: string,
   settings: TitleTagSettings,
   rules: ReadonlyMap<string, PrefixRule>,
-  regex: RegExp | null
+  regex: RE2JS | null
 ): TitleTags | null {
   if (!settings.enabled || (settings.detection === 'regex' && regex === null)) {
     return null
   }
 
   const candidates =
-    settings.detection === 'brackets' ? bracketCandidates(summary) : regexCandidates(summary, regex as RegExp)
+    settings.detection === 'brackets'
+      ? listedCandidates(summary, settings.format, rules)
+      : regexCandidates(summary, regex as RE2JS)
 
   if (candidates.length === 0) {
     return null
@@ -162,7 +222,16 @@ function extractTitleTags(
     return null
   }
 
-  const badges = kept.active.map((candidate, index) => badgeOf(candidate, index, rules))
+  // A custom pattern says itself what one value is.
+  const values = kept.active.flatMap(({ value }) =>
+    settings.detection === 'brackets' ? valuesOf(value, rules) : [value]
+  )
+  // The id is the key of the badge, so a rule that matches twice gets its position.
+  const badges = values.map((value, index) => {
+    const badge = badgeOf(value, index, rules)
+
+    return values.indexOf(value) === index ? badge : { ...badge, id: `${badge.id}-${index}` }
+  })
   const tail =
     kept.leftUnknown || settings.detection !== 'brackets'
       ? ''
@@ -189,7 +258,7 @@ export function compileTitleTags(settings: TitleTagSettings): CompiledTitleTags 
   }
 
   const regex =
-    settings.detection === 'regex' && regexError(settings.regex) === null ? new RegExp(settings.regex, 'u') : null
+    settings.detection === 'regex' && regexError(settings.regex) === null ? compileRegex(settings.regex) : null
   const compiled: CompiledTitleTags = {
     settings,
     rules,

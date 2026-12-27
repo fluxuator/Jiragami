@@ -1,5 +1,6 @@
+import { fireEvent, screen, within } from '@testing-library/preact'
 import { ParentGroup } from 'content/grouping'
-import { IssueInfo } from 'content/issues'
+import { IssueInfo } from 'content/issue-info'
 import { animateBar, makePanel, PanelInput } from 'content/render/panel'
 import { closePopover } from 'content/render/popover'
 import { parseTitleTagSettings } from 'shared/title-prefixes'
@@ -46,10 +47,10 @@ const input = (patch: Partial<PanelInput> = {}): PanelInput => ({
 const panel = (patch: Partial<ParentGroup> = {}): HTMLElement => makePanel(input({ group: group(patch) }))
 
 const segments = (element: HTMLElement): [string, string, boolean][] =>
-  [...element.querySelectorAll<HTMLElement>('.jiragami-seg')].map((seg) => [
+  [...element.querySelectorAll<HTMLElement>('.seg')].map((seg) => [
     seg.dataset.jiragamiStatus ?? '',
     seg.style.width,
-    seg.classList.contains('jiragami-seg-done'),
+    seg.classList.contains('seg-done'),
   ])
 
 /** The panel sits in the page, as it does on a board: the popover is anchored to the row. */
@@ -65,37 +66,55 @@ afterEach(() => {
 })
 
 describe('summary row', () => {
-  it('does not show a tooltip when hovered or focused', () => {
-    const element = panel()
-    const row = element.querySelector<HTMLButtonElement>('.jiragami-bar')!
+  it('is one button with a closed state, and no native tooltip that would compete with the breakdown', () => {
+    const button = within(panel()).getByRole('button', { name: /\. View subtasks\./ })
 
-    document.body.append(element)
-    row.dispatchEvent(new Event('pointerenter'))
-    row.focus()
-    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    expect(button.title).toBe('')
+    expect(button.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('is one row: the count, the track, one chevron at the end', () => {
-    const row = panel().querySelector('.jiragami-bar') as HTMLElement
+  it('describes itself with a tooltip: each status, its count and its color', () => {
+    const element = mounted(panel())
+    const row = within(element).getByRole('button', { name: /\. View subtasks\./ })
+    const tip = within(element).getByRole('tooltip', { hidden: true })
 
-    expect([...row.children].map((child) => child.getAttribute('class'))).toEqual([
-      'jiragami-label',
-      'jiragami-track',
-      'jiragami-bar-chevron',
+    expect(row.getAttribute('aria-describedby')).toBe(tip.id)
+    expect([...tip.children].map((line) => line.textContent)).toEqual(['To Do: 2', 'In Progress: 1', 'Done: 1'])
+    expect([...tip.querySelectorAll('.dot')].map((dot) => dot.classList.contains('seg-done'))).toEqual([
+      false,
+      false,
+      true,
     ])
-    expect(row.querySelectorAll('svg')).toHaveLength(1)
+    expect(tip.parentElement).toBe(row.parentElement)
+  })
+
+  it('hides the tooltip on Escape until the focus or the pointer leaves', () => {
+    const element = mounted(panel())
+    const row = within(element).getByRole('button', { name: /\. View subtasks\./ })
+
+    fireEvent.keyDown(row, { key: 'Escape' })
+    expect(row.hasAttribute('data-jiragami-dismissed')).toBe(true)
+    fireEvent.blur(row)
+    expect(row.hasAttribute('data-jiragami-dismissed')).toBe(false)
+  })
+
+  it('is one row: the count and the track, with no chevron', () => {
+    const row = panel().querySelector('.bar') as HTMLElement
+
+    expect([...row.children].map((child) => child.getAttribute('class'))).toEqual(['label', 'track'])
+    expect(row.querySelectorAll('svg')).toHaveLength(0)
   })
 
   it('shows the number of subtasks once', () => {
-    expect(panel().querySelector('.jiragami-bar')?.textContent).toBe('4 subtasks')
+    expect(panel().querySelector('.bar')?.textContent).toBe('4 subtasks')
   })
 
   it('has no inline subtask list: the card keeps only the summary', () => {
     const element = panel()
 
-    expect(element.querySelector('.jiragami-rows')).toBeNull()
-    expect(element.querySelector('.jiragami-body')).toBeNull()
-    expect(element.querySelectorAll('button')).toHaveLength(1)
+    expect(element.querySelector('.rows')).toBeNull()
+    expect(element.querySelector('.body')).toBeNull()
+    expect(element.querySelectorAll('button')).toHaveLength(2)
   })
 
   it('has one part per status, with the width of its count, done parts strong', () => {
@@ -109,18 +128,18 @@ describe('summary row', () => {
   it('draws open statuses muted, so a bar with only open subtasks does not look complete', () => {
     const element = panel({ counts: { todo: 4, progress: 0, done: 0 }, others: ['P-3', 'P-2'], grouped: [] })
 
-    expect(element.querySelectorAll('.jiragami-seg-done')).toHaveLength(0)
-    expect(element.querySelector('.jiragami-seg')?.classList).toContain('jiragami-tone-neutral')
+    expect(element.querySelectorAll('.seg-done')).toHaveLength(0)
+    expect(element.querySelector('.seg')?.classList).toContain('tone-neutral')
   })
 
   it('keeps the number of done subtasks in the name of the row', () => {
-    const row = panel().querySelector('.jiragami-bar')
+    const row = panel().querySelector('.bar')
 
-    expect(row?.getAttribute('aria-label')).toBe('4 subtasks, 1 done. Show all subtasks.')
+    expect(row?.getAttribute('aria-label')).toBe('4 subtasks, 1 done. View subtasks.')
   })
 
   it('is still a row when a status is not known', () => {
-    expect(panel({ counts: null }).querySelector('.jiragami-bar')).not.toBeNull()
+    expect(panel({ counts: null }).querySelector('.bar')).not.toBeNull()
   })
 
   it('grows the parts from their old width when the counts change', () => {
@@ -151,47 +170,54 @@ describe('summary popover', () => {
       makePanel(input({ columnOf: (key) => ({ index: key === 'P-2' ? 2 : key === 'P-3' ? 0 : 1, name: null }) }))
     )
 
-    element.querySelector<HTMLButtonElement>('.jiragami-bar')!.click()
+    within(element)
+      .getByRole('button', { name: /\. View subtasks\./ })
+      .click()
 
-    const popover = document.querySelector<HTMLElement>('.jiragami-popover')!
+    const popover = document.querySelector<HTMLElement>('.popover')!
 
-    expect(popover.querySelectorAll('.jiragami-list-group, .jiragami-list-close')).toHaveLength(0)
-    expect(
-      [...popover.querySelectorAll<HTMLAnchorElement>('.jiragami-row')].map((row) => row.getAttribute('href'))
-    ).toEqual(['/browse/P-3', '/browse/P-4', '/browse/P-5', '/browse/P-2'])
-    expect(popover.querySelectorAll('.jiragami-seg')).toHaveLength(0)
-    expect(popover.querySelectorAll('.jiragami-row-indicator')).toHaveLength(4)
+    expect(popover.querySelectorAll('.list-group, .list-close')).toHaveLength(0)
+    expect([...popover.querySelectorAll<HTMLAnchorElement>('.row')].map((row) => row.getAttribute('href'))).toEqual([
+      '/browse/P-3',
+      '/browse/P-4',
+      '/browse/P-5',
+      '/browse/P-2',
+    ])
+    expect(popover.querySelectorAll('.seg')).toHaveLength(0)
+    expect(popover.querySelectorAll('.row-indicator')).toHaveLength(4)
   })
 
   it('focuses the dialog for mouse opening and the first row for keyboard opening', () => {
     const element = mounted(panel())
-    const row = element.querySelector<HTMLButtonElement>('.jiragami-bar')!
+    const row = within(element).getByRole<HTMLButtonElement>('button', { name: /\. View subtasks\./ })
 
     row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
-    expect(document.activeElement).toBe(document.querySelector('.jiragami-popover'))
+    expect(document.activeElement).toBe(document.querySelector('.popover'))
     closePopover()
     row.click()
-    expect(document.activeElement).toBe(document.querySelector('.jiragami-overview-row'))
+    expect(document.activeElement).toBe(document.querySelector('.overview-row'))
   })
 
   it('does not duplicate a subtask that appears twice during a board update', () => {
     const element = mounted(panel({ others: ['P-2', 'P-3', 'P-4', 'P-5'] }))
 
-    element.querySelector<HTMLButtonElement>('.jiragami-bar')!.click()
-    expect(document.querySelectorAll('.jiragami-overview-row[href="/browse/P-2"]')).toHaveLength(1)
+    within(element)
+      .getByRole('button', { name: /\. View subtasks\./ })
+      .click()
+    expect(document.querySelectorAll('.overview-row[href="/browse/P-2"]')).toHaveLength(1)
 
-    const segments = [...element.querySelectorAll<HTMLElement>('.jiragami-seg')]
+    const segments = [...element.querySelectorAll<HTMLElement>('.seg')]
 
     expect(segments.reduce((sum, segment) => sum + Number.parseFloat(segment.style.width), 0)).toBe(100)
   })
 
   it('opens a popover with every subtask, completed ones included, when the row is clicked', () => {
     const element = mounted(panel())
-    const row = element.querySelector<HTMLButtonElement>('.jiragami-bar') as HTMLButtonElement
+    const row = within(element).getByRole<HTMLButtonElement>('button', { name: /\. View subtasks\./ })
 
     row.click()
 
-    const popover = document.querySelector<HTMLElement>('.jiragami-popover')
+    const popover = document.querySelector<HTMLElement>('.popover')
 
     expect(popover?.parentElement).toBe(document.body)
     expect(row.getAttribute('aria-expanded')).toBe('true')
@@ -204,9 +230,11 @@ describe('summary popover', () => {
     data.set('P-4', info('10', 'Closed', 'done'))
     try {
       mounted(panel({ counts: { todo: 2, progress: 0, done: 2 } }))
-      ;(document.querySelector('.jiragami-bar') as HTMLButtonElement).click()
+      within(document.body)
+        .getByRole('button', { name: /\. View subtasks\./ })
+        .click()
 
-      expect(document.querySelector('.jiragami-popover')?.textContent).toContain('2 of 4 completed')
+      expect(document.querySelector('.popover')?.textContent).toContain('2 of 4 completed')
     } finally {
       data.set('P-4', info('3', 'In Progress', 'progress'))
     }
@@ -214,20 +242,22 @@ describe('summary popover', () => {
 
   it('shows the status and the assignee of each subtask', () => {
     mounted(panel())
-    ;(document.querySelector('.jiragami-bar') as HTMLButtonElement).click()
+    within(document.body)
+      .getByRole('button', { name: /\. View subtasks\./ })
+      .click()
 
-    expect(document.querySelectorAll('.jiragami-popover .jiragami-lozenge').length).toBeGreaterThan(0)
-    expect(document.querySelectorAll('.jiragami-popover .jiragami-unassigned').length).toBe(4)
+    expect(document.querySelectorAll('.popover .lozenge').length).toBeGreaterThan(0)
+    expect(document.querySelectorAll('.popover .unassigned').length).toBe(4)
   })
 
   it('closes on a second click on the row', () => {
     const element = mounted(panel())
-    const row = element.querySelector<HTMLButtonElement>('.jiragami-bar') as HTMLButtonElement
+    const row = within(element).getByRole<HTMLButtonElement>('button', { name: /\. View subtasks\./ })
 
     row.click()
     row.click()
 
-    expect(document.querySelector('.jiragami-popover')).toBeNull()
+    expect(document.querySelector('.popover')).toBeNull()
     expect(row.getAttribute('aria-expanded')).toBe('false')
     expect(row.hasAttribute('aria-controls')).toBe(false)
   })
@@ -242,7 +272,7 @@ describe('summary popover', () => {
     card.append(panel())
     mounted(card)
 
-    const row = card.querySelector<HTMLButtonElement>('.jiragami-bar') as HTMLButtonElement
+    const row = within(card).getByRole<HTMLButtonElement>('button', { name: /\. View subtasks\./ })
 
     row.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     row.dispatchEvent(new Event('mousedown', { bubbles: true }))
@@ -250,6 +280,46 @@ describe('summary popover', () => {
     row.click()
 
     expect(seen).toEqual([])
+  })
+})
+
+describe('list icon button', () => {
+  const triggers = (element: HTMLElement) => ({
+    bar: within(element).getByRole<HTMLButtonElement>('button', { name: /\. View subtasks\./ }),
+    icon: within(element).getByRole<HTMLButtonElement>('button', { name: 'View subtasks' }),
+  })
+
+  afterEach(() => closePopover())
+
+  it('stands right after the bar, with a tooltip and the popup state', () => {
+    const element = panel()
+    const { bar, icon } = triggers(element)
+
+    expect(bar.nextElementSibling).toBe(icon)
+    expect(icon.title).toBe('View subtasks')
+    expect(icon.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(icon.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it.each(['bar', 'icon'] as const)('opens one popup from the %s, and both controls say so', (name) => {
+    const element = panel()
+    const { bar, icon } = triggers(element)
+
+    document.body.append(element)
+    triggers(element)[name].click()
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect([bar, icon].map((button) => button.getAttribute('aria-expanded'))).toStrictEqual(['true', 'true'])
+
+    // The other control closes it, as a second click on the same one does.
+    const other = name === 'bar' ? icon : bar
+
+    other.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    other.click()
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect([bar, icon].map((button) => button.getAttribute('aria-expanded'))).toStrictEqual(['false', 'false'])
+    element.remove()
   })
 })
 
@@ -270,20 +340,61 @@ describe('gather button', () => {
 
   it('is shown while a subtask stands away, and gathers the grouped subtasks of the parent column on click', () => {
     const onGather = vi.fn()
-    const button = makePanel(
-      withChildren({ onGather, stacked: (key) => key === 'P-2' })
-    ).querySelector<HTMLButtonElement>('.jiragami-gather')
+    const element = makePanel(withChildren({ onGather, stacked: (key) => key === 'P-2' }))
+    const button = within(element).getByRole('button', { name: /^Gather/ })
 
-    expect(button?.textContent).toBe('Gather subtasks')
-    button?.click()
+    expect([button.title, button.getAttribute('aria-label')]).toStrictEqual(['Gather subtasks', 'Gather subtasks'])
+    button.click()
     expect(onGather).toHaveBeenCalledWith(['P-2', 'P-3'])
   })
 
   it('is hidden when every subtask already stands under the parent, and without a gather handler', () => {
     const onGather = vi.fn()
 
-    expect(makePanel(withChildren({ onGather, stacked: () => true })).querySelector('.jiragami-gather')).toBeNull()
-    expect(makePanel(withChildren({ stacked: () => false })).querySelector('.jiragami-gather')).toBeNull()
+    expect(
+      within(makePanel(withChildren({ onGather, stacked: () => true }))).queryByRole('button', { name: /^Gather/ })
+    ).toBeNull()
+    expect(
+      within(makePanel(withChildren({ stacked: () => false }))).queryByRole('button', { name: /^Gather/ })
+    ).toBeNull()
+  })
+
+  it('is disabled and shows a loading indicator in the same button while Jira works', () => {
+    const onGather = vi.fn()
+    const element = makePanel(withChildren({ onGather, gathering: true }))
+    const button = within(element).getByRole<HTMLButtonElement>('button', { name: 'Gathering subtasks…' })
+
+    button.click()
+
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect(button.getAttribute('aria-busy')).toBe('true')
+    expect(button.querySelector('.spinner')).not.toBeNull()
+    expect(button.querySelector('svg')).toBeNull()
+    expect(onGather).not.toHaveBeenCalled()
+  })
+
+  it('shows a failure next to the button', () => {
+    const element = makePanel(withChildren({ onGather: vi.fn(), gatherError: 'Jira did not move P-3.' }))
+
+    expect(within(element).getByRole('alert').textContent).toBe('Jira did not move P-3.')
+  })
+
+  it.each([
+    [false, 'Hide subtasks', 'true'],
+    [true, 'Show subtasks', 'false'],
+  ])('becomes a toggle when every subtask stands under the parent (hidden: %s)', (hidden, name, expanded) => {
+    const onToggleHidden = vi.fn()
+    const element = makePanel(withChildren({ onGather: vi.fn(), stacked: () => true, hidden, onToggleHidden }))
+    const button = within(element).getByRole('button', { name })
+
+    expect([button.title, button.textContent]).toStrictEqual([name, ''])
+    // The eye and its line: the CSS draws the line while the cards are hidden, and previews the change on hover.
+    expect(button.querySelectorAll('svg')).toHaveLength(2)
+    expect(button.querySelector('.eye-slash')).not.toBeNull()
+    button.click()
+
+    expect(button.getAttribute('aria-expanded')).toBe(expanded)
+    expect(onToggleHidden).toHaveBeenCalledOnce()
   })
 })
 
@@ -306,16 +417,18 @@ describe('released subtasks', () => {
     )
 
     document.body.append(element)
-    ;(element.querySelector('.jiragami-bar') as HTMLElement).click()
+    within(element)
+      .getByRole('button', { name: /\. View subtasks\./ })
+      .click()
 
-    const rows = [...document.querySelectorAll<HTMLElement>('.jiragami-overview-row')]
+    const rows = [...document.querySelectorAll<HTMLElement>('.overview-row')]
     const off = rows.find((row) => row.textContent.includes('P-3'))
     const on = rows.find((row) => row.textContent.includes('P-2'))
 
-    expect(off?.classList).toContain('jiragami-released')
-    expect(off?.querySelector('.jiragami-release-note')?.textContent).toBe('Released in W49 - 03/12/2026')
-    expect(on?.classList).not.toContain('jiragami-released')
-    expect(on?.querySelector('.jiragami-release-note')).toBeNull()
+    expect(off?.classList).toContain('released')
+    expect(off?.querySelector('.release-note')?.textContent).toBe('Released in W49 - 03/12/2026')
+    expect(on?.classList).not.toContain('released')
+    expect(on?.querySelector('.release-note')).toBeNull()
     closePopover()
   })
 })

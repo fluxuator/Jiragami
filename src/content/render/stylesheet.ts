@@ -1,4 +1,5 @@
-import CSS from 'content/render/styles.css?inline'
+import CSS from 'content/render/styles.module.scss?inline'
+import TAGS_CSS from 'content/render/title-tags.module.scss?inline'
 
 const STYLE_ID = 'jiragami-style'
 
@@ -11,7 +12,7 @@ export function ensureStyle(): void {
   const style = document.createElement('style')
 
   style.id = STYLE_ID
-  style.textContent = CSS
+  style.textContent = `${TAGS_CSS}\n${CSS}`
   document.head.append(style)
 }
 

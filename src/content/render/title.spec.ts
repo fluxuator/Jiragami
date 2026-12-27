@@ -18,11 +18,11 @@ function summary(text: string): HTMLElement {
 }
 
 const visibleTags = (element: HTMLElement): string[] =>
-  [...element.querySelectorAll<HTMLElement>('.jiragami-badge')].map((badge) => badge.dataset.jiragamiText ?? '')
+  [...element.querySelectorAll<HTMLElement>('.badge')].map((badge) => badge.dataset.jiragamiText ?? '')
 
 describe('formatTitle', () => {
   it('shows rule labels and colors as badges and keeps the exact text', () => {
-    const element = summary('[API][Backend] Replace the tracing library')
+    const element = summary('[API][Backend] Replace the date picker')
     const settings = enabled({
       rules: [
         { id: 'r-api', prefix: 'API', label: '', icon: 'none', color: 'blue' },
@@ -32,22 +32,22 @@ describe('formatTitle', () => {
 
     expect(formatTitle(element, settings)).toBe(true)
     expect(visibleTags(element)).toEqual(['API', 'Service'])
-    expect(element.querySelectorAll('.jiragami-badge')[0]?.classList).toContain('jiragami-color-blue')
-    expect(element.querySelectorAll('.jiragami-badge')[1]?.classList).toContain('jiragami-color-green')
-    expect(element.querySelector('.jiragami-tags')?.getAttribute('aria-hidden')).toBe('true')
-    expect(element.textContent).toBe('[API][Backend] Replace the tracing library')
+    expect(element.querySelectorAll('.badge')[0]?.classList).toContain('color-blue')
+    expect(element.querySelectorAll('.badge')[1]?.classList).toContain('color-green')
+    expect(element.querySelector('.tags')?.getAttribute('aria-hidden')).toBe('true')
+    expect(element.textContent).toBe('[API][Backend] Replace the date picker')
   })
 
   it('hides the extracted prefix visually unless the settings keep it', () => {
     const hidden = summary('[API] Fix')
 
     formatTitle(hidden, enabled())
-    expect(hidden.querySelector('.jiragami-sr')?.textContent).toBe('[API] ')
+    expect(hidden.querySelector('.sr')?.textContent).toBe('[API] ')
 
     const shown = summary('[API] Fix')
 
     formatTitle(shown, enabled({ removePrefixes: false }))
-    expect(shown.querySelector('.jiragami-sr')).toBeNull()
+    expect(shown.querySelector('.sr')).toBeNull()
     expect(shown.textContent).toBe('[API] Fix')
   })
 
@@ -67,10 +67,10 @@ describe('formatTitle', () => {
 
     formatTitle(element, settings)
 
-    const badge = element.querySelector('.jiragami-tags')
+    const badge = element.querySelector('.tags')
 
     formatTitle(element, settings)
-    expect(element.querySelector('.jiragami-tags')).toBe(badge)
+    expect(element.querySelector('.tags')).toBe(badge)
 
     element.textContent = '[API][DB] Fix more'
     expect(formatTitle(element, settings)).toBe(true)
@@ -86,7 +86,7 @@ describe('formatTitle', () => {
     const off = summary('[API] Fix')
 
     expect(formatTitle(off, enabled({ enabled: false }))).toBe(false)
-    expect(off.querySelector('.jiragami-tags')).toBeNull()
+    expect(off.querySelector('.tags')).toBeNull()
   })
 
   it('shows rule icons on badges and hides them when asked', () => {
@@ -96,12 +96,12 @@ describe('formatTitle', () => {
     })
 
     formatTitle(withIcon, settings)
-    expect(withIcon.querySelector('.jiragami-badge svg')).not.toBeNull()
+    expect(withIcon.querySelector('.badge svg')).not.toBeNull()
 
     const without = summary('[API] Train')
 
     formatTitle(without, { ...settings, showIcons: false })
-    expect(without.querySelector('.jiragami-badge svg')).toBeNull()
+    expect(without.querySelector('.badge svg')).toBeNull()
   })
 
   it('keeps unknown prefixes in the summary when asked', () => {
@@ -114,7 +114,7 @@ describe('formatTitle', () => {
     expect(formatTitle(element, settings)).toBe(true)
     expect(visibleTags(element)).toEqual(['API'])
     expect(element.textContent).toBe('[API][Mystery] Train')
-    expect(element.querySelector('.jiragami-sr')?.textContent).toBe('[API]')
+    expect(element.querySelector('.sr')?.textContent).toBe('[API]')
   })
 
   it('does not touch an element that has more than plain text', () => {

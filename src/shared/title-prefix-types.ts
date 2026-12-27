@@ -1,8 +1,11 @@
-import { PrefixIconId } from 'shared/prefix-icon-ids'
+import { PrefixIconId } from './prefix-icon-ids.ts'
 
 export type { PrefixIconId } from 'shared/prefix-icon-ids'
 
 export const TITLE_PREFIX_VERSION = 2
+export const MAX_RULE_PREFIX = 48
+export const MAX_RULE_LABEL = 48
+export const MAX_RULES = 200
 
 export const PREFIX_COLORS = [
   'neutral',
@@ -41,6 +44,13 @@ export type TitleTagDisplay = (typeof TITLE_TAG_DISPLAYS)[number]
 export const PREFIX_DETECTIONS = ['brackets', 'regex'] as const
 export type PrefixDetection = (typeof PREFIX_DETECTIONS)[number]
 
+/** How a title marks a prefix. Without brackets, only a prefix that has a rule counts. */
+export const PREFIX_SEPARATORS = ['[]', ':', '-', '|'] as const
+export type PrefixSeparator = (typeof PREFIX_SEPARATORS)[number]
+
+/** A longer prefix works too, but its badge takes much room on a card. */
+export const SHORT_PREFIX = 10
+
 export const UNKNOWN_PREFIX_MODES = ['neutral', 'keep'] as const
 export type UnknownPrefixMode = (typeof UNKNOWN_PREFIX_MODES)[number]
 
@@ -48,6 +58,8 @@ export const RULE_ICON_IDS = ['none', 'server', 'monitor', 'cloud', 'database', 
 export type RuleIconId = (typeof RULE_ICON_IDS)[number]
 
 export interface PrefixRule {
+  /** The first group of the editor. A rule without it is in the second group, as all older rules are. */
+  group?: 'application'
   /** Stable identifier: never the prefix text. */
   id: string
   /** The prefix to match, without the brackets. Matching ignores case and surrounding spaces. */
@@ -59,11 +71,15 @@ export interface PrefixRule {
 }
 
 export interface TitleTagSettings {
+  /** What the user calls the values before and after the colon in "[A,B:C]". */
+  groupNames: [string, string]
   version: typeof TITLE_PREFIX_VERSION
   enabled: boolean
   showIcons: boolean
   display: TitleTagDisplay
   detection: PrefixDetection
+  /** The marks that the standard detection reads at the start of a summary. */
+  format: PrefixSeparator[]
   /** The custom pattern. Its first capture group is the extracted prefix. */
   regex: string
   unknown: UnknownPrefixMode
@@ -80,6 +96,8 @@ export const DEFAULT_TITLE_TAGS: TitleTagSettings = {
   showIcons: true,
   display: 'auto',
   detection: 'brackets',
+  format: ['[]'],
+  groupNames: ['Applications', 'Areas'],
   regex: DEFAULT_PREFIX_REGEX,
   unknown: 'neutral',
   removePrefixes: true,

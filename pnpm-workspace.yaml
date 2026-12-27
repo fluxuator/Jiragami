@@ -13,6 +13,7 @@ minimumReleaseAgeExclude:
 # These packages never run install scripts.
 allowBuilds:
   unrs-resolver: false
+  "@parcel/watcher": false
 
 publicHoistPattern:
   - "@commitlint*"

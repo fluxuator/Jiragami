@@ -13,14 +13,16 @@ import {
   withChecked,
 } from 'content/render/move-state'
 import { RowLink } from 'content/render/rows'
-import { ListInput } from 'content/render/status-list'
+import { subtaskCount } from 'content/render/summary-text'
 import { MoveResult } from 'content/transitions'
 import { JSX } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 
-const subtasks = (count: number): string => `${count} subtask${count === 1 ? '' : 's'}`
+import styles from 'content/render/styles.module.scss'
 
-export interface MoveInput extends ListInput, MoveScope {
+export interface MoveInput extends MoveScope {
+  title: string
+  parentKey: string
   load: () => Promise<{ transitions: Map<string, TransitionsOf>; columnStatuses: Set<string> | null }>
   submit: (items: { key: string; transitionId: string }[]) => Promise<MoveResult[]>
   onDone: (results: MoveResult[], destination: Destination) => void
@@ -67,7 +69,7 @@ function DestinationSelect({
   return (
     <select
       id="jiragami-destination"
-      className="jiragami-destination"
+      className={styles.destination}
       aria-label="Destination status"
       data-jiragami-own=""
       data-jiragami-nav=""
@@ -97,11 +99,11 @@ function MoveRow({
   onToggle: (key: string, checked: boolean) => void
 }): JSX.Element {
   return (
-    <li className={`jiragami-move-row${row.failed ? ' jiragami-failed' : ''}`} data-jiragami-own="">
-      <label className="jiragami-pick" data-jiragami-own="">
+    <li className={`${styles['move-row']}${row.failed ? ` ${styles.failed}` : ''}`} data-jiragami-own="">
+      <label className={styles.pick} data-jiragami-own="">
         <input
           type="checkbox"
-          className="jiragami-check"
+          className={styles.check}
           aria-label={`Select ${row.key}`}
           data-jiragami-own=""
           data-jiragami-nav=""
@@ -111,7 +113,7 @@ function MoveRow({
         />
       </label>
       <RowLink issueKey={row.key} input={{ info: input.info, parentKey: input.parentKey, showStatus: true }} />
-      <span className="jiragami-reason" data-jiragami-own="" hidden={row.reason === ''}>
+      <span className={styles.reason} data-jiragami-own="" hidden={row.reason === ''}>
         {row.reason}
       </span>
     </li>
@@ -181,15 +183,15 @@ function MovePopover({ input }: { input: MoveInput }): JSX.Element {
   const noteHidden = noteText(state) === ''
 
   return (
-    <div className="jiragami-popover-body jiragami-move-popover" data-jiragami-own="">
-      <div className="jiragami-popover-header" data-jiragami-own="">
-        <div className="jiragami-popover-title" data-jiragami-own="">
+    <div className={styles['popover-body']} data-jiragami-own="">
+      <div className={styles['popover-header']} data-jiragami-own="">
+        <div className={styles['popover-title']} data-jiragami-own="">
           {input.title}
         </div>
-        <label className="jiragami-select-all" data-jiragami-own="">
+        <label className={styles['select-all']} data-jiragami-own="">
           <input
             type="checkbox"
-            className="jiragami-check"
+            className={styles.check}
             data-jiragami-own=""
             data-jiragami-nav=""
             disabled={usable.length === 0}
@@ -209,25 +211,25 @@ function MovePopover({ input }: { input: MoveInput }): JSX.Element {
           Select all
         </label>
       </div>
-      <ul className="jiragami-popover-list jiragami-move-list" data-jiragami-own="">
+      <ul className={styles['popover-list']} data-jiragami-own="">
         {rows.map((row) => (
           <MoveRow key={row.key} row={row} input={input} onToggle={(key, checked) => toggle([key], checked)} />
         ))}
       </ul>
-      <label className="jiragami-destination-label" htmlFor="jiragami-destination" data-jiragami-own="">
+      <label className={styles['destination-label']} htmlFor="jiragami-destination" data-jiragami-own="">
         Destination
         <DestinationSelect list={state.list} destination={destination} onChange={choose} />
       </label>
-      <p className="jiragami-move-note" data-jiragami-own="" hidden={noteHidden}>
+      <p className={styles['move-note']} data-jiragami-own="" hidden={noteHidden}>
         {noteText(state)}
       </p>
-      <div className="jiragami-popover-footer" data-jiragami-own="">
-        <span className="jiragami-selected" data-jiragami-own="">
+      <div className={styles['popover-footer']} data-jiragami-own="">
+        <span className={styles.selected} data-jiragami-own="">
           {`${picked} selected`}
         </span>
         <button
           type="button"
-          className="jiragami-button jiragami-cancel"
+          className={styles.button}
           data-jiragami-own=""
           data-jiragami-nav=""
           onClick={() => input.onCancel()}
@@ -236,7 +238,7 @@ function MovePopover({ input }: { input: MoveInput }): JSX.Element {
         </button>
         <button
           type="button"
-          className="jiragami-button jiragami-primary jiragami-confirm"
+          className={`${styles.button} ${styles.primary}`}
           data-jiragami-own=""
           data-jiragami-nav=""
           disabled={state.busy || !destination || picked === 0}
@@ -253,4 +255,4 @@ export function makeMoveContent(input: MoveInput): HTMLElement {
   return mount(<MovePopover input={input} />)
 }
 
-export const moveTitle = (count: number): string => `Move ${subtasks(count)}`
+export const moveTitle = (count: number): string => `Move ${subtaskCount(count)}`

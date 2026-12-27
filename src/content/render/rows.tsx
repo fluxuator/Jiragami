@@ -1,10 +1,12 @@
-import { Category, IssueInfo } from 'content/issues'
+import { Category, IssueInfo } from 'content/issue-info'
 import { Avatar, IssueLink } from 'content/render/dom'
 import { mount } from 'content/render/mount'
 import { shortKey } from 'content/render/summary-text'
 import { TitleBadges, TitleRest, titleTagsOf } from 'content/render/title'
 import { JSX } from 'preact'
 import { TitleTagSettings } from 'shared/title-prefixes'
+
+import styles from 'content/render/styles.module.scss'
 
 /** What a compact row needs. The panel and the popovers use the same row. */
 export interface RowInput {
@@ -31,7 +33,7 @@ function StatusDot({ info }: { info: IssueInfo | undefined }): JSX.Element {
 
   return (
     <span
-      className={`jiragami-dot jiragami-dot-${category ?? 'unknown'}`}
+      className={`${styles.dot} ${styles[`dot-${category ?? 'unknown'}`]}`}
       role="img"
       aria-label={`Status: ${status}`}
       title={status}
@@ -42,7 +44,7 @@ function StatusDot({ info }: { info: IssueInfo | undefined }): JSX.Element {
 
 function Lozenge({ info }: { info: IssueInfo | undefined }): JSX.Element | null {
   return info?.status ? (
-    <span className={`jiragami-lozenge jiragami-lozenge-${info.category ?? 'todo'}`} data-jiragami-own="">
+    <span className={`${styles.lozenge} ${styles[`lozenge-${info.category ?? 'todo'}`]}`} data-jiragami-own="">
       {info.status}
     </span>
   ) : null
@@ -72,12 +74,12 @@ export function RowLink({
   const tags = settings ? titleTagsOf(summary, settings) : null
 
   return (
-    <IssueLink issueKey={issueKey} className="jiragami-row" nav={nav} ariaLabel={accessibleName(issueKey, info)}>
+    <IssueLink issueKey={issueKey} className={styles.row!} nav={nav} ariaLabel={accessibleName(issueKey, info)}>
       <StatusDot info={info} />
-      <span className="jiragami-key" title={issueKey}>
+      <span className={styles.key} title={issueKey}>
         {shortKey(issueKey, input.parentKey)}
       </span>
-      <span className="jiragami-summary" title={summary}>
+      <span className={styles.summary} data-jiragami-summary="" title={summary}>
         {tags && settings ? (
           <>
             <TitleBadges tags={tags} settings={settings} />
@@ -95,22 +97,4 @@ export function RowLink({
 
 export function rowLink(key: string, input: RowInput): HTMLAnchorElement {
   return mount<HTMLAnchorElement>(<RowLink issueKey={key} input={input} />)
-}
-
-export function CompactRow({
-  issueKey,
-  depth,
-  input,
-  nav = false,
-}: {
-  issueKey: string
-  depth: number
-  input: RowInput
-  nav?: boolean
-}): JSX.Element {
-  return (
-    <li className="jiragami-row-item" data-jiragami-own="" style={{ '--jiragami-depth': String(depth) }}>
-      <RowLink issueKey={issueKey} input={input} nav={nav} />
-    </li>
-  )
 }

@@ -1,0 +1,103 @@
+/* The compact ticket rows of the popovers. */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row-item + .row-item {
+  border-top: 1px solid var(--ds-border, #091e4224);
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 4px 6px calc(4px + (var(--jiragami-depth) - 1) * 12px);
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.row:hover {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+  text-decoration: none;
+}
+.dot {
+  flex: none;
+  margin-top: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ds-icon-subtle, #626f86);
+}
+.dot-done {
+  background: var(--ds-icon-success, #22a06b);
+}
+.dot-progress {
+  background: var(--ds-icon-information, #1d7afc);
+}
+.key {
+  flex: none;
+  line-height: 20px;
+  color: var(--ds-text-subtle, #44546f);
+  font-variant-numeric: tabular-nums;
+}
+/* Two lines, then an ellipsis. Focus shows the whole summary; the hover tooltip has it as well. */
+.summary {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.row:focus-visible .summary {
+  -webkit-line-clamp: none;
+}
+/* Title tags in a compact row: small badges inline before the summary text. */
+.avatar {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.unassigned {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-icon-subtle, #626f86);
+  background: var(--ds-background-neutral, #091e420f);
+}
+
+.lozenge {
+  flex: none;
+  margin-top: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--ds-background-neutral, #091e420f);
+  color: var(--ds-text-subtle, #44546f);
+}
+.lozenge-done {
+  background: var(--ds-background-success, #dcfff1);
+  color: var(--ds-text-success, #216e4e);
+}
+.lozenge-progress {
+  background: var(--ds-background-information, #e9f2ff);
+  color: var(--ds-text-information, #0055cc);
+}
+
+.button:focus-visible,
+.popover :is(a, input, select):focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}

@@ -12,12 +12,16 @@ export default defineConfig({
       background: src('background'),
       content: src('content'),
       options: src('options'),
+      popup: src('popup'),
+      assets: resolve(import.meta.dirname, 'assets'),
       testing: src('testing'),
     },
   },
   test: {
     environment: 'jsdom',
     globals: true,
+    // Class maps keep the names from the source, so a spec can select by them.
+    css: { include: [/\.module\.scss/], modules: { classNameStrategy: 'non-scoped' } },
     include: ['src/**/*.spec.{ts,tsx}', 'scripts/**/*.spec.ts'],
     server: { deps: { inline: ['@fluxuator/plugwright'] } },
   },

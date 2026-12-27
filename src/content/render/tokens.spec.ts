@@ -1,12 +1,22 @@
 import { JIRA_TOKENS, missingTokens } from 'content/render/tokens'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 const usedTokens = (file: string): string[] =>
-  [...readFileSync(new URL(file, import.meta.url), 'utf8').matchAll(/--ds-[a-z][a-z0-9-]*/g)].map((match) => match[0])
+  [...readFileSync(resolve(import.meta.dirname, file), 'utf8').matchAll(/--ds-[a-z][a-z0-9-]*/g)].map(
+    (match) => match[0]
+  )
+
+const parts = readdirSync(resolve(import.meta.dirname, 'styles'))
 
 describe('JIRA_TOKENS', () => {
   it('lists every Jira token the stylesheets use, once', () => {
-    const used = [...new Set([...usedTokens('./styles.css'), ...usedTokens('./title-tags.css')])].sort()
+    const used = [
+      ...new Set([
+        ...parts.flatMap((file) => usedTokens(`./styles/${file}`)),
+        ...usedTokens('./title-tags.module.scss'),
+      ]),
+    ].sort()
 
     expect([...JIRA_TOKENS].sort()).toEqual(used)
   })

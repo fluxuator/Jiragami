@@ -38,6 +38,8 @@ describe('title prefix settings', () => {
       regex: '^\\[([^\\[\\]]+)\\]',
       unknown: 'neutral',
       removePrefixes: true,
+      format: ['[]'],
+      groupNames: ['Applications', 'Areas'],
       rules: [],
     })
     expect(parseTitleTagSettings(undefined)).toEqual(DEFAULT_TITLE_TAGS)
@@ -140,9 +142,9 @@ describe('regex validation', () => {
     ['([', 'The pattern is not valid.'],
     ['^\\[[^\\]]+\\]', 'Add a capture group'],
     ['(a*)', 'must not match an empty string'],
-    ['((a+))+', 'Do not use nested quantifiers'],
-    ['(a)\\1', 'Do not use backreferences or lookbehinds'],
-    ['(?<=a)(b)', 'Do not use backreferences or lookbehinds'],
+    ['(a)\\1', 'Do not use backreferences, lookaheads or lookbehinds.'],
+    ['(?<=a)(b)', 'Do not use backreferences, lookaheads or lookbehinds.'],
+    ['^([A-Z]+)(?=:)', 'Do not use backreferences, lookaheads or lookbehinds.'],
     ['x'.repeat(201), 'under 200'],
   ])('rejects %j', (source, message) => {
     expect(regexError(source)).toContain(message)
@@ -227,5 +229,50 @@ describe('title prefix extraction', () => {
 
     expect(compileTitleTags(settings)).toBe(first)
     expect(compiledTitleTags(enabled())).not.toBe(first)
+  })
+})
+
+describe('custom patterns run in linear time', () => {
+  it.each([
+    '^\\[([^\\]]+)\\]',
+    '^(\\p{Lu}{2,8}):\\s*',
+    '^(?:\\[|\\()([A-Z]+)(?:\\]|\\))',
+    '^([A-Z+*|]+) -',
+    '^([A-Z]+)\\s*:\\s*',
+    '^\\s*\\[([^\\]]+)\\]\\s*',
+    '^([A-Z]+(?:-[A-Z]+)*):',
+    '^(\\w{2,20}):',
+    '^(WEB|API|APP|CLI|DB|OPS):',
+    '^\\(([^)]+)\\)\\s*-?\\s*',
+  ])('accepts %s', (pattern) => {
+    expect(regexError(pattern)).toBeNull()
+  })
+
+  it.each(['^(a+)+$', '^(a|a)*b', '^((?:a?){20}a{20})b', '^(a*a*a*a*a*a*a*a*)b'])(
+    'reads a long title fast with %s, which freezes a backtracking engine',
+    (regex) => {
+      const tags = compiledTitleTags(enabled({ detection: 'regex', regex }))
+      const start = performance.now()
+
+      tags.extract(`${'a'.repeat(511)}!`)
+      expect(performance.now() - start).toBeLessThan(500)
+    }
+  )
+
+  it('rejects a short pattern that grows very large', () => {
+    expect(regexError('^((a?){30}){30}(b)')).toMatch(/too complex/)
+  })
+
+  it('does not match later in the title, also without an anchor', () => {
+    const tags = compiledTitleTags(enabled({ detection: 'regex', regex: '([A-Z]+):' }))
+
+    expect(tags.extract('fix API: a')).toBeNull()
+    expect(tags.extract('API: a')).toMatchObject({ prefix: 'API:', rest: ' a' })
+  })
+
+  it('keeps the positions right after characters outside the basic plane', () => {
+    const tags = compiledTitleTags(enabled({ detection: 'regex', regex: '^<([^>]+)>\\s*' }))
+
+    expect(tags.extract('<\u{1F600}A> Fix')).toMatchObject({ prefix: '<\u{1F600}A> ', rest: 'Fix' })
   })
 })

@@ -1,6 +1,7 @@
-import { IssueInfo } from 'content/issues'
+import { IssueInfo } from 'content/issue-info'
+import { JiraError } from 'content/jira-request'
 import { defaultDestination, destinations, initialSelection, planFor } from 'content/move-plan'
-import { JiraError, Transition } from 'content/transitions'
+import { Transition } from 'content/transitions'
 
 const info = (statusId: string, status: string, category: IssueInfo['category']): IssueInfo => ({
   parent: 'P-1',
@@ -123,21 +124,10 @@ describe('initialSelection', () => {
   ])
 
   it('selects the tickets that can move, but not done tickets for an open status', () => {
-    expect([...initialSelection(['A-1', 'A-2', 'A-3'], (key) => data.get(key), all, { destinationId: '3' })]).toEqual([
-      'A-1',
-    ])
+    expect([...initialSelection(['A-1', 'A-2', 'A-3'], (key) => data.get(key), all, '3')]).toEqual(['A-1'])
   })
 
   it('selects done tickets when the destination is done too', () => {
-    expect([...initialSelection(['A-1', 'A-2', 'A-3'], (key) => data.get(key), all, { destinationId: '9' })]).toEqual([
-      'A-1',
-      'A-3',
-    ])
-  })
-
-  it('limits the selection to the tickets of one badge', () => {
-    expect([
-      ...initialSelection(['A-1', 'A-2', 'A-3'], (key) => data.get(key), all, { destinationId: '9', limitTo: ['A-3'] }),
-    ]).toEqual(['A-3'])
+    expect([...initialSelection(['A-1', 'A-2', 'A-3'], (key) => data.get(key), all, '9')]).toEqual(['A-1', 'A-3'])
   })
 })

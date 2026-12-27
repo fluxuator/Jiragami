@@ -3,10 +3,17 @@ import { DEFAULT_ICON_THEME, FRAME_SIZES, frameIcon, framePath, IconTheme } from
 
 /** The color of the icon. The worker reads it from the settings before it paints (`ready`). */
 let theme: IconTheme = DEFAULT_ICON_THEME
-let availableIcon: Record<number, ImageData> | null = null
+let cue: Promise<Record<number, ImageData>> | null = null
 
 /** Use the supplied gray frame with a small plus as the default for sites awaiting access. */
-export async function setAvailableIcon(): Promise<void> {
+export function cueIcon(): Promise<Record<number, ImageData>> {
+  cue ??= drawCueIcon()
+
+  return cue
+}
+
+/** The gray frame with a blue plus: a Jira page where one click turns Jiragami on. */
+async function drawCueIcon(): Promise<Record<number, ImageData>> {
   const entries = await Promise.all(
     FRAME_SIZES.map(async (size) => {
       const response = await fetch(chrome.runtime.getURL(framePath(0, size, DEFAULT_ICON_THEME)))
@@ -42,18 +49,14 @@ export async function setAvailableIcon(): Promise<void> {
     })
   )
 
-  availableIcon = Object.fromEntries(entries)
-  await chrome.action.setIcon({ imageData: availableIcon })
+  return Object.fromEntries(entries)
 }
 
-/** Restore the access cue after a tab leaves a site that had an explicit icon. */
+/** A tab that left a known site gets the plain gray icon again. */
 export async function showAvailableIcon(tabId: number): Promise<void> {
-  if (!availableIcon) {
-    return
-  }
   await Promise.all([
-    chrome.action.setIcon({ tabId, imageData: availableIcon }),
-    chrome.action.setTitle({ tabId, title: 'Jiragami - Click to allow access' }),
+    chrome.action.setIcon({ tabId, path: frameIcon(0, DEFAULT_ICON_THEME) }),
+    chrome.action.setTitle({ tabId, title: 'Jiragami - Click to turn on' }),
     chrome.action.setBadgeText({ tabId, text: '' }),
   ])
 }
@@ -65,7 +68,7 @@ export function setIconTheme(next: IconTheme): void {
 export const TITLES: Record<IconState, string> = {
   inactive: 'Jiragami - Waiting for Jira',
   active: 'Jiragami - Active',
-  disabled: 'Jiragami - Disabled. Click to enable',
+  disabled: 'Jiragami - Off for this site',
 }
 
 // Slate, not red or orange: a site that the user turned off is not an error.

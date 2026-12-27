@@ -1,5 +1,6 @@
 import { CardPlace, groupCards, GroupInput } from 'content/grouping'
-import { Category, ChildList, IssueInfo } from 'content/issues'
+import { Category, IssueInfo } from 'content/issue-info'
+import { ChildList } from 'content/issues'
 
 const card = (
   key: string,

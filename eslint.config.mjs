@@ -59,4 +59,9 @@ export default [
     files: ['src/**/*.tsx'],
     rules: { 'react/dom-no-unknown-property': 'off' },
   },
+  {
+    // The content script changes the Jira page, so these tests also check the markup itself.
+    files: ['src/content/**/*.spec.{ts,tsx}'],
+    rules: { 'testing-library/no-node-access': 'off' },
+  },
 ]

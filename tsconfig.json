@@ -25,6 +25,8 @@
       "background/*": ["./src/background/*"],
       "content/*": ["./src/content/*"],
       "options/*": ["./src/options/*"],
+      "popup/*": ["./src/popup/*"],
+      "assets/*": ["./assets/*"],
       "testing/*": ["./src/testing/*"]
     }
   },

@@ -1,7 +1,7 @@
 import { ADAPTERS, detectAdapter } from 'content/adapters'
 import { board202612Adapter } from 'content/adapters/board-2026-12.adapter.ts'
 import { genericLinksAdapter } from 'content/adapters/generic-links.adapter.ts'
-import { BoardAdapter, columnNameOf } from 'content/adapters/types'
+import { BoardAdapter } from 'content/adapters/types'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -69,7 +69,7 @@ describe.each(each([board202612Adapter, genericLinksAdapter]))('%s on the saved 
 
   it('finds the summary element by the summary from Jira', () => {
     const card = adapter.cards(document)[0] as HTMLElement
-    const known = '[WEB,API,APP,CLI:BE] Replace the tracing library with an own module'
+    const known = '[WEB,API,APP,CLI:BE] Replace the date picker with a shared one'
 
     expect(adapter.summaryOf(card, 'DEMO-3978', known)?.textContent).toBe(known)
   })
@@ -94,7 +94,7 @@ describe('board-2026-12', () => {
     const card = board202612Adapter.cards(document)[0] as HTMLElement
 
     expect(board202612Adapter.summaryOf(card, 'DEMO-3978', null)?.textContent).toBe(
-      '[WEB,API,APP,CLI:BE] Replace the tracing library with an own module'
+      '[WEB,API,APP,CLI:BE] Replace the date picker with a shared one'
     )
   })
 
@@ -143,22 +143,5 @@ describe('detectAdapter', () => {
       expect(adapter.verified.build).toBeGreaterThan(0)
       expect(adapter.verified.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     }
-  })
-})
-
-describe('columnNameOf', () => {
-  it('reads the column name from the card actions button of the card', () => {
-    document.body.innerHTML = fixture(WRAPPER)
-
-    const [first, second] = board202612Adapter.cards(document)
-
-    expect(columnNameOf(first as HTMLElement)).toBe('FOR REVIEW')
-    expect(columnNameOf(second as HTMLElement)).toBe('Done')
-  })
-
-  it('returns null when the card does not say it', () => {
-    document.body.innerHTML = '<div id="c"><button>Edit</button></div>'
-
-    expect(columnNameOf(document.getElementById('c') as HTMLElement)).toBeNull()
   })
 })

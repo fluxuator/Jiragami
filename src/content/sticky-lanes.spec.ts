@@ -23,14 +23,14 @@ describe('stickLaneHeaders', () => {
   })
 
   it('marks the epic row and the column headers of each swimlane, and not the cards', () => {
-    document.body.innerHTML = `<div role="list">${lane('SHOP-1')}${lane('SHOP-2')}</div>`
+    document.body.innerHTML = `<div role="list">${lane('DEMO-1')}${lane('DEMO-2')}</div>`
     stickLaneHeaders()
-    expect(texts(LANE_HEADER_ATTRIBUTE)).toEqual(['SHOP-1', 'SHOP-2'])
+    expect(texts(LANE_HEADER_ATTRIBUTE)).toEqual(['DEMO-1', 'DEMO-2'])
     expect(texts(COLUMN_HEADER_ATTRIBUTE)).toEqual(['Done', 'Review', 'Done', 'Review'])
   })
 
   it('leaves a lane alone when its column headers are not sticky: the epic would cover them', () => {
-    document.body.innerHTML = `<div role="list">${lane('SHOP-1', false)}</div>`
+    document.body.innerHTML = `<div role="list">${lane('DEMO-1', false)}</div>`
     stickLaneHeaders()
     expect(texts(LANE_HEADER_ATTRIBUTE)).toEqual([])
     expect(texts(COLUMN_HEADER_ATTRIBUTE)).toEqual([])
@@ -44,10 +44,10 @@ describe('stickLaneHeaders', () => {
   })
 
   it('gives the lane the distances where its rows stick, runs again without change, and takes everything off', () => {
-    document.body.innerHTML = `<div role="list">${lane('SHOP-1')}</div>`
+    document.body.innerHTML = `<div role="list">${lane('DEMO-1')}</div>`
     stickLaneHeaders()
     stickLaneHeaders()
-    expect(texts(LANE_HEADER_ATTRIBUTE)).toEqual(['SHOP-1'])
+    expect(texts(LANE_HEADER_ATTRIBUTE)).toEqual(['DEMO-1'])
     expect(document.querySelector<HTMLElement>('.lane')?.style.getPropertyValue('--jiragami-epic-top')).toBe('0px')
     expect(document.querySelector<HTMLElement>('.lane')?.style.getPropertyValue('--jiragami-columns-top')).toBe('0px')
     unstickLaneHeaders()
@@ -55,5 +55,36 @@ describe('stickLaneHeaders', () => {
     expect(texts(COLUMN_HEADER_ATTRIBUTE)).toEqual([])
     expect(document.querySelector<HTMLElement>('.lane')?.style.getPropertyValue('--jiragami-epic-top')).toBe('')
     expect(document.querySelector<HTMLElement>('.lane')?.style.getPropertyValue('--jiragami-columns-top')).toBe('')
+  })
+
+  it('changes nothing in the page on a second run, and forgets a lane that lost its headers', () => {
+    document.body.innerHTML = `<div role="list">${lane('DEMO-1')}</div>`
+    stickLaneHeaders()
+
+    const observer = new MutationObserver(() => undefined)
+
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true })
+    stickLaneHeaders()
+    expect(observer.takeRecords()).toEqual([])
+
+    document.querySelectorAll<HTMLElement>('.colhead').forEach((head) => (head.style.position = 'static'))
+    stickLaneHeaders()
+    observer.disconnect()
+    expect(texts(LANE_HEADER_ATTRIBUTE)).toEqual([])
+    expect(texts(COLUMN_HEADER_ATTRIBUTE)).toEqual([])
+    expect(document.querySelector<HTMLElement>('.lane')?.style.getPropertyValue('--jiragami-lane-gap')).toBe('')
+  })
+
+  it('tells the CSS how large the gap under the epic row is, so it can cover it', () => {
+    document.body.innerHTML = `<div role="list">${lane('DEMO-1')}</div>`
+
+    const item = document.querySelector<HTMLElement>('[role="list"] > [role="listitem"]')!
+
+    item.style.rowGap = '16px'
+    stickLaneHeaders()
+    expect(item.style.getPropertyValue('--jiragami-lane-gap')).toBe('16px')
+
+    unstickLaneHeaders()
+    expect(item.style.getPropertyValue('--jiragami-lane-gap')).toBe('')
   })
 })

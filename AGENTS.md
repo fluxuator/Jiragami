@@ -3,8 +3,8 @@
 Shared instructions for AI coding agents on Jiragami. Claude Code reads this file through `CLAUDE.md`.
 
 Jiragami. Fold the chaos. Jiragami is a Chrome extension (Manifest V3, TypeScript, plain DOM and Preact,
-Plugwright, Vitest) that makes Jira boards readable. It groups subtasks under their parent card. A click on the toolbar button
-turns it on or off for one Jira site (`disabledSites`).
+Plugwright, Vitest) that makes Jira boards readable. It groups subtasks under their parent card. The popup of the
+toolbar button turns it on or off for one Jira site (`disabledSites`).
 
 ## Commands
 
@@ -17,7 +17,7 @@ runs the full CI-style gate in order. Quality limits live in `eslint.config.mjs`
 - Never put organization-specific title prefix rules in production source. The exact Jira summary text must never be
   changed; only its display is formatted and `restoreTitle` must undo it. Do not accept arbitrary icon uploads or
   import an icon library at runtime. Details are in `src/shared/AGENTS.md`.
-- Local title prefix rules belong only in gitignored `config/dev-profile.local.json`. `scripts/dev-profile.ts`
+- Local title prefix rules belong only in gitignored `config/settings.local.json`. `scripts/dev-profile.ts`
   validates the profile. Development builds seed it only when storage has no `titleTags` key; user edits win.
   Production builds use `shared/dev-profile.stub.ts` and `options/dev-profile.stub.ts` through Vite aliases. Check
   that no profile content reaches `dist/` or the extension archive.
@@ -29,6 +29,8 @@ runs the full CI-style gate in order. Quality limits live in `eslint.config.mjs`
 - The content script is built on its own (`src/entrypoints/jira.ts`) as one classic file, `jira.js`. Do not import
   chunks into it.
 - Never edit an old board adapter in `src/content/adapters/`; add a new one.
+- Styles are SCSS Modules (`*.module.scss`). Take class names from the module, never write them as strings. Specs
+  see the names unscoped (`vitest.config.ts`).
 - Use path aliases (`shared/`, `content/`, ...), not relative imports. Specs are `*.spec.ts` next to the code.
 - Write the test first. Do not test plain config rules.
 - No em dashes or en dashes anywhere. Use a hyphen.
