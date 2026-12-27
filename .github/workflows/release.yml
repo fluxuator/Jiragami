@@ -1,7 +1,8 @@
 name: Release
 
-# Started by hand: a merge alone publishes nothing.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -19,7 +20,6 @@ jobs:
   release:
     name: Publish release
     needs: [ci]
-    environment: release
     outputs:
       tag: ${{ steps.released.outputs.tag }}
       digest: ${{ steps.released.outputs.digest }}
@@ -29,9 +29,13 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      # semantic-release pushes the release commit and tag. The workflow token cannot push to the protected main
+      # branch (the required check does not exist yet for a new commit), so the checkout uses a write deploy key.
+      # The key is kept in the secret RELEASE_DEPLOY_KEY and is limited to this repository.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 

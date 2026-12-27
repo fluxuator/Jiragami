@@ -3,7 +3,6 @@ import { UserManifest } from 'wxt'
 /** Background, popup and options entries come from `src/entrypoints/`. */
 export const manifest: UserManifest = {
   name: 'Jiragami',
-  version: '0.0.0',
   description: 'Jiragami. Fold the chaos. Groups Jira subtasks under their parent ticket.',
   permissions: ['storage', 'scripting', 'activeTab', 'declarativeContent'],
   optional_host_permissions: ['https://*/*'],

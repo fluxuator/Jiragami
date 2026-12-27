@@ -38,8 +38,9 @@ tells you how to add an adapter.
 
 ## Release
 
-The Release workflow is started by hand. It runs semantic-release, which sets the version from the commit messages and
-attaches `jiragami-<version>.zip` to the GitHub release. A second job signs that file and attaches
+The Release workflow runs on every push to `main`. It runs semantic-release, which sets the version from the commit
+messages, commits `CHANGELOG.md` and the version in `package.json` to `main`, and attaches `jiragami-<version>.zip` to
+the GitHub release. It pushes with the deploy key in the secret `RELEASE_DEPLOY_KEY`. A second job signs that file and attaches
 `jiragami-<version>.intoto.jsonl`. To check a download:
 
 ```bash
