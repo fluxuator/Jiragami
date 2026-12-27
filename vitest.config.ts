@@ -24,5 +24,10 @@ export default defineConfig({
     css: { include: [/\.module\.scss/], modules: { classNameStrategy: 'non-scoped' } },
     include: ['src/**/*.spec.{ts,tsx}', 'scripts/**/*.spec.ts'],
     server: { deps: { inline: ['@fluxuator/plugwright'] } },
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.spec.{ts,tsx}', 'src/testing/**', 'src/**/*.d.ts'],
+      reporter: ['text-summary', 'lcov'],
+    },
   },
 })

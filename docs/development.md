@@ -39,4 +39,9 @@ tells you how to add an adapter.
 ## Release
 
 The Release workflow is started by hand. It runs semantic-release, which sets the version from the commit messages and
-attaches `jiragami-<version>.zip` to the GitHub release.
+attaches `jiragami-<version>.zip` to the GitHub release. A second job signs that file and attaches
+`jiragami-<version>.intoto.jsonl`. To check a download:
+
+```bash
+gh attestation verify jiragami-<version>.zip --repo fluxuator/Jiragami
+```
