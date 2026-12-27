@@ -1,4 +1,5 @@
 /* Shared by the board, the issue page and the settings page, so every preview is the real badge. */
+@use 'sass:list';
 .tags {
   position: relative;
   display: flex;
@@ -69,61 +70,61 @@
 /* The 60 colors of a prefix badge: ten Jira hues in six steps. The text is the hue itself, the background and the
    border are tints of it. The dark values follow the Jira theme of the board and the .dark class of the settings page. */
 $hues: (
-  blue: (
+  'blue': (
     #1558bc,
     #123263,
     #8fb8f6,
     #cfe1fd,
   ),
-  green: (
+  'green': (
     #216e4e,
     #164b35,
     #7ee2b8,
     #baf3db,
   ),
-  lime: (
+  'lime': (
     #4c6b1f,
     #37471f,
     #b3df72,
     #d3f1a7,
   ),
-  teal: (
+  'teal': (
     #206a83,
     #164555,
     #9dd9ee,
     #c6edfb,
   ),
-  yellow: (
+  'yellow': (
     #7f5f01,
     #533f04,
     #eed12b,
     #f5e989,
   ),
-  orange: (
+  'orange': (
     #9e4c00,
     #693200,
     #fbc828,
     #fce4a6,
   ),
-  red: (
+  'red': (
     #ae2e24,
     #5d1f1a,
     #fd9891,
     #ffd5d2,
   ),
-  magenta: (
+  'magenta': (
     #943d73,
     #50253f,
     #f797d2,
     #fdd0ec,
   ),
-  purple: (
+  'purple': (
     #803fa5,
     #48245d,
     #d8a0f7,
     #eed7fc,
   ),
-  gray: (
+  'gray': (
     #505258,
     #1e1f21,
     #a9abaf,
@@ -166,10 +167,15 @@ $steps: (
 
 @each $hue, $tones in $hues {
   @each $step, $values in $steps {
-    $background: nth($values, 1);
-    $border: nth($values, 2);
-    $light: if(nth($values, 3) == base, nth($tones, 1), nth($tones, 2));
-    $dark: if(nth($values, 3) == base, nth($tones, 3), nth($tones, 4));
+    $background: list.nth($values, 1);
+    $border: list.nth($values, 2);
+    $light: list.nth($tones, 1);
+    $dark: list.nth($tones, 3);
+
+    @if list.nth($values, 3) == bolder {
+      $light: list.nth($tones, 2);
+      $dark: list.nth($tones, 4);
+    }
 
     .color-#{$hue}-#{$step} {
       --jiragami-badge-bg: color-mix(in srgb, #{$light} #{$background}, transparent);
