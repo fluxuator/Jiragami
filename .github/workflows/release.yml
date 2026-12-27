@@ -19,6 +19,7 @@ jobs:
   release:
     name: Publish release
     needs: [ci]
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -38,6 +39,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - run: pnpm release
+      # Called directly, so that OpenSSF Scorecard sees the publishing step.
+      - run: npx --no-install semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
