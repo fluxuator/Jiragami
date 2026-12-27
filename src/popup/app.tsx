@@ -55,7 +55,7 @@ export function App(): JSX.Element | null {
       {site ? (
         <div className={styles.site}>
           <div className={styles.text}>
-            <div>Enable on this site</div>
+            <div className={styles.label}>Enable on this site</div>
             <div className={styles.host}>{site.host}</div>
           </div>
           <Toggle
