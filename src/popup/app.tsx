@@ -8,17 +8,34 @@ import { previewPath } from 'shared/icon-themes'
 import styles from 'popup/popup.module.scss'
 
 /** Only what the switch does not say by itself. */
-function hint({ site, granted }: PopupState): string | null {
-  if (!site) {
-    return 'Open a Jira board to turn on Jiragami for its site.'
-  }
-
+function hint({ granted }: PopupState): string | null {
   return granted ? null : 'Turn on Jiragami for this site. Chrome will ask you to allow access.'
 }
 
 function openSettings(): void {
   void chrome.runtime.openOptionsPage()
   window.close()
+}
+
+function NotJira(): JSX.Element {
+  return (
+    <div className={styles.empty}>
+      <h2 className={styles['empty-title']}>Jira site not detected</h2>
+      <p className={styles.hint}>
+        Open a Jira board on *.atlassian.net or add your Jira domain in{' '}
+        <a
+          href="/options.html"
+          onClick={(event) => {
+            event.preventDefault()
+            openSettings()
+          }}
+        >
+          settings
+        </a>
+        .
+      </p>
+    </div>
+  )
 }
 
 /** The popup of the toolbar button: the switch for the Jira site of the open tab, and the way to the settings. */
@@ -33,7 +50,7 @@ export function App(): JSX.Element | null {
 
   const { site, enabled, settings } = state
 
-  const note = hint(state)
+  const note = site ? hint(state) : null
 
   return (
     <main className={styles.content}>
@@ -64,7 +81,9 @@ export function App(): JSX.Element | null {
             onChange={(next) => void change(next)}
           />
         </div>
-      ) : null}
+      ) : (
+        <NotJira />
+      )}
       {note ? <p className={styles.hint}>{note}</p> : null}
       {error ? (
         <p role="alert" className={styles.error}>

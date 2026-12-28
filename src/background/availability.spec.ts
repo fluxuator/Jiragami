@@ -44,27 +44,27 @@ function stubChrome(rejects: (rule: Rule) => boolean = () => false): Rule[] {
 
 const kinds = (rules: Rule[]): string[][] => rules.map((rule) => rule.actions.map(({ kind }) => kind))
 
-describe('the button on Jira pages', () => {
+describe('the plus on Jira pages', () => {
   beforeEach(() => (drawing.works = true))
 
-  it('shows the plus only where the rule turns the button on', async () => {
+  it('sets only the icon: the button is never off, so a click on any page reaches the popup', async () => {
     const added = stubChrome()
 
     await syncAvailability(DEFAULT_SETTINGS)
-    expect(kinds(added)).toEqual([['show', 'icon']])
+    expect(kinds(added)).toEqual([['icon']])
   })
 
-  it('still turns the button on when Chrome refuses the icon, or it cannot be drawn', async () => {
-    const refused = stubChrome((rule) => rule.actions.length > 1)
+  it('keeps working without the plus when Chrome refuses the icon, or it cannot be drawn', async () => {
+    const refused = stubChrome(() => true)
 
     await syncAvailability(DEFAULT_SETTINGS)
-    expect(kinds(refused)).toEqual([['show']])
+    expect(refused).toEqual([])
 
     drawing.works = false
 
     const undrawn = stubChrome()
 
     await syncAvailability(DEFAULT_SETTINGS)
-    expect(kinds(undrawn)).toEqual([['show']])
+    expect(undrawn).toEqual([])
   })
 })
