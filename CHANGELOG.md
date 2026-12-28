@@ -3,6 +3,12 @@
 All notable changes to Jiragami are listed here, grouped by release series. New releases are added at the top
 automatically.
 
+## [1.2.2](https://github.com/fluxuator/Jiragami/compare/1.2.1...1.2.2) (2026-12-28)
+
+### Bug Fixes
+
+* name the exported file jiragami-settings.json and call the buttons settings ([#27](https://github.com/fluxuator/Jiragami/issues/27)) ([e446bb6](https://github.com/fluxuator/Jiragami/commit/e446bb6f91ec3fff5016e48486d69fa20335d1d756ad5ed2c902b987798422ca))
+
 ## [1.2.1](https://github.com/fluxuator/Jiragami/compare/1.2.0...1.2.1) (2026-12-28)
 
 ### Bug Fixes
