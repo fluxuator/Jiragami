@@ -33,9 +33,9 @@ const imported = {
 }
 
 const pickFile = async (content: string): Promise<void> => {
-  const input = await screen.findByLabelText('Rules file')
+  const input = await screen.findByLabelText('Settings file')
 
-  fireEvent.change(input, { target: { files: [new File([content], 'rules.json')] } })
+  fireEvent.change(input, { target: { files: [new File([content], 'settings.json')] } })
 }
 
 const storedRules = (fake: ReturnType<typeof fakeChrome>): unknown[] =>
@@ -358,7 +358,7 @@ describe('support links', () => {
   it('keeps the rules when Chrome refuses to store them', async () => {
     const fake = setUp()
 
-    await screen.findByLabelText('Rules file')
+    await screen.findByLabelText('Settings file')
     vi.spyOn(chrome.storage.sync, 'set').mockRejectedValue(new Error('QUOTA_BYTES_PER_ITEM quota exceeded'))
     await pickFile(titleTagFile(imported))
     fireEvent.click(await screen.findByRole('button', { name: 'Replace' }))
@@ -371,7 +371,7 @@ describe('support links', () => {
   it('does not blame the size when Chrome fails for another reason', async () => {
     setUp()
 
-    await screen.findByLabelText('Rules file')
+    await screen.findByLabelText('Settings file')
     vi.spyOn(chrome.storage.sync, 'set').mockRejectedValue(
       new Error('This request exceeds the MAX_WRITE_OPERATIONS_PER_MINUTE quota.')
     )
@@ -411,19 +411,20 @@ describe('support links', () => {
 
     setUp()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Export' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Export settings' }))
 
     const text = await createObjectURL.mock.calls[0]![0].text()
 
     expect((JSON.parse(text) as { prefixes: object }).prefixes).toHaveProperty(rule.prefix)
     expect(click).toHaveBeenCalledOnce()
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('jiragami-settings.json')
   })
 
   it('shows the rules management buttons and resets the rules only after a confirmation', async () => {
     const fake = setUp()
 
-    expect(await screen.findByRole('button', { name: 'Import' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Export' })).toBeDefined()
+    expect(await screen.findByRole('button', { name: 'Import settings' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Export settings' })).toBeDefined()
 
     fireEvent.click(screen.getByRole('button', { name: 'Defaults' }))
     expect(await screen.findByRole('dialog', { name: 'Reset to defaults?' })).toBeDefined()

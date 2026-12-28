@@ -12,7 +12,7 @@ interface RulesFileProps {
   replace: (next: TitleTagSettings) => Promise<void>
 }
 
-const FILE_NAME = 'jiragami-rules.json'
+const FILE_NAME = 'jiragami-settings.json'
 const TOO_LARGE = 'The rules do not fit in Chrome sync storage. The current rules stay.'
 const NOT_SAVED = 'Chrome did not save the rules. The current rules stay. Try again in a minute.'
 
@@ -115,7 +115,7 @@ export function RulesFile({ tags, ask, replace }: RulesFileProps): JSX.Element {
         ref={inputRef}
         type="file"
         accept=".json,application/json"
-        aria-label="Rules file"
+        aria-label="Settings file"
         hidden
         onChange={(event) => {
           const input = event.currentTarget
@@ -131,11 +131,11 @@ export function RulesFile({ tags, ask, replace }: RulesFileProps): JSX.Element {
       />
       <button type="button" className={`button ${styles['rules-button']}`} onClick={() => inputRef.current?.click()}>
         <UploadIcon />
-        Import
+        Import settings
       </button>
       <button type="button" className={`button ${styles['rules-button']}`} onClick={() => download(tags)}>
         <DownloadIcon />
-        Export
+        Export settings
       </button>
       {error && (
         <p role="alert" className={`hint ${styles['rules-error']}`}>

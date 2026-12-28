@@ -35,8 +35,8 @@ your own Jira session. No server, no tracking, no telemetry.
   opens the ticket in a new tab.
 - **Title tags.** A prefix such as `[WEB,API:BE]` shows as badges above the summary. The text of the card does not
   change.
-- **Rule files.** In the settings, "Export rules" saves your title tag rules as a JSON file. Send it to your team.
-  "Import rules" loads it and replaces the current rules. The file is short, and you can also write it by hand:
+- **Settings file.** In the settings, "Export settings" saves your title prefix settings as `jiragami-settings.json`.
+  Send it to your team. "Import settings" loads it and replaces the current ones. You can also write the file by hand:
   `{ "prefixes": { "BE": { "color": "#bfdbfe", "icon": "server" }, "QA": {} } }`. A list, `{ "prefixes": ["BE", "QA"] }`,
   works too.
 - **Prefix formats.** Jiragami reads prefixes only at the start of a title. `[BE]` is the default. You can add `BE:`,

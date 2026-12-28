@@ -46,7 +46,9 @@ export function RulesManagement({ tags, update, replace, ask }: RulesManagementP
               triggerLabel="About backup and restore"
               triggerContent={<HelpIcon size="inline" />}
             >
-              <p>Export saves your rules and settings to a JSON file. Share it with your team or keep it as a copy.</p>
+              <p>
+                Export saves your title prefix settings to a JSON file. Share it with your team or keep it as a copy.
+              </p>
               <p>
                 Import replaces the current rules and settings with the rules from a file, after a confirmation. Chrome
                 sync storage has a size limit. A file that is too large is refused, and your rules stay as they are.
@@ -54,7 +56,7 @@ export function RulesManagement({ tags, update, replace, ask }: RulesManagementP
             </HelpPopover>
           </span>
         }
-        hint="Save or restore your rules using a JSON file."
+        hint="Save or restore your title prefix settings using a JSON file."
         control={
           <div className={styles['rules-actions']}>
             <RulesFile tags={tags} ask={ask} replace={replace} />
