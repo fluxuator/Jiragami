@@ -19,3 +19,5 @@
     when one fails (the old `/rest/api/2/search` answers 410). The working one is in `data-jiragami-api`.
 - Never select by `data-testid` or another test id: Jira can rename or remove it at any time. Use roles, the structure
   of the page, ticket links and the `data-` attributes that the product itself needs, as `adapters/` does.
+- One copy per page: `single-copy.ts` marks `<html>` with `data-jiragami-owner`. A second installed copy, or a copy
+  next to a released version that only writes `data-jiragami-adapter`, stands down and warns.
