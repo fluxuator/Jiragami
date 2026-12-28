@@ -18,6 +18,7 @@ import { repositionPopover } from 'content/render/popover'
 import { showToast } from 'content/render/toast'
 import { warnMissingTokens } from 'content/render/tokens'
 import { createRowActions } from 'content/row-actions'
+import { createCopyGuard } from 'content/single-copy'
 import { createStatusColumns } from 'content/status-columns'
 import { DEFAULT_ICON_THEME } from 'shared/icon-themes'
 import { isFactsRequest } from 'shared/jira-facts'
@@ -30,6 +31,8 @@ let frame = 0
 let lastFound: boolean | null = null
 let warned = false
 let failed = false
+// True while the page has parts of this copy.
+let drawn = false
 
 /** The key of this board in the settings. A board without a number in its address uses the address. */
 const boardKey = (): string =>
@@ -146,6 +149,8 @@ document.addEventListener('visibilitychange', () => {
 })
 window.addEventListener('focus', () => freshness.visible())
 
+const copies = createCopyGuard(chrome.runtime.id, () => schedule())
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const observer = new MutationObserver((records) => {
   // Our own parts change only inside `apply`, while the observer is off. Text that Jira writes into them later (none
@@ -176,10 +181,8 @@ function report(found: boolean, adapterId: string | null): void {
       .sendMessage({ type: 'jiragami:page-state', found, reducedMotion: reducedMotion.matches })
       .catch(() => undefined)
   }
-  if (adapterId) {
-    document.documentElement.dataset.jiragamiAdapter = adapterId
-  } else {
-    delete document.documentElement.dataset.jiragamiAdapter
+  copies.mark(adapterId)
+  if (!adapterId) {
     if (found === false && !warned && /\/boards?\//.test(window.location.pathname) && enabledHere()) {
       warned = true
       console.warn('Jiragami: no board adapter matched this page, Jira may have changed its markup')
@@ -200,9 +203,29 @@ function requestData(result: FoldResult): void {
   })
 }
 
+/** Removes the parts of this copy. A copy that drew nothing must not touch the parts of another one. */
+function clear(): void {
+  if (drawn) {
+    drawn = false
+    unfold()
+    unfoldIssuePage()
+  }
+  last = null
+  watchLoose(null)
+  drawMenu(null)
+}
+
 /** Brings the page to the state that the settings ask for. */
 function draw(settings: Settings): void {
-  if (enabledHere()) {
+  if (!enabledHere()) {
+    // Off for this site: the page is as Jira drew it. The worker still learns whether it has a board.
+    clear()
+    copies.release()
+    report(detectAdapter(document) !== null, null)
+  } else if (copies.taken()) {
+    clear()
+  } else {
+    drawn = true
     // Jira removes the issue view from the page when it closes, so this run sees the new address.
     freshness.url(window.location.search)
     columns.read(document)
@@ -224,14 +247,6 @@ function draw(settings: Settings): void {
     watchLoose(last)
     // Last: the board works without the button when Jira changes its toolbar.
     drawMenu(last)
-  } else {
-    // Off for this site: the page is as Jira drew it. The worker still learns whether it has a board.
-    unfold()
-    unfoldIssuePage()
-    last = null
-    watchLoose(null)
-    drawMenu(null)
-    report(detectAdapter(document) !== null, null)
   }
 }
 

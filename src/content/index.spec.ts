@@ -163,4 +163,22 @@ describe('the content script on a board', () => {
     expect(screen.queryByRole('button', { name: MENU })).toBeNull()
     expect(document.querySelector('[role="list"]')!.outerHTML).not.toContain('jiragami')
   })
+
+  it('stops and warns when another copy draws on the same page', async () => {
+    await fake.chrome.storage.sync.set({ disabledSites: [] })
+    await rowButton('Gather subtasks')
+
+    // A released version writes this on every run and knows nothing about other copies.
+    document.documentElement.dataset.jiragamiAdapter = 'board-2026-12'
+
+    expect(await screen.findByRole('alert')).toBeDefined()
+    await waitFor(() => expect(within(el('AB-1')).queryAllByRole('button')).toEqual([]))
+    expect(screen.queryByRole('button', { name: MENU })).toBeNull()
+
+    document.querySelector('[role="list"]')!.insertAdjacentHTML('beforeend', card('AB-7'))
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100)
+    })
+    expect(within(el('AB-1')).queryAllByRole('button')).toEqual([])
+  })
 })
