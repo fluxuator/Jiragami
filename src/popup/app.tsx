@@ -7,12 +7,14 @@ import { previewPath } from 'shared/icon-themes'
 
 import styles from 'popup/popup.module.scss'
 
-/** Only what the switch does not say by itself. */
-function hint({ site, granted }: PopupState): string | null {
-  if (!site) {
-    return 'Open a Jira board to turn on Jiragami for its site.'
-  }
+const NOT_JIRA = [
+  'This page is not a Jira site.',
+  'Open your board on *.atlassian.net.',
+  'Jira on your own domain? Add it in Settings.',
+]
 
+/** Only what the switch does not say by itself. */
+function hint({ granted }: PopupState): string | null {
   return granted ? null : 'Turn on Jiragami for this site. Chrome will ask you to allow access.'
 }
 
@@ -33,7 +35,7 @@ export function App(): JSX.Element | null {
 
   const { site, enabled, settings } = state
 
-  const note = hint(state)
+  const notes = site ? [hint(state)].filter((note) => note !== null) : NOT_JIRA
 
   return (
     <main className={styles.content}>
@@ -65,7 +67,11 @@ export function App(): JSX.Element | null {
           />
         </div>
       ) : null}
-      {note ? <p className={styles.hint}>{note}</p> : null}
+      {notes.map((note) => (
+        <p key={note} className={styles.hint}>
+          {note}
+        </p>
+      ))}
       {error ? (
         <p role="alert" className={styles.error}>
           {error}

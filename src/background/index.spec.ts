@@ -123,10 +123,15 @@ it('paints the cached state of a tab again when the page has loaded, since Chrom
     setIconTheme: vi.fn(),
     showAvailableIcon: vi.fn(),
   }))
-  vi.doMock('background/availability', () => ({ syncAvailability: vi.fn() }))
+
+  const syncAvailability = vi.fn()
+  const disable = vi.fn()
+  let onInstalled: (() => void) | undefined
+
+  vi.doMock('background/availability', () => ({ syncAvailability }))
   vi.doMock('background/tab-sync', () => ({ syncTabs: vi.fn() }))
   vi.stubGlobal('chrome', {
-    action: { onClicked: listener, setPopup: vi.fn().mockResolvedValue(undefined), disable: vi.fn() },
+    action: { onClicked: listener, setPopup: vi.fn().mockResolvedValue(undefined), disable },
     permissions: {
       contains: vi.fn(),
       getAll: () => Promise.resolve({ origins: [] }),
@@ -139,7 +144,11 @@ it('paints the cached state of a tab again when the page has loaded, since Chrom
       session: { get: () => Promise.resolve({}), set: vi.fn().mockResolvedValue(undefined) },
       onChanged: listener,
     },
-    runtime: { onInstalled: listener, onStartup: listener, onMessage: listener },
+    runtime: {
+      onInstalled: { addListener: (fn: () => void) => (onInstalled = fn) },
+      onStartup: listener,
+      onMessage: listener,
+    },
     tabs: {
       query: () => Promise.resolve([]),
       onUpdated: { addListener: (fn: typeof onUpdated) => (onUpdated = fn) },
@@ -150,4 +159,9 @@ it('paints the cached state of a tab again when the page has loaded, since Chrom
   await vi.waitFor(() => expect(onUpdated).toBeDefined())
   onUpdated!(4, { status: 'complete' }, { id: 4, url: 'https://team.atlassian.net/jira' } as chrome.tabs.Tab)
   await vi.waitFor(() => expect(animator.repaint).toHaveBeenCalledWith(4))
+
+  // A button that is off gets no click, so a page without Jira could not say why nothing happens.
+  onInstalled!()
+  await vi.waitFor(() => expect(syncAvailability).toHaveBeenCalled())
+  expect(disable).not.toHaveBeenCalled()
 })

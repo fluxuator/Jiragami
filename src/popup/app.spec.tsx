@@ -98,7 +98,9 @@ describe('toolbar popup', () => {
   it('has no switch on a page that is not Jira, but still opens the settings', async () => {
     const fake = open({ url: 'https://example.com/' })
 
-    expect(await screen.findByText(/Open a Jira board/)).toBeDefined()
+    expect(await screen.findByText('This page is not a Jira site.')).toBeDefined()
+    expect(screen.getByText('Open your board on *.atlassian.net.')).toBeDefined()
+    expect(screen.getByText('Jira on your own domain? Add it in Settings.')).toBeDefined()
     expect(screen.queryByRole('checkbox')).toBeNull()
 
     const gear = screen.getByRole('button', { name: 'Jiragami settings' })

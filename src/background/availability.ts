@@ -5,7 +5,7 @@ import { Settings } from 'shared/settings'
 const RULE_ID = 'jiragami-sites'
 let pending: Promise<void> = Promise.resolve()
 
-/** Chrome can enable the action on matching pages without reading the user's browsing history. */
+/** Chrome can mark the button on matching pages without reading the user's browsing history. */
 export function syncAvailability({ domains }: Settings): Promise<void> {
   const task = pending.then(() => update(domains))
 
@@ -36,20 +36,13 @@ async function update(domains: string[]): Promise<void> {
     })
   })
 
-  const show = new chrome.declarativeContent.ShowAction()
   // The plus belongs to these pages only. Set on the button itself, it would mark every tab of every site.
   const cue = await cueIcon().catch(() => null)
 
   if (cue) {
-    try {
-      await addRule(conditions, [show, new chrome.declarativeContent.SetIcon({ imageData: cue })])
-
-      return
-    } catch {
-      // A button without the plus is better than a button that stays off.
-    }
+    // A button without the plus still works, so a refused icon is not an error.
+    await addRule(conditions, [new chrome.declarativeContent.SetIcon({ imageData: cue })]).catch(() => undefined)
   }
-  await addRule(conditions, [show])
 }
 
 function addRule(conditions: unknown[], actions: unknown[]): Promise<void> {

@@ -91,7 +91,6 @@ async function install(): Promise<void> {
   const settings = await loadSettings()
 
   await ready
-  await chrome.action.disable()
   await Promise.all([syncContentScript(settings), syncAvailability(settings)])
 }
 
