@@ -56,7 +56,7 @@ async function drawCueIcon(): Promise<Record<number, ImageData>> {
 export async function showAvailableIcon(tabId: number): Promise<void> {
   await Promise.all([
     chrome.action.setIcon({ tabId, path: frameIcon(0, DEFAULT_ICON_THEME) }),
-    chrome.action.setTitle({ tabId, title: 'Jiragami - Click to turn on' }),
+    chrome.action.setTitle({ tabId, title: 'Jiragami - Click to open' }),
     chrome.action.setBadgeText({ tabId, text: '' }),
   ])
 }

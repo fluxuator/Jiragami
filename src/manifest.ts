@@ -7,7 +7,7 @@ export const manifest: UserManifest = {
   permissions: ['storage', 'scripting', 'activeTab', 'declarativeContent'],
   optional_host_permissions: ['https://*/*'],
   action: {
-    default_title: 'Jiragami - Click to turn on',
+    default_title: 'Jiragami - Click to open',
     default_icon: {
       '16': 'icons/frames/16/00.png',
       '20': 'icons/frames/20/00.png',
