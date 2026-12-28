@@ -3,6 +3,12 @@
 All notable changes to Jiragami are listed here, grouped by release series. New releases are added at the top
 automatically.
 
+## [1.2.3](https://github.com/fluxuator/Jiragami/compare/1.2.2...1.2.3) (2026-12-28)
+
+### Bug Fixes
+
+* explain in the popup why Jiragami does nothing on a page without Jira ([#26](https://github.com/fluxuator/Jiragami/issues/26)) ([10a89ca](https://github.com/fluxuator/Jiragami/commit/10a89cae04cbd920ec931187e0fd9a930565fb6d043113d84a93782279e6dd02))
+
 ## [1.2.2](https://github.com/fluxuator/Jiragami/compare/1.2.1...1.2.2) (2026-12-28)
 
 ### Bug Fixes
