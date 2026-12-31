@@ -8,9 +8,8 @@ overrides:
 
 minimumReleaseAge: 10080 # 7 days
 minimumReleaseAgeExclude:
-  # Owner-maintained package, exempt from the release-age wait by decision of its maintainer.
-  - "@fluxuator/eslint-config"
-  - "@fluxuator/plugwright"
+  # Owner-maintained packages, exempt from the release-age wait by decision of their maintainer. Permanent.
+  - "@fluxuator/*"
   # Security fixes for the advisories above, released 2026-12-25. Exact versions only. Remove once 7 days pass.
   - "minimatch@11.0.25"
   - "@isaacs/nonrecursive-glob-match@1.1.13"
