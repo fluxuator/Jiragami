@@ -3,6 +3,8 @@
 All notable changes to Jiragami are listed here, grouped by release series. New releases are added at the top
 automatically.
 
+## [1.2.5](https://github.com/fluxuator/Jiragami/compare/1.2.4...1.2.5) (2026-12-31)
+
 ## [1.2.4](https://github.com/fluxuator/Jiragami/compare/1.2.3...1.2.4) (2026-12-31)
 
 ### Bug Fixes
