@@ -3,6 +3,12 @@
 All notable changes to Jiragami are listed here, grouped by release series. New releases are added at the top
 automatically.
 
+## [1.2.4](https://github.com/fluxuator/Jiragami/compare/1.2.3...1.2.4) (2026-12-31)
+
+### Bug Fixes
+
+* **deps:** patch minimatch advisories and pin sass to 1.99.0 ([#28](https://github.com/fluxuator/Jiragami/issues/28)) ([b342524](https://github.com/fluxuator/Jiragami/commit/b3425243f0f6832c695466b29fbe67fd45a18af9e687cf1438d92f5a9c373a67))
+
 ## [1.2.3](https://github.com/fluxuator/Jiragami/compare/1.2.2...1.2.3) (2026-12-28)
 
 ### Bug Fixes
