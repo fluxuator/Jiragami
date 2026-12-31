@@ -3,6 +3,12 @@
 All notable changes to Jiragami are listed here, grouped by release series. New releases are added at the top
 automatically.
 
+## [1.2.6](https://github.com/fluxuator/Jiragami/compare/1.2.5...1.2.6) (2026-12-31)
+
+### Bug Fixes
+
+* **settings:** drop non-string stored domain entries without throwing ([#35](https://github.com/fluxuator/Jiragami/issues/35)) ([24726b5](https://github.com/fluxuator/Jiragami/commit/24726b5209cda9139f69a9afac7ac34e93cd729cb305dd5745a1aa0a7d56dce1))
+
 ## [1.2.5](https://github.com/fluxuator/Jiragami/compare/1.2.4...1.2.5) (2026-12-31)
 
 ### Maintenance

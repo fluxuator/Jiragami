@@ -1,6 +1,6 @@
 {
   "name": "jiragami",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "private": true,
   "type": "module",
   "description": "Chrome extension: Jiragami. Folds sub-tickets under their parent ticket.",
