@@ -43,6 +43,9 @@ updates:
       # typescript-eslint does not support the next TypeScript major yet. Lift this when it does.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # sass 2.x is not adopted yet. Minor and patch updates of sass stay allowed. Lift this when 2.x is reviewed.
+      - dependency-name: sass
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
