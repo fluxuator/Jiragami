@@ -25,7 +25,7 @@ body:
     attributes:
       label: Jira version
       description: Cloud, Server or Data Center, and the build number. "Copy diagnostics" shows it.
-      placeholder: "Cloud, build 100300"
+      placeholder: "Cloud or Server or Data Center, build number from Copy diagnostics"
     validations:
       required: true
   - type: input
