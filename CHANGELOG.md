@@ -5,16 +5,16 @@ automatically.
 
 ## [1.2.5](https://github.com/fluxuator/Jiragami/compare/1.2.4...1.2.5) (2026-12-31)
 
+### Maintenance
+
+* Bundled runtime dependency re2js updated from 2.11.0 to 2.13.0. The extension code is unchanged.
+* Development tooling only, not in the extension: `@fluxuator/eslint-config` 6.0.4 (with `@stylistic/eslint-plugin` 6.1.1 and `@eslint-react/eslint-plugin` 5.30.10). The release-age exemption now covers all `@fluxuator/*` packages.
+
 ## [1.2.4](https://github.com/fluxuator/Jiragami/compare/1.2.3...1.2.4) (2026-12-31)
 
 ### Bug Fixes
 
 * **deps:** patch minimatch advisories and pin sass to 1.99.0 ([#28](https://github.com/fluxuator/Jiragami/issues/28)) ([b342524](https://github.com/fluxuator/Jiragami/commit/b3425243f0f6832c695466b29fbe67fd45a18af9e687cf1438d92f5a9c373a67))
-
-### Maintenance
-
-* Bundled runtime dependency re2js updated from 2.11.0 to 2.13.0. The extension code is unchanged.
-* Development tooling only, not in the extension: `@fluxuator/eslint-config` 6.0.4 (with `@stylistic/eslint-plugin` 6.1.1 and `@eslint-react/eslint-plugin` 5.30.10). The release-age exemption now covers all `@fluxuator/*` packages.
 
 ## [1.2.3](https://github.com/fluxuator/Jiragami/compare/1.2.2...1.2.3) (2026-12-28)
 
