@@ -122,7 +122,11 @@ export function readSite(input: string, entries: readonly string[]): SiteParse {
 
 /** A stored entry, read again: old values stay valid, anything that no longer parses is dropped. */
 export function storedEntry(raw: unknown): string | null {
-  const parsed = parseSite(String(raw))
+  if (typeof raw !== 'string') {
+    return null
+  }
+
+  const parsed = parseSite(raw)
 
   return 'error' in parsed ? null : parsed.entry
 }

@@ -86,5 +86,6 @@ describe(storedEntry, () => {
   it('drops values that no longer parse', () => {
     expect(storedEntry('*')).toBeNull()
     expect(storedEntry(42)).toBeNull()
+    expect(storedEntry({ toString: 0 })).toBeNull()
   })
 })
