@@ -1,14 +1,19 @@
 saveExact: true
 
 # domutils 3.x has open security advisories. htmlparser2, which only the build uses (wxt, linkedom), still asks for it.
+# minimatch and its glob helper: moderate advisories (CPU DoS, memory retention). Dev and build tooling only, not in dist/.
 overrides:
   domutils: 4.1.2
+  "minimatch@>=11.0.0 <11.0.25": 11.0.25
 
 minimumReleaseAge: 10080 # 7 days
-# Owner-maintained package, exempt from the release-age wait by decision of its maintainer.
 minimumReleaseAgeExclude:
+  # Owner-maintained package, exempt from the release-age wait by decision of its maintainer.
   - "@fluxuator/eslint-config"
   - "@fluxuator/plugwright"
+  # Security fixes for the advisories above, released 2026-12-25. Exact versions only. Remove once 7 days pass.
+  - "minimatch@11.0.25"
+  - "@isaacs/nonrecursive-glob-match@1.1.13"
 
 # These packages never run install scripts.
 allowBuilds:
