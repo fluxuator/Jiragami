@@ -62,8 +62,7 @@ the site in the settings. Jira Cloud sites (`*.atlassian.net`) work with one cli
 
 ## Jira versions
 
-Jiragami is checked on Jira Cloud, build 100300 (December 2026). Other builds and Jira Server or Data Center are not
-checked. Jira changes its pages without notice, so something can stop working.
+Jiragami is confirmed on Jira Cloud, build 100300. Other Jira builds, Jira Server and Jira Data Center are not tested. Jira changes its pages without notice, so something can stop working.
 
 If that happens, [open a bug report](https://github.com/fluxuator/Jiragami/issues/new?template=bug_report.yml) and add
 your Jira version. "Copy diagnostics" in the settings, with a Jira tab open, includes the build number.
